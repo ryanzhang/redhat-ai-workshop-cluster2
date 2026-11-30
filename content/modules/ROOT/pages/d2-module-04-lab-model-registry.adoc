@@ -1,0 +1,133 @@
+= Lab 2-D：Model Registry 治理記錄
+:navtitle: Model Registry 治理記錄（60 分鐘）
+
+[NOTE]
+====
+本練習為引導式演示（60 分鐘）。講師引導查看評估結果匯聚到同一模型記錄的完整證據鏈，學員可登入環境同步跟隨觀察。
+====
+
+== 技術背景
+
+Model Registry 是 ModelOps 治理的核心。它不只是一個模型版本管理系統，更是一個**治理證據中心**：
+
+[cols="1,2",options="header"]
+|===
+| 記錄類型 | 內容
+
+| 安全評估記錄
+| garak 探測結果、攻擊成功率、評估時間戳
+
+| 質量基線記錄
+| lm-eval 基準分數（arc_easy、mmlu 等）、標準誤差
+
+| 性能基線記錄
+| GuideLLM 測試的 TTFT、吞吐量、GPU 利用率
+
+| 合規記錄
+| ACS 掃描報告、CVE 摘要、合規策略通過狀態
+
+| Model Card
+| 模型描述、適用場景、已知局限性、使用限制
+|===
+
+當審計員問「這個模型為什麼可以上線？」時，Model Registry 應能提供完整的證據鏈回答。
+
+.第一次接觸 Model Registry？
+[%collapsible]
+====
+* *Model Registry* — OpenShift AI 中管理模型元數據和版本的服務；每個模型版本有獨立記錄。
+* *Model Card* — 標準化的模型說明文件，包含能力、局限性、評估結果和使用指引。
+* *Registered Model* — Model Registry 中的一個模型條目，可包含多個版本。
+* *Model Version* — 特定模型快照的記錄，包含 URI、評估結果和元數據。
+====
+
+== 學習目標
+
+* 在 OpenShift AI 中查看 Model Registry 的模型記錄結構。
+* 理解安全評估、質量基線、性能基線如何匯聚到同一個模型版本記錄。
+* 了解 Model Card 的關鍵欄位及其填充方式。
+* 能夠回答：「如果審計員來問，能拿出什麼證據？」
+
+== 練習 1：查看 Model Registry 中的模型記錄
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute",subs="attributes+"]
+----
+# 列出 Model Registry 中的所有已注冊模型
+oc get registeredmodels -n {registry_namespace} -o wide
+----
+
+預期結果：列出已注冊的模型，包含模型名稱、創建時間和狀態。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+# 查看特定模型版本的詳細記錄
+oc get modelversions -n {registry_namespace} -l registered-model-name={model_name} -o yaml | \
+  grep -A 50 'metadata:'
+----
+
+預期結果：模型版本記錄，包含 URI、描述和元數據標籤。
+
+== 練習 2：通過 OpenShift AI Dashboard 查看 Model Card
+
+[NOTE]
+====
+講師將在 OpenShift AI Dashboard 中展示 Model Registry 的 UI 介面。學員跟隨觀察以下內容。
+====
+
+在 OpenShift AI 控制台中：
+
+. 前往 *Model Registry* → 選擇 `{registry_name}`
+. 點擊模型名稱 → 選擇最新版本
+. 查看以下欄位：
+   * **Description** — 模型用途和特性說明
+   * **Labels** — 標籤（如評估狀態、合規狀態）
+   * **Custom properties** — 自定義元數據（如評估分數、掃描結果摘要）
+
+預期結果：能看到模型版本記錄，包含評估結果標籤。
+
+== 練習 3：理解完整證據鏈
+
+今天的三個 Lab 共同構成了一個模型的完整治理記錄：
+
+[source]
+----
+模型版本記錄（Model Registry）
+├── 安全評估（Sub-Lab 2-A）
+│   └── garak: prompt_injection hit_rate=0.05, xss hit_rate=0.02 ✅
+├── 性能基線（Sub-Lab 2-C）
+│   └── GuideLLM: TTFT P95=320ms @concurrency=4, GPU util=72% ✅
+├── 質量基線（Sub-Lab 2-B，可選）
+│   └── lm-eval: arc_easy acc=0.56±0.07 ✅
+└── 合規記錄（Day 1 ACS 掃描）
+    └── CVE: 0 Critical, 2 High (已知，不影響服務) ✅
+----
+
+[source,bash,role="execute"]
+----
+# 查看 MLflow 中匯聚的評估記錄
+ML_URL=$(oc get mlflow mlflow -o jsonpath='{.status.address.url}')
+echo "MLflow UI: $ML_URL"
+----
+
+預期結果：MLflow URL，可在瀏覽器中查看 `granite-evals` 實驗下的所有評估 run 記錄。
+
+== 討論問題
+
+* 你們的模型現在有沒有類似這樣的完整記錄？
+* 如果審計員來問，能拿出什麼證據？
+* Model Card 的哪些欄位對你們的業務合規最重要？
+* 誰應該負責維護 Model Registry 中的記錄——平台團隊還是 AI 建設團隊？
+
+== 第二天學習成果
+
+* EvalHub garak / GuideLLM 的跟隨觀察經驗
+* 安全 / 性能評估的指標意義
+* Model Registry 作為治理證據中心的設計邏輯
+* 人工關卡決策依據的結構化思路
+
+繼續至第三天 xref:d3-module-01-lab-gpu-sharing.adoc[Lab 3-A：GPU 共享策略]。

@@ -1,0 +1,135 @@
+= ModelOps Pipeline 實作跟隨
+:navtitle: ModelOps Pipeline 實作跟隨
+
+[NOTE]
+====
+本模組為引導式演示（60 分鐘）。講師將操作 Day 1 叢集，學員可登入同一環境跟隨觀察各階段狀態。adoc 內容為觀察引導，命令細節將由講師現場演示。
+====
+
+== 技術背景
+
+ModelOps Pipeline 是一條自動化的模型上線流水線，涵蓋從模型申請到最終注冊到 Model Registry 的完整鏈路。每個階段都有明確的進入條件（Gates）和可驗證的輸出。
+
+本演示基於 Day 1 獨立叢集，已預裝以下元件：
+
+* **Red Hat Advanced Cluster Security（ACS）** — 容器合規掃描與安全策略執行
+* **Red Hat Advanced Cluster Management（ACM）** — 多叢集治理與 Sandbox 環境管理
+* **ModelOps Controller** — `ModelRequest` CR 的調諧與 Pipeline 編排
+
+== 完整流水線鏈路
+
+[cols="1,2,2",options="header"]
+|===
+| 階段 | 說明 | 可觀察的輸出
+
+| 1. 模型申請
+| 提交 `ModelRequest` CR，聲明模型來源與用途
+| CR 狀態進入 `Pending`
+
+| 2. 合規掃描
+| ACS 對模型容器映像執行 CVE 掃描與策略檢查
+| ACS 掃描報告；`ModelRequest` 狀態更新
+
+| 3. GPU 規劃
+| 根據模型大小與性能需求估算 GPU 資源
+| ResourceClaim 草稿建立
+
+| 4. Sandbox 部署
+| 在隔離 Sandbox 命名空間中部署模型進行初步測試
+| Sandbox Pod 啟動；隔離 NetworkPolicy 生效
+
+| 5. 安全測試門
+| 在 Sandbox 中執行基礎安全探測（人工審批前置條件）
+| 安全測試報告；`SecurityGate` 狀態
+
+| 6. 人工審批門（Manual Gate）
+| 平台團隊審核掃描報告後手動核准
+| `ModelRequest` 狀態進入 `Approved`
+
+| 7. 性能基線
+| 在 Sandbox 中執行 GuideLLM 性能測試，建立 TTFT / 吞吐量基準
+| 性能基線報告寫入 Model Registry
+
+| 8. 注冊到 Model Registry
+| 將模型元數據、掃描結果、性能基線一併寫入 Model Registry 記錄
+| Model Registry 中可見完整 Model Card
+|===
+
+== 觀察步驟
+
+=== 步驟 1：登入 Day 1 叢集
+
+請使用講師提供的 Day 1 叢集 URL 和憑證登入 OpenShift 控制台。
+
+[NOTE]
+====
+Day 1 叢集地址與憑證由講師現場提供，與 Day 2/3 的 RHOAI 叢集不同。
+====
+
+=== 步驟 2：觀察 ModelRequest CR 提交
+
+在 Web Terminal 中執行以下命令，觀察講師提交的 `ModelRequest` CR 狀態：
+
+[source,bash,role="execute"]
+----
+# 觀察 ModelRequest CR 狀態（命名空間由講師指定）
+oc get modelrequest -n <講師指定命名空間> -w
+----
+
+預期結果：CR 狀態依次經歷 `Pending` → `Scanning` → `PlanningGPU` → `SandboxDeploying` → `SecurityTesting` → `AwaitingApproval` → `Baselining` → `Registered`。
+
+=== 步驟 3：觀察 ACS 掃描報告
+
+[NOTE]
+====
+講師將在 ACS 控制台中展示掃描結果。學員觀察違規項目分類與嚴重程度評分。
+====
+
+關鍵觀察點：
+
+* CVE 嚴重程度分佈（Critical / High / Medium / Low）
+* 策略違規項目（Policy Violations）
+* 是否達到放行門檻（Pass/Fail）
+
+=== 步驟 4：觀察 Sandbox 隔離環境
+
+[source,bash,role="execute"]
+----
+# 觀察 Sandbox 命名空間中的 Pod 狀態
+oc get pods -n <sandbox-命名空間> -w
+
+# 確認 NetworkPolicy 已生效（Sandbox 與外部隔離）
+oc get networkpolicy -n <sandbox-命名空間>
+----
+
+預期結果：Sandbox Pod 啟動；存在限制出入流量的 `NetworkPolicy`，確保安全測試在隔離環境中進行。
+
+=== 步驟 5：觀察人工審批門
+
+講師將演示在 ModelOps 控制台（或通過 CR patch）執行人工審核並核准：
+
+[source,bash,role="execute"]
+----
+# 觀察審批後的狀態變化
+oc get modelrequest -n <命名空間> -o jsonpath='{.status.phase}{"\n"}'
+----
+
+預期結果：狀態從 `AwaitingApproval` 更新為 `Approved`，Pipeline 繼續執行。
+
+=== 步驟 6：觀察 Model Registry 記錄
+
+[source,bash,role="execute"]
+----
+# 查看最終注冊到 Model Registry 的記錄
+oc get modelregistries -n {registry_namespace}
+----
+
+預期結果：Model Registry 中出現新的模型記錄，包含掃描摘要、性能基線和 Model Card 關鍵欄位。
+
+== 討論問題
+
+完成觀察後，思考以下問題：
+
+* ModelOps Pipeline 的哪個階段與你們現有流程最相似？
+* 人工審批門設計在哪個位置最合適——安全掃描前還是後？
+* 如果掃描發現高危 CVE，Pipeline 應該如何處理？

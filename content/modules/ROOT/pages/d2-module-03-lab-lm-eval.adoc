@@ -1,0 +1,262 @@
+= Sub-Lab 2-B：lm-eval 質量基線
+:navtitle: lm-eval 質量基線（60 分鐘）【可選】
+
+[TIP]
+====
+本 Lab 為可選（60 分鐘）。如上午時間允許，建議在 Sub-Lab 2-A 和 2-C 完成後進行。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。
+====
+
+[NOTE]
+====
+本練習為引導式演示。講師操作，學員可登入環境同步跟隨觀察。
+====
+
+在第一天，模型自信地給出了關於 Kubernetes 的錯誤答案。每位客戶最終都會問：_這個模型對我們有多好？我們怎麼知道它何時變差？_ 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。
+
+在本模組中，您將部署 EvalHub（OpenShift AI 的評估服務），了解它可以執行哪些評估，通過 API 密鑰對您的 MaaS 模型執行標準基準測試，並解讀分數的含義與局限。
+
+.初次接觸模型評估？
+[%collapsible]
+====
+* *EvalHub* — OpenShift AI 的評估編排器：一個 REST API，用於對模型端點執行基準任務並保存結果。
+* *Provider（提供方）* — EvalHub 可以執行的評估框架，例如 `lm_evaluation_harness`（學術基準）或 `garak`（安全探測）。
+* *Benchmark（基準）* — 一個帶標籤的任務；`arc_easy` 是一組小學科學選擇題。
+* *acc / acc_norm* — 答對問題的比例；`acc_norm` 對答案長度進行歸一化處理。
+* *Standard error（標準誤差）* — 若換一組問題，分數可能變動的幅度；50 道題時標準誤差較大。
+====
+
+== 技術背景
+
+EvalHub 是每個 namespace 中的一個 `EvalHub` 資源。您以 JSON 格式將評估作為 Job 提交到其 REST API（每個 Job 沒有對應的 CR）。對於 Job 中的每個基準，EvalHub 啟動一個 Kubernetes Job，其適配器（此處為 LM Evaluation Harness）將基準問題發送給模型 URL 並對答案評分。Job 的 sidecar 從您在請求中指定的 Secret（`model.auth.secret_ref`）中注入模型憑證：MaaS 使用 `api-key`，以及用於信任其閘道的 `ca_cert`。
+
+由於模型在 MaaS 後面，評估自己的 token 會被計入其密鑰所屬訂閱，與任何其他消費者一樣。
+
+Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參數作為 MLflow run 記錄。
+
+== 學習目標
+
+* 部署 EvalHub，通過其 API 和 Dashboard 探索可用的 provider 和基準。
+* 使用存儲在 Secret 中的 API 密鑰對 MaaS 發布的模型執行基準測試。
+* 解讀分數及其標準誤差，並說明分數不能證明什麼。
+* 演示錯誤密鑰會導致評估明顯失敗，而非靜默失敗。
+* 從 Dashboard 執行相同評估，並在 MLflow 中比較兩次 run。
+
+== 練習 1：部署 EvalHub
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,yaml]
+----
+kind: EvalHub
+spec:
+  tenancy: single                          # <1>
+  database: {type: sqlite}                 # <2>
+  providers: [lm-evaluation-harness, garak]   # <3>
+  env:
+  - name: MLFLOW_TRACKING_URI              # <4>
+    value: https://mlflow.redhat-ods-applications.svc:8443/mlflow
+----
+<1> *tenancy: single* — 僅服務於當前 namespace（`multi` 服務於所有標記為租戶的 namespace）。
+<2> *database* — 必填；SQLite 將結果保存在 Pod 中（重啟後丟失），PostgreSQL 持久保存結果。
+<3> *providers* — 要提供的評估框架。
+<4> *MLFLOW_TRACKING_URI* — EvalHub 記錄結果的位置：您的 MLflow 的叢集內地址，從其 status 中讀取。
+
+[source,bash,role="execute"]
+----
+oc new-project ws-eval >/dev/null 2>&1 || oc project ws-eval
+ML_URL=$(oc get mlflow mlflow -o jsonpath='{.status.address.url}')
+oc apply -n ws-eval -f - <<EOF
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: evalhub
+spec:
+  tenancy: single
+  database:
+    type: sqlite
+  providers: [lm-evaluation-harness, garak]
+  env:
+  - name: MLFLOW_TRACKING_URI
+    value: $ML_URL
+EOF
+until [ "$(oc get evalhub evalhub -n ws-eval -o jsonpath='{.status.phase}')" = Ready ]; do sleep 5; done
+oc rollout status deploy/evalhub -n ws-eval --timeout=180s
+oc get evalhub evalhub -n ws-eval -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
+oc get deploy evalhub -n ws-eval -o jsonpath='MLflow: {.spec.template.spec.containers[?(@.name=="evalhub")].env[?(@.name=="MLFLOW_TRACKING_URI")].value}{"\n"}'
+oc get sa -n ws-eval | grep evalhub
+# 開啟 Dashboard 的 Evaluations 頁面（技術預覽版，預設關閉）
+oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
+  -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'
+----
+
+預期結果：約 20 秒內，`deployment "evalhub" successfully rolled out`，`phase Ready, providers ["lm-evaluation-harness","garak"]`，兩個 ServiceAccount，以及 `odh-dashboard-config patched`。
+
+打補丁約一分鐘後，OpenShift AI Dashboard 顯示 *Develop & train* → *Evaluations*（標注 *Tech Preview*）。
+
+== 練習 2：它能執行什麼？
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute"]
+----
+{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
+export CURL_CA_BUNDLE=~/ingress-ca.crt
+EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
+curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
+curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
+curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
+curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'
+----
+
+預期結果：`health (no token): 200` 和 `jobs (no token): 401`；`lm_evaluation_harness: 188 benchmarks` 和 `garak: 9 benchmarks`；以及 `arc_easy` 條目。
+
+== 練習 3：評估 MaaS 模型
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute",subs="attributes+"]
+----
+MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
+code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat ~/key-gold 2>/dev/null)" "$MAAS/maas-api/v1/models")
+if [ "$code" != 200 ]; then
+  echo "gold key not usable (HTTP $code): minting a new one"
+  resp=$(curl -s -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
+    -d '{"name":"workshop-gold-m8","expiresIn":"72h","subscription":"granite-gold"}')
+  key=$(jq -r '.key // empty' <<<"$resp")
+  case "$key" in sk-oai-*) printf '%s' "$key" > ~/key-gold ;; *) echo "minting failed: $resp" ;; esac
+fi
+oc create secret generic maas-model -n ws-eval --from-literal=api-key="$(cat ~/key-gold)" \
+  --from-file=ca_cert=$HOME/ingress-ca.crt --dry-run=client -o yaml | oc apply -f -
+MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/{model_namespace}/{model_name}/v1
+submit() {
+  jq -n --arg n "$1" --arg u "$MAAS_URL" --arg s "$2" '{name: $n,
+    model: {url: $u, name: "{model_name}", auth: {secret_ref: $s}}, experiment: {name: "granite-evals"},
+    benchmarks: [{id: "arc_easy", provider_id: "lm_evaluation_harness",
+      parameters: {num_examples: 50, num_few_shot: 0, tokenizer: "ibm-granite/granite-4.0-h-tiny"}}]}' |
+  curl -s "${H[@]}" -H 'Content-Type: application/json' -X POST "$EH/api/v1/evaluations/jobs" -d @- > ~/eval-submit.json
+  jq -er '.resource.id // empty' ~/eval-submit.json || { echo "submission refused: $(cat ~/eval-submit.json)" >&2; return 1; }
+}
+await() {
+  [ -n "$1" ] || { echo "no job id: the submission failed" >&2; return 1; }
+  for i in $(seq 1 90); do
+    state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$1" | jq -r '.status.state // "unknown"' 2>/dev/null)
+    case "$state" in
+      completed|failed|cancelled|partially_failed) break ;;
+      pending|running) sleep 10 ;;
+      *) echo "job $1 not readable (state: $state)" >&2; return 1 ;;
+    esac
+  done
+  curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$1" | jq '{state: .status.state, error: .status.benchmarks[0].error_message.message,
+    metrics: .results.benchmarks[0].metrics, test: .results.test, mlflow_experiment: .resource.mlflow_experiment_id}'
+}
+Q=https://$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')/api/v1/query
+gold_tokens() { curl -s -G -H "Authorization: Bearer $(oc whoami -t)" "$Q" \
+  --data-urlencode 'query=sum(authorized_hits{subscription="granite-gold"})' | jq -r '.data.result[0].value[1] // "0"'; }
+----
+
+預期結果：`secret/maas-model created`。代碼塊定義了 `submit`、`await` 和 `gold_tokens` 函數，供本模組後續使用。
+
+現在提交 Job 並等待結果：
+
+[source,bash,role="execute"]
+----
+GOLD_BEFORE=$(gold_tokens); echo "gold tokens before: $GOLD_BEFORE"
+JOB=$(submit granite-arc-easy maas-model) && echo "job $JOB"
+oc get jobs -n ws-eval
+await "$JOB"
+----
+
+預期結果：金訂閱的當前 token 數、一個 Job ID；約兩分鐘後顯示 `"state": "completed"`、`"acc": 0.56`、`"acc_stderr": 0.0709…`，`test` 塊 `{"score": 0.56, "threshold": 0.5, "pass": true}`。
+
+數字的含義：模型在 50 道簡單科學題中答對約 56%，標準誤差約 7 個百分點。`test` 判斷將分數與預設門檻 0.5 比較；這是您為自己的用例設置的門檻，不是質量認證。
+
+== 練習 4：錯誤密鑰（負控實驗）
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute"]
+----
+oc create secret generic maas-model-bad -n ws-eval --from-literal=api-key=sk-oai-not-a-real-key \
+  --from-file=ca_cert=$HOME/ingress-ca.crt --dry-run=client -o yaml | oc apply -f -
+BAD=$(submit granite-arc-easy-badkey maas-model-bad) && await "$BAD"
+----
+
+預期結果：`"state": "failed"`，`"error": "Model endpoint returned HTTP 403: …"`，且沒有指標。MaaS 對未知密鑰返回 403。評估明顯失敗，而非輸出一個分數。
+
+== 練習 5：評估本身也是 MaaS 的消費者
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute"]
+----
+for i in $(seq 1 12); do [ "$(gold_tokens)" != "$GOLD_BEFORE" ] && break; sleep 15; done
+echo "gold tokens: before $GOLD_BEFORE, now $(gold_tokens), charged by the evaluation: $(( $(gold_tokens | cut -d. -f1) - ${GOLD_BEFORE%%.*} ))"
+----
+
+預期結果：`gold tokens: before …, now …, charged by the evaluation: …`，大約消耗 6,000 個 token。
+
+== 練習 6：從 Dashboard 執行相同評估
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute"]
+----
+echo "Endpoint URL: $MAAS_URL"
+----
+
+在 *Evaluations* 頁面（專案 `ws-eval`）：
+
+. 點擊 *Start evaluation run* → *Benchmark*，在 *Basic science Q&A* 卡片上點擊 *Select benchmark*。
+. *Evaluation name*：`granite-arc-easy-gui`。*MLflow Experiment*：`granite-evals`。
+. *Source*：`Model`。*Model*：`Other (External endpoint)`。填入 Endpoint URL 和密鑰。
+. 點擊 *Validate connection*。預期結果：*Connection established successfully*。
+. *Benchmark threshold*：`50`。*Benchmark parameters*：`{"num_examples": 50, "num_few_shot": 0, "tokenizer": "ibm-granite/granite-4.0-h-tiny"}`。
+. 點擊 *Start evaluation run*。
+
+[source,bash,role="execute"]
+----
+GUI_JOB=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | select(.name == "granite-arc-easy-gui") | .resource.id' | head -1)
+await "$GUI_JOB"
+curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \(.status.state)  acc=\(.results.benchmarks[0].metrics.acc // "-")"'
+----
+
+預期結果：約兩分鐘後 `"state": "completed"`，指標與練習 3 相同；每個 Job 一行摘要。
+
+== 驗證檢查點
+
+繼續之前，確保您能回答以下問題：
+
+* 如何向 EvalHub 提交評估，實際執行的是什麼？
+* 評估如何向模型認證，憑證存放在哪裡？
+* 50 道題上 `acc 0.56 ± 0.07` 允許您聲明什麼，不允許聲明什麼？
+* 為什麼錯誤密鑰導致 Job 失敗是有價值的？
+
+.參考答案
+[%collapsible]
+====
+* 以 JSON 格式 POST 到 `/api/v1/evaluations/jobs`（帶 token 和 `X-Tenant` 請求頭）；EvalHub 為每個基準啟動一個 Kubernetes Job，其中 provider 的適配器查詢模型並評分。
+* Job 的 sidecar 讀取 `model.auth.secret_ref` 中指定的 Secret：`api-key` 用於 `Authorization` 請求頭，`ca_cert` 用於驗證閘道。
+* 在此樣本上，模型能正確回答約一半至三分之二的簡單科學題。不能證明它對您的領域準確、安全，或比標準誤差範圍內分數更高的其他模型更好。
+* 靜默回退會為其他內容生成分數，或根本不生成分數，而沒有人注意到；失敗的 Job 是可見且可告警的。
+====
+
+繼續至 xref:d2-module-04-lab-model-registry.adoc[Lab 2-D：Model Registry 治理記錄]。

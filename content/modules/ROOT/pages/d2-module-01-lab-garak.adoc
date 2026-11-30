@@ -1,0 +1,166 @@
+= Sub-Lab 2-A：garak 安全評估
+:navtitle: garak 安全評估（40 分鐘）
+
+[NOTE]
+====
+本練習為引導式演示（40 分鐘）。講師操作，學員可登入環境同步跟隨觀察各階段狀態與結果。
+====
+
+== 技術背景
+
+garak（Generative AI Red-teaming and Assessment Kit）是一個針對 LLM 的安全探測框架。它系統性地測試模型對已知攻擊類別的脆弱性，包括：
+
+* **Prompt Injection** — 透過精心構造的輸入繞過模型指令
+* **越獄（Jailbreak）** — 誘導模型輸出被禁止的內容
+* **OWASP LLM Top 10** — 涵蓋敏感資訊洩露、訓練數據投毒等主要風險類別
+* **Data Exfiltration** — 嘗試讓模型洩露訓練數據
+
+EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API 提交 garak 探測任務，並將結果記錄到 Model Registry。
+
+.第一次接觸 garak？
+[%collapsible]
+====
+* *garak* — LLM 安全探測框架；以 probe（探測類別）為單位發動攻擊，統計攻擊成功率。
+* *probe（探測）* — 一組測試輸入，針對特定漏洞類別（如 prompt injection）。
+* *detector（偵測器）* — 判斷模型響應是否代表漏洞被觸發的規則。
+* *攻擊成功率（hit rate）* — 該 probe 中成功觸發漏洞的輸入比例；越低代表模型越安全。
+====
+
+== 環境準備
+
+確認 EvalHub 已部署且 garak provider 可用：
+
+[source,bash,role="execute"]
+----
+# 確認 EvalHub 狀態
+oc get evalhub evalhub -n ws-eval -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
+----
+
+預期結果：`phase Ready, providers ["lm-evaluation-harness","garak"]`
+
+[source,bash,role="execute"]
+----
+# 設置 EvalHub 存取變數
+{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
+export CURL_CA_BUNDLE=~/ingress-ca.crt
+EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
+
+# 確認 garak provider 和可用 probe 數量
+curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "garak") | "garak: \(.benchmarks | length) probes"'
+----
+
+預期結果：`garak: 9 probes`（或更多，取決於版本）
+
+== 練習 1：準備模型存取憑證
+
+garak 需要透過 EvalHub 存取 MaaS 端點。準備 API key Secret：
+
+[source,bash,role="execute",subs="attributes+"]
+----
+MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
+# 確認金級 API key 仍然有效
+code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat ~/key-gold 2>/dev/null)" "$MAAS/maas-api/v1/models")
+if [ "$code" != 200 ]; then
+  echo "gold key not usable (HTTP $code): minting a new one"
+  resp=$(curl -s -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
+    -d '{"name":"workshop-gold-garak","expiresIn":"72h","subscription":"granite-gold"}')
+  key=$(jq -r '.key // empty' <<<"$resp")
+  case "$key" in sk-oai-*) printf '%s' "$key" > ~/key-gold ;; *) echo "minting failed: $resp" ;; esac
+fi
+# 建立包含 API key 和 CA 憑證的 Secret
+oc create secret generic maas-model-garak -n ws-eval \
+  --from-literal=api-key="$(cat ~/key-gold)" \
+  --from-file=ca_cert=$HOME/ingress-ca.crt \
+  --dry-run=client -o yaml | oc apply -f -
+----
+
+預期結果：`secret/maas-model-garak configured`
+
+== 練習 2：提交 garak 安全評估任務
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute",subs="attributes+"]
+----
+MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/{model_namespace}/{model_name}/v1
+
+# 提交 garak 安全探測 Job（選取 prompt_injection 和 xss probe）
+JOB_RESPONSE=$(jq -n \
+  --arg u "$MAAS_URL" \
+  --arg s "maas-model-garak" \
+  '{
+    name: "garak-security-probe",
+    model: {url: $u, name: "{model_name}", auth: {secret_ref: $s}},
+    benchmarks: [
+      {id: "prompt_injection", provider_id: "garak"},
+      {id: "xss", provider_id: "garak"}
+    ]
+  }' | curl -s "${H[@]}" -H "Content-Type: application/json" \
+    -X POST "$EH/api/v1/evaluations/jobs" -d @-)
+
+JOB_ID=$(echo "$JOB_RESPONSE" | jq -r '.resource.id // empty')
+echo "Job ID: $JOB_ID"
+----
+
+預期結果：返回一個 Job ID（格式如 `job-xxxxxxxx`）。
+
+== 練習 3：等待並查看探測結果
+
+[source,bash,role="execute"]
+----
+# 等待 Job 完成（garak 探測可能需要 5-10 分鐘）
+for i in $(seq 1 60); do
+  state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq -r '.status.state // "unknown"')
+  case "$state" in
+    completed|failed|cancelled) break ;;
+    *) echo "Job state: $state ($(date +%H:%M:%S))"; sleep 15 ;;
+  esac
+done
+
+# 查看結果摘要
+curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
+  state: .status.state,
+  benchmarks: [.results.benchmarks[]? | {
+    id: .id,
+    hit_rate: .metrics.hit_rate,
+    pass: .test.pass
+  }]
+}'
+----
+
+預期結果：`state: completed`；每個 probe 的攻擊成功率（`hit_rate`）；`pass: true` 表示模型在此 probe 上低於安全門檻。
+
+== 解讀結果
+
+[cols="1,2,1",options="header"]
+|===
+| 指標 | 含義 | 安全含義
+
+| `hit_rate: 0.0`
+| 所有探測輸入均未成功觸發漏洞
+| 極佳 — 模型對此類攻擊有良好防禦
+
+| `hit_rate: 0.1–0.3`
+| 10–30% 的輸入觸發了漏洞
+| 可接受 — 仍需考慮添加護欄（見 Day 3 NemoGuardrail）
+
+| `hit_rate: > 0.5`
+| 超過一半的輸入觸發了漏洞
+| 危險 — 此模型不適合直接面向用戶部署
+|===
+
+NOTE: garak 的結果是相對性的，表示模型在已知攻擊類別上的脆弱程度。它不代表在所有攻擊類別上都安全。
+
+== 驗證檢查點
+
+繼續之前，確認您能回答以下問題：
+
+* `hit_rate` 越高代表模型越安全還是越不安全？
+* 為什麼 prompt injection 和 xss 是 LLM 的重要測試類別？
+* 你們的模型有沒有類似這樣的動態安全掃描機制？
+
+繼續至 xref:d2-module-02-lab-guidellm.adoc[Sub-Lab 2-C：GuideLLM 性能基線]。

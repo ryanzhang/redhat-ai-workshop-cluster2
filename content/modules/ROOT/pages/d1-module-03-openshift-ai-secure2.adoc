@@ -1,0 +1,87 @@
+= OpenShift AI 安全—Agent 沙箱（OpenShell）
+:navtitle: OpenShift AI 安全—Agent 沙箱（OpenShell）
+
+[NOTE]
+====
+本模組為引導式演示（60 分鐘）。講師主導操作，學員可登入 Day 1 叢集同步跟隨觀察。
+====
+
+[WARNING]
+====
+本模組內容骨架已建立，具體技術細節待 OpenShell 資料確認後補充。當前內容為概念框架與觀察引導。
+====
+
+== 技術背景
+
+AI Agent 在執行任務時可能調用工具、訪問文件系統、發起網路請求。如果 Agent 在無隔離的環境中運行，一次惡意 prompt injection 就可能：
+
+* 讀取敏感文件或環境變數（包含 API 密鑰）
+* 向外部服務發送數據
+* 修改系統配置或代碼
+
+OpenShell 通過在隔離沙箱環境中運行 AI Agent，並配合 OpenShift 的安全策略，限制 Agent 的副作用範圍。
+
+=== OpenShell 架構概覽（待補充）
+
+[NOTE]
+====
+OpenShell 技術細節（NVIDIA OpenShell 及相關組件）的詳細架構說明，待講師提供資料後補充。
+====
+
+核心設計原則：
+
+* **最小權限**：Agent 只擁有完成任務所需的最小資源訪問權限
+* **副作用管控**：Agent 的文件系統操作、網路訪問均受到限制
+* **可審計性**：所有 Agent 操作記錄可供事後審計
+* **故障隔離**：Sandbox 環境崩潰不影響生產系統
+
+== 演示場景
+
+=== 場景一：在隔離 Sandbox 中啟動 AI Agent
+
+[NOTE]
+====
+講師將演示啟動一個在 OpenShell Sandbox 中運行的 AI Agent。具體命令與配置待資料確認後補充。
+====
+
+關鍵觀察點：
+
+* Sandbox 命名空間中的 Pod 配置（SecurityContext、NetworkPolicy）
+* Agent 可訪問的資源範圍
+* 嘗試越權訪問時的錯誤響應
+
+=== 場景二：Prompt Injection 防護演示
+
+[NOTE]
+====
+講師將演示一個試圖通過 prompt injection 讓 Agent 訪問敏感資源的場景，並展示沙箱策略如何阻止越權行為。
+====
+
+關鍵觀察點：
+
+* 惡意 prompt 嘗試訪問 `/etc/passwd` 或環境變數時的行為
+* Sandbox NetworkPolicy 阻止對外發送數據的效果
+* 安全策略生效的日誌記錄
+
+=== 場景三：對比有無沙箱的行為差異
+
+[NOTE]
+====
+講師將對比同一 AI Agent 在有沙箱保護與無保護環境下，對相同惡意 prompt 的不同響應。
+====
+
+== 討論問題
+
+* 你們現有的 AI Agent 運行環境有沒有隔離策略？
+* 哪些工具調用（文件讀寫、網路請求）需要特別防護？
+* 沙箱對 Agent 的性能有什麼影響？是否可以接受？
+* 如果沙箱環境沒有對外網路訪問，哪些 Agent 功能會受影響？
+
+== 第一天學習成果
+
+完成第一天後，您應能夠說明：
+
+. **AI 治理 Pipeline 的完整概念圖**：模型從申請到注冊的各個關卡
+. **ModelOps Pipeline 的實踐認知**：每個自動化階段的輸入輸出
+. **OpenShift 容器安全策略**：PSA、NetworkPolicy、SCC 的分工與配合
+. **OpenShell Agent 沙箱技術的工作機制**：隔離邊界、副作用管控、審計能力

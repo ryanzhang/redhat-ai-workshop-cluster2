@@ -1,0 +1,547 @@
+= Lab 3-A：GPU 共享策略
+:navtitle: GPU 共享策略（115 分鐘）
+
+[NOTE]
+====
+本練習為引導式演示（115 分鐘）。講師操作，學員可登入環境同步跟隨觀察。
+====
+
+GPU 是 AI 叢集上最昂貴的資源，客戶通常會首先提出兩個問題：_工作負載如何獲取 GPU？多個工作負載能否共享同一塊 GPU？_ 本 Lab 涵蓋兩種策略：**GPU Time-slicing**（硬體層面分時共享）和 **Dynamic Resource Allocation（DRA）**（Kubernetes 層面聲明式調度）。
+
+.第一次接觸 GPU 共享？
+[%collapsible]
+====
+* *GPU Time-slicing* — 在同一塊物理 GPU 上為多個工作負載分配時間片；無顯存隔離，所有工作負載共享顯存。
+* *DRA（Dynamic Resource Allocation）* — Kubernetes 原生的資源申請 API；允許工作負載按屬性聲明式申請 GPU，以及顯式共享。
+* *DeviceClass* — 由選擇器定義的叢集級設備類別（例如"NVIDIA GPU"）；工作負載按類別申請設備。
+* *ResourceSlice* — DRA 驅動為每個節點發布的資源切片：列出該節點上的所有設備及其屬性和容量。
+* *ResourceClaim* — 對設備的申請，由調度器分配到具體設備；引用同一申請的 Pod 共享其設備。
+====
+
+== 技術背景
+
+[cols="1,2,2",options="header"]
+|===
+| 策略 | 實現方式 | 適用場景
+
+| GPU Time-slicing
+| NVIDIA GPU Operator 配置 `ClusterPolicy`；節點聲明虛擬 GPU 數量
+| 多個小型推理工作負載；無顯存隔離需求
+
+| DRA（ResourceClaim）
+| `GPUCluster` CR；調度器在放置 Pod 前完成 GPU 分配
+| 需要按屬性選擇 GPU；顯式控制共享範圍
+
+| MIG（Multi-Instance GPU）
+| 硬體層面將 GPU 分割為獨立的 MIG 實例（需 A100/H100）
+| 需要顯存隔離；生產級多租戶場景
+|===
+
+IMPORTANT: Time-slicing 和 DRA 兩種策略不能在同一節點同時使用（`ClusterPolicy` 與 `GPUCluster` 互斥）。
+
+== 第一部分：GPU Time-slicing
+
+=== 概念說明
+
+Time-slicing 允許多個 Pod 共享同一塊 GPU，每個 Pod 輪流使用 GPU 算力。配置方式：在 `ClusterPolicy` 中設置 `devicePlugin.config`，指定每塊 GPU 的虛擬分割數量。
+
+=== 練習 1：配置 GPU Time-slicing
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,yaml]
+----
+apiVersion: nvidia.com/v1
+kind: ClusterPolicy
+metadata:
+  name: gpu-cluster-policy
+spec:
+  devicePlugin:
+    config:
+      name: time-slicing-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: time-slicing-config
+  namespace: nvidia-gpu-operator
+data:
+  any: |
+    version: v1
+    flags:
+      migStrategy: none
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: false
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 4    # <1>
+----
+<1> *replicas* — 每塊物理 GPU 分割為 4 個虛擬 GPU；節點將聲明 `nvidia.com/gpu: 4`。
+
+[source,bash,role="execute"]
+----
+# 查看 Time-slicing 配置後節點上的 GPU 資源
+oc get nodes -o json | jq -r '.items[] | select(.status.allocatable."nvidia.com/gpu" != null) | "\(.metadata.name): \(.status.allocatable."nvidia.com/gpu") virtual GPUs"'
+----
+
+預期結果：GPU 節點聲明 `nvidia.com/gpu: 4`（Time-slicing 配置的副本數）。
+
+=== 觀察 Time-slicing 行為
+
+[source,bash,role="execute",subs="attributes+"]
+----
+# 啟動 4 個 Pod 分別申請 1 個虛擬 GPU
+for i in 1 2 3 4; do
+  oc apply -n {gpu_namespace} -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ts-pod-$i
+spec:
+  restartPolicy: Never
+  tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+  containers:
+  - name: smi
+    image: {cuda_image}
+    command: ["nvidia-smi", "-L"]
+    resources:
+      limits:
+        nvidia.com/gpu: "1"
+EOF
+done
+oc wait -n {gpu_namespace} pod/ts-pod-1 pod/ts-pod-2 pod/ts-pod-3 pod/ts-pod-4 \
+  --for=condition=Ready --timeout=300s
+for i in 1 2 3 4; do echo "=== ts-pod-$i ==="; oc logs -n {gpu_namespace} ts-pod-$i; done
+----
+
+預期結果：所有 4 個 Pod 都成功啟動，且都顯示相同的 GPU UUID（同一塊物理 GPU）。
+
+關鍵觀察點：Time-slicing 沒有顯存隔離——所有 4 個 Pod 都看到完整的顯存容量，並共享算力時間片。
+
+=== 討論問題
+
+* Time-slicing 有沒有顯存保護？如果一個 Pod 佔用過多顯存會怎樣？
+* 你們現在是怎麼分配 GPU 的？有沒有遇到一張卡被某個應用鎖死、利用率很低的情況？
+
+== 第二部分：DRA（Dynamic Resource Allocation）
+
+=== 技術背景
+
+NVIDIA GPU Operator（本例為 {gpu_operator_version}）可在 GPU 節點上構建兩種不同的棧：
+
+[cols="1,2,2",options="header"]
+|===
+| | 設備插件棧（`ClusterPolicy`） | DRA 棧（`GPUCluster`）
+
+| 調度器所見
+| 節點上的整數 `nvidia.com/gpu: 1`
+| 列出每塊 GPU 及其屬性的 `ResourceSlice`（產品名、顯存、架構、驅動和 CUDA 版本、PCI 地址）
+
+| Pod 申請方式
+| `resources.limits: nvidia.com/gpu: 1`
+| `resourceClaims` 指向一個 `ResourceClaim` 或 `ResourceClaimTemplate`，可按屬性選擇
+
+| 共享方式
+| 在 Pod 規格之外按節點配置（time-slicing、MPS）
+| 在 API 中顯式指定：引用同一申請的 Pod 共享其設備
+
+| 分配者
+| kubelet 的設備管理器選擇設備
+| 調度器在放置 Pod 之前分配申請，並記錄所選設備
+|===
+
+IMPORTANT: 請勿在此叢集上建立 `ClusterPolicy`。兩種棧不能同時管理同一個 GPU 節點。
+
+NOTE: `GPUCluster` API 在 GPU Operator {gpu_operator_version} 中為 `v1alpha1`，OpenShift AI {rhoai_version} 通過設備插件和硬體配置文件記錄 GPU 訪問。
+
+== 學習目標
+
+* 啟用硬體發現，通過 NFD 標籤找到 GPU 節點。
+* 使用 `NVIDIADriver` CR 加載 NVIDIA 驅動，並用 `nvidia-smi` 驗證。
+* 使用 `GPUCluster` CR 啟用 NVIDIA DRA 驅動。
+* 從 `ResourceSlice` 中讀取 GPU 屬性，並解釋 `DeviceClass` 的選擇方式。
+* 使用 `ResourceClaimTemplate` 和 CEL 選擇器申請 GPU，並讀取分配結果。
+* 展示獨占申請會阻止第二個 Pod，不滿足的選擇器會阻止 Pod，以及共享 `ResourceClaim` 允許兩個 Pod 使用同一塊 GPU。
+
+== 練習 2：讓叢集識別 GPU
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+Node Feature Discovery 已安裝，但只有在建立實例後才開始掃描節點。`NodeFeatureDiscovery` CR 在每個節點上啟動一個 worker，讀取 PCI 總線並為節點打上設備類別和廠商標籤。NVIDIA 的 PCI 廠商 ID 是 `10de`。
+
+[source,yaml]
+----
+kind: NodeFeatureDiscovery
+spec:
+  workerConfig:
+    configData: |
+      sources:
+        pci:
+          deviceClassWhitelist: ["0200", "03", "12"]   # <1>
+          deviceLabelFields: ["vendor"]                 # <2>
+----
+<1> *deviceClassWhitelist* — 要上報的 PCI 類別：網路控制器（`0200`）、顯示控制器（`03`，包含 GPU）和處理加速器（`12`）。
+<2> *deviceLabelFields* — 按廠商 ID 打標籤，生成 `feature.node.kubernetes.io/pci-<vendor>.present=true`。
+
+[source,bash,role="execute"]
+----
+oc apply -f - <<'EOF'
+apiVersion: nfd.openshift.io/v1
+kind: NodeFeatureDiscovery
+metadata:
+  name: nfd-instance
+  namespace: openshift-nfd
+spec:
+  operand:
+    imagePullPolicy: IfNotPresent
+    servicePort: 12000
+  workerConfig:
+    configData: |
+      core:
+        sleepInterval: 60s
+      sources:
+        pci:
+          deviceClassWhitelist: ["0200", "03", "12"]
+          deviceLabelFields: ["vendor"]
+EOF
+for i in $(seq 1 30); do
+  n=$(oc get nodes -l feature.node.kubernetes.io/pci-10de.present=true -o name)
+  [ -n "$n" ] && break; echo "waiting for NFD labels..."; sleep 10
+done
+oc get nodes -l feature.node.kubernetes.io/pci-10de.present=true \
+  -o custom-columns=NODE:.metadata.name,INSTANCE:.metadata.labels.node\.kubernetes\.io/instance-type
+----
+
+預期結果：經過幾行 `waiting for NFD labels...` 後，列出一個節點，即帶 GPU 的節點。
+
+== 練習 3：加載 NVIDIA 驅動
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+IMPORTANT: 只有在 `GPUCluster` 或 `ClusterPolicy` 存在後，GPU Operator 才會為 GPU 節點打標籤，驅動也只在已打標籤的節點上運行。因此下面的代碼塊同時建立 `GPUCluster`；沒有它，`NVIDIADriver` 會報告 `ready`，但實際上沒有運行任何驅動。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc apply -f - <<'EOF'
+apiVersion: nvidia.com/v1alpha1
+kind: NVIDIADriver
+metadata:
+  name: gpu-driver
+spec:
+  driverType: gpu
+  repository: nvcr.io/nvidia
+  image: driver
+  version: "{gpu_driver_digest}"
+  nodeSelector:
+    feature.node.kubernetes.io/pci-10de.present: "true"
+  tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
+EOF
+oc apply -f - <<'EOF'
+apiVersion: nvidia.com/v1alpha1
+kind: GPUCluster
+metadata:
+  name: gpu-cluster
+spec:
+  draDriver:
+    computeDomains:
+      enabled: false
+  daemonsets:
+    tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  dcgmExporter:
+    enabled: true
+EOF
+----
+
+驅動容器需要幾分鐘來啟動並加載內核模組。等待 CR 報告 `ready`：
+
+[source,bash,role="execute"]
+----
+for i in $(seq 1 60); do
+  s=$(oc get nvidiadriver gpu-driver -o jsonpath='{.status.state}')
+  DRIVER_POD=$(oc get pods -n nvidia-gpu-operator -o name | grep nvidia-gpu-driver | head -1)
+  r=$([ -n "$DRIVER_POD" ] && oc get -n nvidia-gpu-operator "$DRIVER_POD" -o jsonpath='{.status.containerStatuses[?(@.name=="nvidia-driver-ctr")].ready}')
+  [ "$r" = true ] || s="${s:-pending}, waiting for the driver pod"
+  echo "driver state: $s"; [ "$s" = ready ] && break; sleep 10
+done
+oc exec -n nvidia-gpu-operator "$DRIVER_POD" -c nvidia-driver-ctr -- \
+  nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+----
+
+預期結果：循環在 `driver state: ready` 時結束，`nvidia-smi` 打印：`NVIDIA L4, 23034 MiB, 595.91.07`。
+
+== 練習 4：啟用 DRA 驅動
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute"]
+----
+oc apply -f - <<'EOF'
+apiVersion: nvidia.com/v1alpha1
+kind: GPUCluster
+metadata:
+  name: gpu-cluster
+spec:
+  draDriver:
+    computeDomains:
+      enabled: false
+  daemonsets:
+    tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  dcgmExporter:
+    enabled: true
+EOF
+for i in $(seq 1 30); do
+  s=$(oc get gpucluster gpu-cluster -o jsonpath='{.status.state}')
+  echo "gpucluster state: ${s:-pending}"; [ "$s" = ready ] && break; sleep 10
+done
+oc get pods -n nvidia-gpu-operator
+----
+
+預期結果：循環在 `gpucluster state: ready` 時結束，`nvidia-gpu-operator` 中運行著 DRA 相關 Pod，全部為 `Running`。沒有設備插件 Pod：此棧從不聲明 `nvidia.com/gpu`。
+
+== 練習 5：讀取 DRA 發布的信息
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute"]
+----
+oc get deviceclass
+oc get deviceclass gpu.nvidia.com -o jsonpath='{.spec.selectors[0].cel.expression}{"\n"}'
+oc get resourceslices -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{range .spec.devices[*]}  {.name}: {.attributes.productName.string}, {.attributes.architecture.string}, memory {.capacity.memory.value}, driver {.attributes.driverVersion.version}, CUDA {.attributes.cudaComputeCapability.version}{"\n"}{end}{end}'
+----
+
+預期結果：三個 DeviceClass；GPU 節點的 ResourceSlice 列出一個設備：`gpu-0: NVIDIA L4, Ada Lovelace, memory 23034Mi, driver 595.91.7, CUDA 8.9.0`。調度器現在知道該設備_是什麼_，而不僅僅是存在一個設備。
+
+== 練習 6：通過屬性申請 GPU
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+建立一個用於 GPU 測試的 Project、一個申請 `gpu.nvidia.com` 類別中產品名為 `NVIDIA L4` 的設備的 `ResourceClaimTemplate`，以及一個使用它的 Pod。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc new-project {gpu_namespace} >/dev/null 2>&1 || oc project {gpu_namespace}
+oc apply -n {gpu_namespace} -f - <<'EOF'
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: one-l4
+spec:
+  spec:
+    devices:
+      requests:
+      - name: gpu
+        exactly:
+          deviceClassName: gpu.nvidia.com
+          selectors:
+          - cel:
+              expression: device.attributes['gpu.nvidia.com'].productName == 'NVIDIA L4'
+EOF
+for p in smi-a smi-b; do
+oc apply -n {gpu_namespace} -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: $p
+spec:
+  restartPolicy: Never
+  tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  resourceClaims:
+  - name: gpu
+    resourceClaimTemplateName: one-l4
+  containers:
+  - name: smi
+    image: {cuda_image}
+    command: ["bash", "-c", "nvidia-smi -L; sleep 3600"]
+    securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+    resources:
+      claims: [{name: gpu}]
+EOF
+[ "$p" = smi-a ] && oc wait -n {gpu_namespace} --for=condition=Ready pod/smi-a --timeout=300s
+done
+oc logs -n {gpu_namespace} smi-a
+oc get resourceclaims -n {gpu_namespace} \
+  -o custom-columns=CLAIM:.metadata.name,STATE:.status.allocation.devices.results[0].device,RESERVED_FOR:.status.reservedFor[*].name
+----
+
+預期結果：`smi-a` 變為 Ready 並打印 `GPU 0: NVIDIA L4 (UUID: GPU-…)`。存在兩個申請，`smi-a-gpu-…` 分配到設備 `gpu-0` 並為 `smi-a` 保留；`smi-b-gpu-…` 沒有設備。
+
+== 練習 7：兩個負向驗證
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get pod smi-b -n {gpu_namespace} -o jsonpath='{.status.phase}{"\n"}'
+oc get events -n {gpu_namespace} --field-selector involvedObject.name=smi-b,reason=FailedScheduling \
+  -o jsonpath='{.items[-1:].message}{"\n"}'
+----
+
+預期結果：`smi-b` 為 `Pending`，最後一條 `FailedScheduling` 事件顯示 `0/8 nodes are available: … cannot allocate all claims`：唯一的 GPU 已被 `smi-a` 申請佔用。
+
+現在釋放 GPU，並申請此叢集上不存在的設備——H100：
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete pod smi-a smi-b -n {gpu_namespace} --wait=true
+oc apply -n {gpu_namespace} -f - <<EOF
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: one-h100
+spec:
+  spec:
+    devices:
+      requests:
+      - name: gpu
+        exactly:
+          deviceClassName: gpu.nvidia.com
+          selectors:
+          - cel:
+              expression: device.attributes['gpu.nvidia.com'].productName.startsWith('NVIDIA H100')
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: smi-h100
+spec:
+  restartPolicy: Never
+  tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  resourceClaims:
+  - name: gpu
+    resourceClaimTemplateName: one-h100
+  containers:
+  - name: smi
+    image: {cuda_image}
+    command: ["bash", "-c", "nvidia-smi -L; sleep 3600"]
+    securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+    resources:
+      claims: [{name: gpu}]
+EOF
+sleep 20
+oc get pod smi-h100 -n {gpu_namespace} -o jsonpath='{.status.phase}{"\n"}'
+oc get events -n {gpu_namespace} --field-selector involvedObject.name=smi-h100,reason=FailedScheduling \
+  -o jsonpath='{.items[-1:].message}{"\n"}'
+----
+
+預期結果：即使 GPU 已釋放，`smi-h100` 仍保持 `Pending` 狀態——唯一 GPU 的 `productName` 是 `NVIDIA L4`，選擇器無法匹配任何設備。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete pod smi-h100 -n {gpu_namespace} --wait=true
+----
+
+== 練習 8：兩個 Pod 共享同一塊 GPU
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+獨立建立的 `ResourceClaim`（非由模板生成）是單次分配。每個命名該申請的 Pod 獲得_相同_的設備。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc apply -n {gpu_namespace} -f - <<'EOF'
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata:
+  name: shared-l4
+spec:
+  devices:
+    requests:
+    - name: gpu
+      exactly:
+        deviceClassName: gpu.nvidia.com
+EOF
+for p in share-a share-b; do
+oc apply -n {gpu_namespace} -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: $p
+spec:
+  restartPolicy: Never
+  tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  resourceClaims:
+  - name: gpu
+    resourceClaimName: shared-l4
+  containers:
+  - name: smi
+    image: {cuda_image}
+    command: ["bash", "-c", "nvidia-smi -L; sleep 3600"]
+    securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+    resources:
+      claims: [{name: gpu}]
+EOF
+done
+oc wait -n {gpu_namespace} --for=condition=Ready pod/share-a pod/share-b --timeout=300s
+oc logs -n {gpu_namespace} share-a; oc logs -n {gpu_namespace} share-b
+oc get resourceclaim shared-l4 -n {gpu_namespace} -o jsonpath='device: {.status.allocation.devices.results[0].device}{"\n"}reserved for: {.status.reservedFor[*].name}{"\n"}'
+----
+
+預期結果：兩個 Pod 均 Ready，打印相同內容 `GPU 0: NVIDIA L4 (UUID: GPU-…)`，UUID 完全相同；申請分配到 `gpu-0`，並為 `share-a share-b` 保留。共享是申請的屬性，在 API 中可見，而非隱藏的節點設置。
+
+簡而言之：模板 = 每個 Pod 獨占一個設備；獨立申請 = 命名該申請的所有 Pod 共享同一設備。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete pod share-a share-b -n {gpu_namespace} --wait=true
+oc get resourceclaim shared-l4 -n {gpu_namespace} -o jsonpath='reserved for: [{.status.reservedFor[*].name}] device: [{.status.allocation.devices.results[0].device}]{"\n"}'
+----
+
+預期結果：`reserved for: [] device: []`。申請仍然存在，但一旦沒有 Pod 保留它，Kubernetes 就會釋放其分配，GPU 便可供下一個申請使用。
+
+== 檢查點
+
+繼續之前，請確認您能夠回答以下問題：
+
+* `ResourceSlice` 向調度器提供了 `nvidia.com/gpu: 1` 無法提供的哪些信息？
+* 哪個對象決定兩個 Pod 是否共享 GPU，以及如何決定？
+* 為什麼 `smi-h100` 在 GPU 空閒時仍保持 `Pending`？
+* Time-slicing 和 DRA 的核心區別是什麼？
+
+.參考答案
+[%collapsible]
+====
+* 設備是什麼以及它提供什麼：產品名、架構、顯存、驅動和 CUDA 版本以及 PCI 位置，使工作負載可以按屬性選擇，並在分配中記錄具體設備。
+* 申請（Claim）。引用同一獨立 `ResourceClaim` 的 Pod 共享其設備；引用 `ResourceClaimTemplate` 的 Pod 各自獲得獨立申請和獨立設備。
+* 其申請的 CEL 選擇器要求 H100，而唯一設備的 `productName` 是 `NVIDIA L4`，所以沒有設備匹配。
+* Time-slicing 在節點層面配置，節點聲明虛擬 GPU 數量，無顯存隔離；DRA 在 Kubernetes API 層面，調度器分配並記錄具體設備，可按屬性選擇，共享範圍在 API 中顯式指定。
+====
+
+繼續至 xref:d3-module-02-lab-maas.adoc[Lab 3-B：MaaS — 模型即服務]。

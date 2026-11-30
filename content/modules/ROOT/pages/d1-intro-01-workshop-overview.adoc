@@ -1,0 +1,93 @@
+= Red Hat AI 培訓工作坊
+:navtitle: 工作坊簡介
+
+本工作坊以欣興電子現有 AI 平台為基礎，透過演示與引導式演示，深入了解 Red Hat OpenShift AI 在模型安全評估、治理記錄、GPU 資源管理與模型服務化等關鍵環節的設計理念。
+
+== 工作坊結構
+
+[cols="1,2,3",options="header"]
+|===
+| 天次 | 主題 | 形式
+
+| 第一天
+| AI 治理全景與概念鋪墊
+| 講解 + 演示（ModelOps Pipeline、AI 安全與 OpenShell 沙箱）
+
+| 第二天
+| 模型安全評估與治理記錄
+| 引導式演示（EvalHub garak / GuideLLM / Model Registry）
+
+| 第三天
+| 模型服務與資源管理
+| 引導式演示（GPU 共享、MaaS、NemoGuardrail）
+|===
+
+== 學習目標
+
+完成本工作坊後，您將能夠：
+
+* 理解 ModelOps Pipeline 的完整流程：模型申請、合規掃描、Sandbox 隔離測試、GPU 規劃、人工審批門、性能基線、注冊到目錄。
+* 透過 EvalHub 執行 garak 安全評估、GuideLLM 性能基線與 lm-eval 質量基線。
+* 理解 Model Registry 作為治理證據中心的設計邏輯。
+* 配置 GPU Time-slicing 與 DRA 動態資源調度。
+* 搭建 MaaS（Models-as-a-Service），以 API key 鑑權和用量管控的方式對外提供模型服務。
+* 配置 NemoGuardrail 運行時防護，觀察護欄攔截效果。
+
+== 環境說明
+
+NOTE: 本工作坊使用兩套環境。**第一天**使用包含 ACS、ACM 與 ModelOps 元件的獨立叢集；**第二天與第三天**使用 Red Hat OpenShift AI 叢集。講師將在每天開始時提供對應的環境存取資訊。
+
+=== 所需條件
+
+[cols="1,2",options="header"]
+|===
+| 參與者類型 | 所需條件
+
+| 所有參與者
+| 一個瀏覽器，以及講師提供的 OpenShift 控制台 URL、使用者名稱和密碼。
+所有命令均在控制台的 Web Terminal 中以您的身份執行。
+
+| 使用自己筆電終端（可選）
+| 與叢集版本匹配的 `oc`（可從控制台下載：*?* → *命令列工具*），以及 `curl` 和 `jq`；透過使用者選單中的*複製登入命令*進行登入。
+|===
+
+由講師提供：
+
+* 一個專用的 OpenShift {ocp_version} 叢集，已安裝 OpenShift AI {rhoai_version}，含一個帶 NVIDIA L4 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。
+* 您的使用者，在本叢集中具有叢集管理員權限。
+
+== 登入步驟
+
+. 打開講師提供的 OpenShift 控制台 URL：
+  `https://console-openshift-console.{cluster_domain}`
+. 選擇講師指定的身份提供商（測試叢集上為 *keycloak*），使用您的使用者名稱和密碼登入。
+. 確認右上角的使用者選單顯示您的名稱。
+
+預期結果：控制台在*概覽*頁面打開，左側導覽頂部顯示*核心平台*，右上角使用者選單顯示您的名稱。
+
+== 存取資訊（第二天 / 第三天 RHOAI 叢集）
+
+[cols="1,2",options="header"]
+|===
+| 設定項 | 值
+
+| OpenShift 控制台
+| `https://console-openshift-console.{cluster_domain}`
+
+| OpenShift AI 控制台
+| `https://rh-ai.{cluster_domain}`
+
+| GPU 測試專案（Lab 3-A）
+| `{gpu_namespace}`
+
+| 模型專案（Lab 3-B 及之後）
+| `{model_namespace}`
+|===
+
+NOTE: 第一天的叢集存取資訊（ACS/ACM/ModelOps 環境）由講師於當天開始時另行提供。
+
+== 練習之間的依賴關係
+
+請在同一個 Web Terminal 會話中，從頭到尾依序執行每個模組。後續練習會使用同一模組中前面練習定義的 Shell 變數和輔助函數。
+
+如果 Web Terminal 重啟（一段時間不活動後會自動停止），請從當前模組的第一個練習重新執行所有代碼塊。每個代碼塊都可以安全地重複執行。

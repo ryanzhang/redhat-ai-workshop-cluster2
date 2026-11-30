@@ -1,0 +1,137 @@
+= Sub-Lab 2-C：GuideLLM 性能基線
+:navtitle: GuideLLM 性能基線（40 分鐘）
+
+[NOTE]
+====
+本練習為引導式演示（40 分鐘）。講師操作，學員可登入環境同步跟隨觀察。
+====
+
+[WARNING]
+====
+本模組骨架已建立，具體命令待 GuideLLM EvalHub 整合細節確認後補充。
+====
+
+== 技術背景
+
+GuideLLM 是一個 LLM 推理性能基準測試工具，專注於測量以下關鍵指標：
+
+[cols="1,2,2",options="header"]
+|===
+| 指標 | 全稱 | 業務意義
+
+| TTFT
+| Time to First Token（首個 Token 時間）
+| 用戶感知到的響應延遲；影響互動體驗
+
+| TPS
+| Tokens Per Second（吞吐量）
+| 系統能同時服務多少用戶
+
+| GPU 利用率
+| GPU Utilization
+| 判斷 GPU 資源是否充分利用；是否需要更多 GPU
+
+| 並發請求數
+| Concurrent Requests
+| 在保證 TTFT SLA 前提下的最大并发
+|===
+
+性能基線的作用：
+
+* **GPU 採購決策依據**：每新增一個模型需要幾塊 GPU？
+* **SLA 設定**：P95 TTFT 在多少 token/s 吞吐量下能保持在 500ms 以內？
+* **模型更新前後對比**：新版本模型性能是否退化？
+
+== 環境準備
+
+確認 EvalHub 已部署且 GuideLLM provider 可用：
+
+[NOTE]
+====
+GuideLLM 在 EvalHub 中的 provider 名稱和 benchmark ID 待確認後補充。以下為佔位符命令。
+====
+
+[source,bash,role="execute"]
+----
+# 確認 EvalHub 狀態和可用 providers
+EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
+curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[].resource.id'
+----
+
+預期結果：列出所有可用 providers，包含 GuideLLM（provider ID 待確認）。
+
+== 練習 1：提交 GuideLLM 性能測試任務
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute",subs="attributes+"]
+----
+# 提交 GuideLLM 性能基線測試（benchmark ID 和 provider ID 待確認）
+MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/{model_namespace}/{model_name}/v1
+
+# TODO: 確認 GuideLLM 在 EvalHub 中的 provider_id 和 benchmark_id
+JOB_RESPONSE=$(jq -n \
+  --arg u "$MAAS_URL" \
+  --arg s "maas-model-garak" \
+  '{
+    name: "guidellm-performance-baseline",
+    model: {url: $u, name: "{model_name}", auth: {secret_ref: $s}},
+    benchmarks: [
+      {
+        id: "<guidellm-benchmark-id>",
+        provider_id: "<guidellm-provider-id>",
+        parameters: {
+          num_requests: 100,
+          concurrency: [1, 4, 8],
+          max_tokens: 256
+        }
+      }
+    ]
+  }' | curl -s "${H[@]}" -H "Content-Type: application/json" \
+    -X POST "$EH/api/v1/evaluations/jobs" -d @-)
+
+JOB_ID=$(echo "$JOB_RESPONSE" | jq -r '.resource.id // empty')
+echo "Job ID: $JOB_ID"
+----
+
+== 練習 2：等待並查看性能基線結果
+
+[source,bash,role="execute"]
+----
+# 等待 Job 完成
+for i in $(seq 1 40); do
+  state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq -r '.status.state // "unknown"')
+  case "$state" in
+    completed|failed|cancelled) break ;;
+    *) echo "Job state: $state ($(date +%H:%M:%S))"; sleep 15 ;;
+  esac
+done
+
+# 查看性能指標
+curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
+  state: .status.state,
+  metrics: .results.benchmarks[0].metrics
+}'
+----
+
+預期結果：各並發級別下的 TTFT（P50、P95）、吞吐量（tokens/s）和 GPU 利用率。
+
+== 解讀結果與討論
+
+性能基線結果的解讀：
+
+* **TTFT P95 < 500ms 在並发=4 時** → 此 GPU 配置可支撐 4 個並發用戶的交互體驗
+* **吞吐量隨並發線性增長** → GPU 未達瓶頸，可繼續增加並發
+* **GPU 利用率 > 80%** → 資源充分利用；若想增加吞吐量需要更多 GPU
+
+討論問題：
+
+* 你們目前知道每個模型的 TTFT 是多少嗎？
+* 有沒有基準性能數據用於 GPU 採購決策？
+* 性能基線應該多久重測一次？（模型更新後？GPU 環境變化後？）
+
+繼續至 xref:d2-module-03-lab-lm-eval.adoc[Sub-Lab 2-B：lm-eval 質量基線（可選）]。

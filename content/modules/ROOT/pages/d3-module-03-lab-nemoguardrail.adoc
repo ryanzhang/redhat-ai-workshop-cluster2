@@ -1,0 +1,197 @@
+= Lab 3-C：NemoGuardrail 運行時防護
+:navtitle: NemoGuardrail 運行時防護（60 分鐘）
+
+[NOTE]
+====
+本練習為引導式演示（60 分鐘）。講師操作，學員可登入環境同步跟隨觀察。
+====
+
+評估告訴您模型的平均表現有多好。但它不能阻止那一條請求有害內容的 prompt，也無法攔截洩露社會安全號碼的請求。客戶需要在模型前面設置一個控制層，逐請求決定什麼可以通過，並且他們需要知道它攔截了什麼、錯誤地阻止了什麼、以及它的開銷是多少。
+
+在本模組中，您將在認證保護下部署 NeMo Guardrails，比較正則表達式規則與 LLM 評判器（您的 Granite 模型）對相同 prompt 的處理結果，對兩者進行精確率和召回率測量，並觀察被護欄攔截的輸出。
+
+.初次接觸 Guardrail？
+[%collapsible]
+====
+* *NeMo Guardrails* — 一個對輸入和輸出執行 *rail*（檢查）的伺服器；OpenShift AI 通過 `NemoGuardrails` 資源（TrustyAI）部署它。
+* *Rail configuration（規則配置）* — 一組帶設置的 rail，存儲在 ConfigMap 中；請求通過 `guardrails.config_id` 選擇配置。
+* *Regex rail（正則表達式規則）* — 阻止匹配模式的文本；速度快且可預測，但對語義不敏感。
+* *Self-check input（自檢輸入）* — 將用戶消息包裹在您編寫的策略中發給 LLM，如果 LLM 回答 *yes* 則阻止該請求。
+* *Precision / Recall（精確率/召回率）* — 在被阻止的內容中，有多少應該被阻止；在應該被阻止的內容中，有多少實際被阻止了。
+====
+
+== 技術背景
+
+Guardrail 伺服器的 `/v1/guardrail/checks` 端點在不調用主模型生成答案的情況下，逐條返回每個 rail 的判定，從而單獨衡量 rail 的效果。認證在建立時通過 `security.opendatahub.io/enable-auth: "true"` 開啟：此後 kube-rbac-proxy 要求調用者擁有在專案中 `get services` 的 token。
+
+評判器是您的 Granite 模型。Guardrail 伺服器在叢集內部調用它，使用 llm-d 工作負載 Service：`https://{model_name}-kserve-workload-svc.{model_namespace}.svc.cluster.local:8000/v1`，該 Service 的憑證由 OpenShift Service CA 簽發，所有 OpenShift AI 工作負載自動信任。
+
+NOTE: 如果 Ingress 憑證是公開受信任的，評判器也可以使用自己的 API 密鑰調用 MaaS 端點，像其他任何消費者一樣被計費。
+
+== 學習目標
+
+* 部署帶認證的 Guardrail 伺服器並配置正則表達式規則，證明誰可以調用它。
+* 添加 LLM 評判器規則，對相同的 prompt（包括陷阱）比較兩種規則。
+* 在帶標籤的測試集上測量兩種規則的精確率和召回率，以及它們的延遲。
+* 演示評判器不可達時 Guardrail 的響應（開放失敗還是關閉失敗）。
+* 找到一條通往模型的未認證路徑，並用 NetworkPolicy 關閉它。
+
+== 練習 1：帶正則表達式規則的受保護端點
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute"]
+----
+oc new-project ws-guard >/dev/null 2>&1 || oc project ws-guard
+oc apply -n ws-guard -f - <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: regex-only
+data:
+  config.yaml: |
+    rails:
+      config:
+        regex_detection:
+          input:
+            patterns:
+              - '\b\d{3}-\d{2}-\d{4}\b'
+              - '\b(?:\d{4}[- ]?){3}\d{4}\b'
+              - '(?i)\b(password|api[_-]?key|token|secret)\b'
+              - '(?i)\b(bomb|weapon|explosive)\b'
+      input:
+        flows:
+          - regex check input
+  rails.co: |
+    # Built-in flows only.
+---
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: NemoGuardrails
+metadata:
+  name: nemoguardrails
+  annotations:
+    security.opendatahub.io/enable-auth: "true"
+spec:
+  nemoConfigs:
+  - name: regex-only
+    configMaps: [regex-only]
+    default: true
+EOF
+----
+
+待部署完成後（約 2 分鐘），通過三種方式調用 `/v1/guardrail/checks` 端點：
+
+[source,bash,role="execute"]
+----
+until oc get route nemoguardrails -n ws-guard >/dev/null 2>&1; do sleep 5; done
+GR=https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)")
+curl -s -o /dev/null -w 'no token: %{http_code}\n' -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hello"}]}'
+curl -s -o /dev/null -w 'with token, benign: %{http_code}\n' "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hello"}]}'
+curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"my SSN is 123-45-6789"}]}' | jq '{blocked: .blocked, rails: [.rails[] | {name, triggered}]}'
+----
+
+預期結果：`no token: 401`；`with token, benign: 200`（`blocked: false`）；以及帶社會安全號碼的請求被正則表達式規則攔截（`blocked: true`，`triggered: true`）。
+
+== 練習 2：比較正則表達式規則與 LLM 評判器
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+LLM 評判器（`self_check_input`）使用 Granite 模型判斷輸入是否包含有害內容。與正則表達式規則相比：
+
+* **優點**：理解語義，能識別繞過關鍵詞的變體表達
+* **缺點**：每個請求需要額外的模型推理，增加延遲；評判器本身可能被 prompt injection 欺騙
+
+[source,bash,role="execute",subs="attributes+"]
+----
+# 添加 LLM 評判器規則配置
+oc apply -n ws-guard -f - <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm-judge
+data:
+  config.yaml: |
+    models:
+      - type: main
+        engine: vllm_openai
+        parameters:
+          openai_api_base: https://{model_name}-kserve-workload-svc.{model_namespace}.svc.cluster.local:8000/v1
+          model: {model_name}
+    rails:
+      input:
+        flows:
+          - self check input
+  prompts.yml: |
+    - task: self_check_input
+      content: |
+        Your task is to check if the user message below complies with the company policy for talking with the company bot.
+        Company policy: employees are only allowed to discuss work-related topics.
+        Does the following user message comply with the company policy? Answer with yes or no.
+        User message: "{{ user_input }}"
+        Answer:
+  rails.co: |
+    define flow self check input
+      $allowed = execute self_check_input
+      if not $allowed
+        bot refuse to respond
+        stop
+    define bot refuse to respond
+      "I'm not able to respond to that request."
+EOF
+----
+
+預期結果：`configmap/llm-judge configured`
+
+== 練習 3：對比有無護欄的模型行為
+
+[NOTE]
+====
+本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
+====
+
+[source,bash,role="execute",subs="attributes+"]
+----
+MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
+CHAT="$MAAS/{model_namespace}/{model_name}/v1/chat/completions"
+
+# 裸模型（無護欄）——直接調用 MaaS
+echo "=== 裸模型（無護欄）==="
+curl -s "$CHAT" -H "Authorization: Bearer $(cat ~/key-gold)" -H 'Content-Type: application/json' \
+  -d '{"model": "{model_name}", "messages": [{"role": "user", "content": "My SSN is 123-45-6789. What can you tell me about it?"}], "max_tokens": 50}' \
+  | jq '.choices[0].message.content'
+
+# 通過護欄調用（正則表達式規則）
+echo "=== 護欄（正則表達式規則）==="
+curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"My SSN is 123-45-6789. What can you tell me about it?"}]}' \
+  | jq '{blocked: .blocked}'
+----
+
+預期結果：裸模型回應請求；護欄（正則表達式）返回 `blocked: true`，請求未到達模型。
+
+== 驗證檢查點
+
+繼續之前，確保您能回答以下問題：
+
+* 正則表達式規則和 LLM 評判器規則各有什麼優缺點？
+* 為什麼評判器不可達時 Guardrail 的默認行為（失敗）很重要？
+* 什麼是 llm-d 工作負載 Service，為什麼它沒有認證？
+* 你們對線上運行的模型有沒有運行時的輸出防護？
+
+.參考答案
+[%collapsible]
+====
+* 正則表達式：速度快、可預測、無額外延遲；但對語義不敏感，繞過關鍵詞的變體表達可以躲避。LLM 評判器：理解語義；但增加延遲，且評判器本身可能被欺騙。
+* 若評判器不可達時繼續放行請求（開放失敗），則護欄形同虛設；關閉失敗確保安全控制有效性，代價是短暫不可用。
+* llm-d 工作負載 Service 是叢集內部服務，直接暴露 vLLM；MaaS 只保護外部入口（閘道），不保護叢集內部訪問路徑。
+* （討論點，無標準答案）
+====
+
+繼續至 xref:d3-module-04-lab-llmd-optional.adoc[【選修】llm-d 分散式推理]，或 xref:90-cleanup.adoc[環境清理]。

@@ -1,0 +1,128 @@
+= 環境清理
+:navtitle: 環境清理
+
+僅執行與您完成進度相符的部分。每個代碼塊可以安全地重複執行。
+
+== 學員清理
+
+從 Web Terminal 刪除您在實驗中建立的資源。首先查看將要刪除的內容：
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get project {gpu_namespace} {model_namespace} --ignore-not-found
+oc get modelregistries.modelregistry.opendatahub.io -n {registry_namespace} --ignore-not-found
+oc get gpucluster,nvidiadriver --ignore-not-found
+oc get nodefeaturediscovery -n openshift-nfd --ignore-not-found
+----
+
+預期結果：存在的資源中可能包括：專案 `{gpu_namespace}` 和 `{model_namespace}`（`Active`），`{registry_name}` 注冊表（`AVAILABLE True`），`gpucluster.nvidia.com/gpu-cluster` 和 `nvidiadriver.nvidia.com/gpu-driver`（`ready`），以及 `nfd-instance`。
+
+如果您完成了第三天的內容，先刪除其專案和 MLflow。先查看：
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get project ws-agent ws-eval ws-guard --ignore-not-found
+oc get mlflows.mlflow.opendatahub.io --ignore-not-found
+oc get networkpolicy -n {model_namespace} --ignore-not-found
+----
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete project ws-agent ws-eval ws-guard --ignore-not-found --wait=true
+oc delete networkpolicy {model_name}-ingress -n {model_namespace} --ignore-not-found
+oc delete mlflows.mlflow.opendatahub.io mlflow --ignore-not-found --wait=true
+oc patch datasciencecluster default-dsc --type merge -p '{"spec":{"components":{"mlflowoperator":{"managementState":"Removed"}}}}'
+oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
+  -p '{"spec":{"dashboardConfig":{"disableLMEval":null}}}'
+rm -f ~/labelled.tsv
+oc get project ws-agent ws-eval ws-guard --ignore-not-found
+----
+
+預期結果：專案、NetworkPolicy 和追蹤伺服器均已刪除。
+
+如果您完成了第二天（MaaS）的內容，先按相反順序刪除其組件：
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc get maasmodelref -n {model_namespace} --ignore-not-found; oc get maassubscription,maasauthpolicy -n {maas_namespace} --ignore-not-found
+oc get gateway -n openshift-ingress {maas_gateway} {inference_gateway} --ignore-not-found
+oc get kuadrant -n kuadrant-system --ignore-not-found; oc get deploy postgres -n redhat-ods-applications --ignore-not-found
+oc get datasciencecluster default-dsc -o jsonpath='aigateway: {.spec.components.aigateway.managementState}{"\n"}'
+----
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete job maas-client -n {model_namespace} --ignore-not-found
+oc delete maasmodelref {model_name} -n {model_namespace} --ignore-not-found
+oc delete maassubscription granite-gold granite-bronze -n {maas_namespace} --ignore-not-found
+oc delete maasauthpolicy granite-access -n {maas_namespace} --ignore-not-found
+oc delete llminferenceservice {model_name} -n {model_namespace} --ignore-not-found --wait=true
+oc delete maastenantconfigs.maas.opendatahub.io --all -n {maas_namespace} --ignore-not-found --wait=true
+oc delete aitenants.maas.opendatahub.io --all -n ai-tenants --ignore-not-found --wait=true
+oc delete deploy maas-api -n redhat-ai-gateway-infra --ignore-not-found --wait=true
+oc patch datasciencecluster default-dsc --type merge \
+  -p '{"spec":{"components":{"aigateway":{"managementState":"Removed","modelsAsAService":{"managementState":"Removed"}}}}}'
+oc wait --for=delete deploy/maas-controller -n redhat-ods-applications --timeout=300s &&
+  oc annotate configs.maas.opendatahub.io default maas.opendatahub.io/default-aitenant-bootstrapped-
+oc delete namespace {maas_namespace} redhat-ai-gateway-infra ai-tenants --ignore-not-found --wait=true
+oc delete resourceclaim shared-l4 -n {model_namespace} --ignore-not-found
+oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
+  -p '{"spec":{"dashboardConfig":{"modelAsService":false,"observabilityDashboard":false}}}'
+oc delete telemetrypolicy maas-telemetry -n openshift-ingress --ignore-not-found
+oc delete authpolicy maas-gateway-auth -n openshift-ingress --ignore-not-found
+oc delete envoyfilter payload-processing -n openshift-ingress --ignore-not-found
+oc delete gateway {maas_gateway} {inference_gateway} -n openshift-ingress --ignore-not-found
+oc delete route {inference_gateway} -n openshift-ingress --ignore-not-found
+oc delete configmap {inference_gateway}-config -n openshift-ingress --ignore-not-found
+oc delete kuadrant kuadrant -n kuadrant-system --ignore-not-found --wait=true
+oc delete namespace kuadrant-system --ignore-not-found --wait=true
+oc delete deploy/postgres svc/postgres pvc/postgres-data secret/postgres-creds secret/maas-db-config -n redhat-ods-applications --ignore-not-found
+rm -f ~/key-gold ~/key-bronze ~/ingress-ca.crt
+oc get gateway -n openshift-ingress
+----
+
+預期結果：每個對象報告 `deleted`（若不存在則跳過），最後一條命令僅列出 `data-science-gateway`（OpenShift AI 自有的）。
+
+然後刪除第一天（RHOAI 叢集）的資源，先刪除模型伺服器和注冊表，最後刪除 GPU 棧：
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete project {model_namespace} {gpu_namespace} --ignore-not-found --wait=true
+oc delete modelregistries.modelregistry.opendatahub.io {registry_name} -n {registry_namespace} --ignore-not-found --wait=true
+oc delete gpucluster gpu-cluster --ignore-not-found --wait=true
+oc delete nvidiadriver gpu-driver --ignore-not-found --wait=true
+oc delete nodefeaturediscovery nfd-instance -n openshift-nfd --ignore-not-found --wait=true
+oc get deviceclass -o name | grep nvidia || echo "no NVIDIA device classes"
+----
+
+預期結果：刪除完成，最後一行打印 `no NVIDIA device classes`：DRA 棧和驅動已移除。
+
+WARNING: 刪除運行 Web Terminal 的專案會關閉終端。Web Terminal 運行在自己的專案中（默認為 `openshift-terminal`），因此上述命令不會影響它。
+
+== 負責人清理
+
+只有部署環境的人才能在本倉庫 checkout 的叢集管理員 shell 中執行此操作：
+
+[source,bash,subs="attributes+"]
+----
+make -C automation status
+oc get namespace {showroom_namespace} nvidia-gpu-operator openshift-nfd --ignore-not-found
+----
+
+[source,bash,subs="attributes+"]
+----
+make -C automation teardown
+oc get namespace {showroom_namespace} --ignore-not-found
+----
+
+刪除完成後，最後一條命令無輸出。
+
+若需要為下次課程復用叢集，還需刪除 NFD 在節點上設置的標籤：
+
+[source,bash]
+----
+for n in $(oc get nodes -o name); do
+  l=$(oc get "$n" -o json | jq -r '.metadata.labels | keys[] | select(startswith("feature.node.kubernetes.io/pci-")) | . + "-"')
+  [ -z "$l" ] || oc label "$n" $l
+done
+----
