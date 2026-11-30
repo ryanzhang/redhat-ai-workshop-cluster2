@@ -6,10 +6,6 @@
 本模組為選修內容，與 GPU 資源最佳化高度相關。建議 Day 3 核心 Lab（Lab 3-A、3-B、3-C）完成後進行。如時間允許，本 Lab 展示 llm-d 如何將多個 vLLM 副本轉變為感知 KV Cache 的統一服務。
 ====
 
-[NOTE]
-====
-本練習為引導式演示。講師操作，學員可登入環境同步跟隨觀察。
-====
 
 一台 vLLM 伺服器在流量增長之前還算夠用。當您增加副本時，新問題隨之而來：_哪個副本應該處理這個請求？_ 輪詢負載均衡器並不知道某個副本已經在其 KV cache 中緩存了一段較長的共享 prompt，也不知道另一個副本的隊列是否已滿。llm-d 在副本前面放置了一個調度器，它會通過讀取每台伺服器的實時狀態來做出智能決策。
 
@@ -37,10 +33,6 @@ NOTE: 兩個副本共享一塊 GPU 的顯存和算力，沒有任何隔離。這
 
 == 練習 1：釋放 GPU
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 Day 3 的 InferenceService 通過獨占 claim 持有 GPU，兩個新副本在此期間無法啟動。刪除它並觀察 claim 隨之消失：
 
@@ -56,10 +48,6 @@ oc get resourceclaims -n {model_namespace}
 
 == 練習 2：在調度器後部署兩個副本
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -109,10 +97,6 @@ EOF
 
 == 練習 3：建立推理閘道
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -171,10 +155,6 @@ oc get pods,inferencepool,httproute -n {model_namespace}
 
 == 練習 4：讀取調度器的配置
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -186,10 +166,6 @@ oc get deploy {model_name}-kserve-router-scheduler -n {model_namespace} \
 
 == 練習 5：觀察調度器按前綴路由
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 發送兩組請求，每組使用各自的長系統提示（約 1,500 個 token），各發送 5 次，並對比前後每個副本的 vLLM 計數器：
 
@@ -224,10 +200,6 @@ echo "AFTER"; counters
 
 == 練習 6：丟失一個副本（故障與恢復）
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -245,7 +217,7 @@ oc get pod "$VICTIM" -n {model_namespace} -o name 2>/dev/null || echo "$VICTIM i
 
 預期結果：在一個副本消失期間收到 10 個 `200` 響應；EPP 只將請求路由到就緒的 Pod。兩到三分鐘後，兩個工作負載 Pod 恢復為 `2/2 Running` 狀態。資源池已恢復。
 
-== 檢查點
+== 驗證檢查點
 
 * KServe 從您的 `LLMInferenceService` 生成了哪些對象，每個對象的作用是什麼？
 * 有什麼證據表明調度器是按前綴路由，而不是隨機路由？

@@ -1,11 +1,6 @@
 = ModelOps Pipeline 實作跟隨
 :navtitle: ModelOps Pipeline 實作跟隨
 
-[NOTE]
-====
-本模組為引導式演示（60 分鐘）。講師將操作 Day 1 叢集，學員可登入同一環境跟隨觀察各階段狀態。adoc 內容為觀察引導，命令細節將由講師現場演示。
-====
-
 == 技術背景
 
 ModelOps Pipeline 是一條自動化的模型上線流水線，涵蓋從模型申請到最終注冊到 Model Registry 的完整鏈路。每個階段都有明確的進入條件（Gates）和可驗證的輸出。
@@ -16,7 +11,7 @@ ModelOps Pipeline 是一條自動化的模型上線流水線，涵蓋從模型�
 * **Red Hat Advanced Cluster Management（ACM）** — 多叢集治理與 Sandbox 環境管理
 * **ModelOps Controller** — `ModelRequest` CR 的調諧與 Pipeline 編排
 
-== 完整流水線鏈路
+完整流水線鏈路：
 
 [cols="1,2,2",options="header"]
 |===
@@ -55,9 +50,16 @@ ModelOps Pipeline 是一條自動化的模型上線流水線，涵蓋從模型�
 | Model Registry 中可見完整 Model Card
 |===
 
-== 觀察步驟
+== 學習目標
 
-=== 步驟 1：登入 Day 1 叢集
+完成本模組後，您將能夠：
+
+* 描述 ModelOps Pipeline 從 ModelRequest 到 Model Registry 的完整自動化流程
+* 識別 Pipeline 中各階段的輸入條件與可觀察輸出
+* 說明人工審批門在 Pipeline 中的位置與判斷依據
+* 比較 ACS 安全掃描與 Sandbox 隔離測試各自負責的安全邊界
+
+== 練習 1：登入 Day 1 叢集並觀察 ModelRequest CR
 
 請使用講師提供的 Day 1 叢集 URL 和憑證登入 OpenShift 控制台。
 
@@ -65,8 +67,6 @@ ModelOps Pipeline 是一條自動化的模型上線流水線，涵蓋從模型�
 ====
 Day 1 叢集地址與憑證由講師現場提供，與 Day 2/3 的 RHOAI 叢集不同。
 ====
-
-=== 步驟 2：觀察 ModelRequest CR 提交
 
 在 Web Terminal 中執行以下命令，觀察講師提交的 `ModelRequest` CR 狀態：
 
@@ -78,20 +78,9 @@ oc get modelrequest -n <講師指定命名空間> -w
 
 預期結果：CR 狀態依次經歷 `Pending` → `Scanning` → `PlanningGPU` → `SandboxDeploying` → `SecurityTesting` → `AwaitingApproval` → `Baselining` → `Registered`。
 
-=== 步驟 3：觀察 ACS 掃描報告
+== 練習 2：觀察合規掃描、Sandbox 隔離與人工審批門
 
-[NOTE]
-====
-講師將在 ACS 控制台中展示掃描結果。學員觀察違規項目分類與嚴重程度評分。
-====
-
-關鍵觀察點：
-
-* CVE 嚴重程度分佈（Critical / High / Medium / Low）
-* 策略違規項目（Policy Violations）
-* 是否達到放行門檻（Pass/Fail）
-
-=== 步驟 4：觀察 Sandbox 隔離環境
+在 Web Terminal 中確認 Sandbox 命名空間的隔離狀態：
 
 [source,bash,role="execute"]
 ----
@@ -104,19 +93,16 @@ oc get networkpolicy -n <sandbox-命名空間>
 
 預期結果：Sandbox Pod 啟動；存在限制出入流量的 `NetworkPolicy`，確保安全測試在隔離環境中進行。
 
-=== 步驟 5：觀察人工審批門
-
-講師將演示在 ModelOps 控制台（或通過 CR patch）執行人工審核並核准：
+觀察人工審批後的狀態變化：
 
 [source,bash,role="execute"]
 ----
-# 觀察審批後的狀態變化
 oc get modelrequest -n <命名空間> -o jsonpath='{.status.phase}{"\n"}'
 ----
 
 預期結果：狀態從 `AwaitingApproval` 更新為 `Approved`，Pipeline 繼續執行。
 
-=== 步驟 6：觀察 Model Registry 記錄
+== 練習 3：觀察 Model Registry 最終記錄
 
 [source,bash,role="execute"]
 ----
@@ -126,9 +112,9 @@ oc get modelregistries -n {registry_namespace}
 
 預期結果：Model Registry 中出現新的模型記錄，包含掃描摘要、性能基線和 Model Card 關鍵欄位。
 
-== 討論問題
+== 驗證檢查點
 
-完成觀察後，思考以下問題：
+完成觀察後，確認您能回答以下問題：
 
 * ModelOps Pipeline 的哪個階段與你們現有流程最相似？
 * 人工審批門設計在哪個位置最合適——安全掃描前還是後？

@@ -1,10 +1,6 @@
-= OpenShift AI 安全—Agent 沙箱（OpenShell）
-:navtitle: OpenShift AI 安全—Agent 沙箱（OpenShell）
+= OpenShift AI 安全—Agent 沙箱（OpenShell 專題）
+:navtitle: OpenShift AI 安全—Agent 沙箱（OpenShell 專題）
 
-[NOTE]
-====
-本模組為引導式演示（60 分鐘）。講師主導操作，學員可登入 Day 1 叢集同步跟隨觀察。
-====
 
 [WARNING]
 ====
@@ -12,6 +8,12 @@
 ====
 
 == 技術背景
+
+OpenShell 以 OpenShift RBAC、OPA Gatekeeper 與 Kata Containers 為安全基礎，為 AI Agent 構建多層沙箱防護：
+
+* **RBAC** — 嚴格限制 Agent ServiceAccount 的 API 存取範圍
+* **OPA Gatekeeper** — 在准入控制層阻止不合規的 Agent 部署
+* **Kata Containers** — 為 Agent 運行時提供 VM 級別的隔離邊界
 
 AI Agent 在執行任務時可能調用工具、訪問文件系統、發起網路請求。如果 Agent 在無隔離的環境中運行，一次惡意 prompt injection 就可能：
 
@@ -35,9 +37,15 @@ OpenShell 技術細節（NVIDIA OpenShell 及相關組件）的詳細架構說�
 * **可審計性**：所有 Agent 操作記錄可供事後審計
 * **故障隔離**：Sandbox 環境崩潰不影響生產系統
 
-== 演示場景
+== 學習目標
 
-=== 場景一：在隔離 Sandbox 中啟動 AI Agent
+完成本模組後，您將能夠：
+
+* 說明 OpenShell 如何以 RBAC、OPA Gatekeeper 和 Kata Containers 為基礎構建 AI Agent 沙箱
+* 描述 Prompt Injection 攻擊的典型路徑，以及沙箱策略如何限制其副作用
+* 比較有無沙箱保護的 AI Agent 在相同惡意 prompt 下的行為差異
+
+== 練習 1：在隔離 Sandbox 中啟動 AI Agent
 
 [NOTE]
 ====
@@ -50,7 +58,7 @@ OpenShell 技術細節（NVIDIA OpenShell 及相關組件）的詳細架構說�
 * Agent 可訪問的資源範圍
 * 嘗試越權訪問時的錯誤響應
 
-=== 場景二：Prompt Injection 防護演示
+== 練習 2：Prompt Injection 防護演示
 
 [NOTE]
 ====
@@ -63,19 +71,18 @@ OpenShell 技術細節（NVIDIA OpenShell 及相關組件）的詳細架構說�
 * Sandbox NetworkPolicy 阻止對外發送數據的效果
 * 安全策略生效的日誌記錄
 
-=== 場景三：對比有無沙箱的行為差異
+== 練習 3：對比有無沙箱的行為差異
 
 [NOTE]
 ====
 講師將對比同一 AI Agent 在有沙箱保護與無保護環境下，對相同惡意 prompt 的不同響應。
 ====
 
-== 討論問題
+== 驗證檢查點
 
-* 你們現有的 AI Agent 運行環境有沒有隔離策略？
-* 哪些工具調用（文件讀寫、網路請求）需要特別防護？
-* 沙箱對 Agent 的性能有什麼影響？是否可以接受？
-* 如果沙箱環境沒有對外網路訪問，哪些 Agent 功能會受影響？
+* 如果 Agent 被 prompt injection 控制並嘗試讀取 `/etc/passwd`，沙箱的哪個層面會阻止它？
+* NetworkPolicy 在 Agent 沙箱中負責控制什麼？RBAC 負責控制什麼？
+* Kata Containers 在 Agent 場景下解決了標準容器哪個層面的安全問題？
 
 == 第一天學習成果
 

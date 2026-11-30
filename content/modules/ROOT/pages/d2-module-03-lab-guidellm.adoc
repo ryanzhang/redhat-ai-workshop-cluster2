@@ -1,10 +1,6 @@
-= Sub-Lab 2-C：GuideLLM 性能基線
+= GuideLLM 性能基線
 :navtitle: GuideLLM 性能基線（40 分鐘）
 
-[NOTE]
-====
-本練習為引導式演示（40 分鐘）。講師操作，學員可登入環境同步跟隨觀察。
-====
 
 [WARNING]
 ====
@@ -42,31 +38,18 @@ GuideLLM 是一個 LLM 推理性能基準測試工具，專注於測量以下關
 * **SLA 設定**：P95 TTFT 在多少 token/s 吞吐量下能保持在 500ms 以內？
 * **模型更新前後對比**：新版本模型性能是否退化？
 
-== 環境準備
+== 學習目標
 
-確認 EvalHub 已部署且 GuideLLM provider 可用：
+完成本模組後，您將能夠：
 
-[NOTE]
-====
-GuideLLM 在 EvalHub 中的 provider 名稱和 benchmark ID 待確認後補充。以下為佔位符命令。
-====
-
-[source,bash,role="execute"]
-----
-# 確認 EvalHub 狀態和可用 providers
-EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
-curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[].resource.id'
-----
-
-預期結果：列出所有可用 providers，包含 GuideLLM（provider ID 待確認）。
+* 通過 EvalHub 提交 GuideLLM 性能測試任務
+* 解讀 TTFT（首 Token 時間）、吞吐量、GPU 利用率等指標的業務含義
+* 說明性能基線數據在 GPU 容量規劃和 SLA 設定中的應用
 
 == 練習 1：提交 GuideLLM 性能測試任務
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
+確認 EvalHub 已部署且 GuideLLM provider 可用：
+
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -134,4 +117,12 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 * 有沒有基準性能數據用於 GPU 採購決策？
 * 性能基線應該多久重測一次？（模型更新後？GPU 環境變化後？）
 
-繼續至 xref:d2-module-03-lab-lm-eval.adoc[Sub-Lab 2-B：lm-eval 質量基線（可選）]。
+繼續至 xref:d2-module-04-lab-model-registry.adoc[Model Registry 治理記錄]。
+
+== 驗證檢查點
+
+完成本模組後，確認您能回答以下問題：
+
+* TTFT 和吞吐量哪個指標對互動式聊天場景更重要？對批量推理場景呢？
+* 如果 GPU 利用率持續在 20% 以下，說明什麼問題？如何優化？
+* GuideLLM 的性能基線數據應該記錄到哪裡，以便後續 GPU 採購決策時可以參考？

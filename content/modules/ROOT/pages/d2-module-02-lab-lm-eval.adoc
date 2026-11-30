@@ -1,15 +1,11 @@
-= Sub-Lab 2-B：lm-eval 質量基線
-:navtitle: lm-eval 質量基線（60 分鐘）【可選】
+= lm-eval 質量基線
+:navtitle: lm-eval 質量基線（60 分鐘）
 
 [TIP]
 ====
-本 Lab 為可選（60 分鐘）。如上午時間允許，建議在 Sub-Lab 2-A 和 2-C 完成後進行。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。
+本 Lab 為可選（60 分鐘）。如上午時間允許，建議在 garak 安全評估完成後進行。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。
 ====
 
-[NOTE]
-====
-本練習為引導式演示。講師操作，學員可登入環境同步跟隨觀察。
-====
 
 在第一天，模型自信地給出了關於 Kubernetes 的錯誤答案。每位客戶最終都會問：_這個模型對我們有多好？我們怎麼知道它何時變差？_ 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。
 
@@ -43,10 +39,6 @@ Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參
 
 == 練習 1：部署 EvalHub
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,yaml]
 ----
@@ -98,10 +90,6 @@ oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --ty
 
 == 練習 2：它能執行什麼？
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute"]
 ----
@@ -119,10 +107,6 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(
 
 == 練習 3：評估 MaaS 模型
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -182,10 +166,6 @@ await "$JOB"
 
 == 練習 4：錯誤密鑰（負控實驗）
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute"]
 ----
@@ -198,10 +178,6 @@ BAD=$(submit granite-arc-easy-badkey maas-model-bad) && await "$BAD"
 
 == 練習 5：評估本身也是 MaaS 的消費者
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute"]
 ----
@@ -213,10 +189,6 @@ echo "gold tokens: before $GOLD_BEFORE, now $(gold_tokens), charged by the evalu
 
 == 練習 6：從 Dashboard 執行相同評估
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute"]
 ----
@@ -259,4 +231,4 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \
 * 靜默回退會為其他內容生成分數，或根本不生成分數，而沒有人注意到；失敗的 Job 是可見且可告警的。
 ====
 
-繼續至 xref:d2-module-04-lab-model-registry.adoc[Lab 2-D：Model Registry 治理記錄]。
+繼續至 xref:d2-module-03-lab-guidellm.adoc[GuideLLM 性能基線]。

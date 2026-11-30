@@ -1,10 +1,6 @@
-= OpenShift AI 安全—容器安全策略
-:navtitle: OpenShift AI 安全—容器策略
+= OpenShift AI 安全—OpenShift 容器安全
+:navtitle: OpenShift AI 安全—容器安全
 
-[NOTE]
-====
-本模組為引導式演示（90 分鐘）。講師主導操作，學員可登入 Day 1 叢集同步跟隨觀察。本模組涵蓋 OpenShift 平台容器安全策略的三個核心機制。
-====
 
 [WARNING]
 ====
@@ -13,102 +9,82 @@
 
 == 技術背景
 
-在 AI 工作負載的背景下，容器安全策略防止以下風險：
-
-* 模型服務 Pod 以過高權限運行，可能被惡意 prompt 利用提權
-* AI Agent 容器訪問不應訪問的網路資源（數據滲透）
-* 不同敏感級別的模型工作負載共享同一命名空間
-
-OpenShift 提供三個互補的安全機制：
+OpenShift 提供多層次的安全控制機制，確保 AI 工作負載在平台上安全運行。本模組聚焦於三個互補的安全技術：
 
 [cols="1,2,2",options="header"]
 |===
-| 機制 | 負責什麼 | AI 場景應用
+| 技術 | 負責什麼 | AI 場景應用
 
-| Pod Security Admission（PSA）
-| 在 Pod 創建時強制執行安全標準
-| 防止模型服務 Pod 以 root 運行
+| RBAC（Role-Based Access Control）
+| 控制誰可以對哪些資源執行哪些操作
+| 限制模型服務帳戶只能訪問指定的命名空間和資源；防止跨命名空間的未授權訪問
 
-| NetworkPolicy
-| 控制 Pod 之間的網路流量
-| 隔離 Sandbox 環境；限制模型服務的出入流量
+| OPA Gatekeeper
+| 在 Kubernetes 准入控制層強制執行自定義策略
+| 防止不合規的模型部署 CR 被創建；強制要求 AI 工作負載帶有特定標籤和配額限制
 
-| SecurityContextConstraints（SCC）
-| OpenShift 擴展的安全上下文控制
-| 精細控制 GPU 工作負載的系統調用權限
+| Kata Containers
+| 為容器提供硬體虛擬化級別的隔離
+| 在共享 GPU 節點上運行不可信 AI 工作負載時，提供比標準容器更強的隔離邊界
 |===
 
-== 模組一：Pod Security Admission（PSA）
+== 學習目標
 
-=== 概念說明
+完成本模組後，您將能夠：
 
-Pod Security Admission 在 Kubernetes 1.25+ 中取代 PodSecurityPolicy，提供三個安全標準層級：
+* 解釋 OpenShift RBAC 如何為 AI 工作負載的 ServiceAccount 設定最小權限邊界
+* 說明 OPA Gatekeeper 在 Kubernetes 准入控制層強制執行自定義策略的機制
+* 描述 Kata Containers 提供 VM 級別隔離的應用場景與效能權衡
 
-* `privileged` — 無限制（僅用於系統組件）
-* `baseline` — 防止已知提權，允許常見容器模式
-* `restricted` — 要求 non-root、只讀根文件系統、丟棄所有 capabilities
-
-=== 觀察步驟（待補充）
+== 練習 1：OpenShift RBAC 與 AI 工作負載存取控制（待補充）
 
 [NOTE]
 ====
-講師將演示在 AI 工作負載命名空間設置 PSA 標籤，並觀察不合規 Pod 被拒絕的行為。具體命令待資料確認後補充。
+講師將演示為模型服務帳戶配置最小權限的 RBAC，以及如何驗證權限邊界。具體命令待資料確認後補充。
 ====
 
 關鍵觀察點：
 
-* 命名空間標籤 `pod-security.kubernetes.io/enforce: restricted` 的效果
-* 模型服務 Pod 在 `restricted` 模式下的配置要求（`runAsNonRoot: true`、`seccompProfile`）
-* 違規時的錯誤訊息
+* `ServiceAccount`、`Role`、`RoleBinding` 的關係
+* 模型服務 Pod 使用的 ServiceAccount 有哪些權限
+* 嘗試越權操作時的錯誤響應（`Forbidden`）
 
-=== 討論問題
+討論問題：你們的 AI 模型服務目前使用什麼身份（ServiceAccount）運行？它有多少權限？
 
-* 你們現有的 AI 容器是否以 root 運行？是否有必要？
-* `restricted` 標準對 GPU 工作負載是否有限制？
-
-== 模組二：NetworkPolicy
-
-=== 概念說明
-
-NetworkPolicy 定義 Pod 允許的入站（ingress）和出站（egress）流量。在 AI 場景中常用於：
-
-* 隔離 Sandbox 測試環境（禁止 Sandbox Pod 訪問生產資源）
-* 限制模型服務只接受來自 Gateway 的流量
-* 防止模型服務 Pod 向外部發起連線（防止數據滲透）
-
-=== 觀察步驟（待補充）
+== 練習 2：OPA Gatekeeper 策略強制執行（待補充）
 
 [NOTE]
 ====
-講師將演示建立 Sandbox 隔離 NetworkPolicy，並驗證隔離效果。具體 YAML 與命令待資料確認後補充。
+講師將演示建立 `ConstraintTemplate` 和 `Constraint`，強制要求 AI 工作負載符合特定標準。具體 YAML 與命令待資料確認後補充。
 ====
 
-=== 討論問題
+關鍵觀察點：
 
-* 你們現有的 AI Agent 有沒有網路隔離策略？
-* 如果 AI Agent 被 prompt injection 控制，NetworkPolicy 能防止哪些危害？
+* `ConstraintTemplate` 定義策略規則（Rego 語言）
+* `Constraint` 綁定策略到目標資源
+* 違反策略的 CR 在提交時被 Webhook 拒絕
 
-== 模組三：SecurityContextConstraints（SCC）
+討論問題：你們現有的平台有沒有統一的 AI 工作負載部署規範？如何強制執行？
 
-=== 概念說明
-
-SCC 是 OpenShift 特有的機制，比 PSA 更精細。它控制：
-
-* 允許的 UID/GID 範圍
-* 允許的 Linux capabilities
-* 是否允許 `hostPath` 掛載
-* SELinux 上下文
-
-GPU 工作負載（如 vLLM）通常需要特定的 SCC 配置才能訪問 GPU 設備。
-
-=== 觀察步驟（待補充）
+== 練習 3：Kata Containers 隔離演示（待補充）
 
 [NOTE]
 ====
-講師將演示查看 AI 工作負載使用的 SCC，以及自定義 SCC 的場景。具體命令待資料確認後補充。
+講師將對比標準容器與 Kata Containers 在隔離級別上的差異，包括 VM 邊界和共享 GPU 場景。具體命令待資料確認後補充。
 ====
 
-=== 討論問題
+關鍵觀察點：
 
-* 你們的 GPU 工作負載目前使用哪個 SCC？
-* `anyuid` SCC 有什麼安全風險？
+* Kata Runtime Class 配置
+* 在同一 GPU 節點上使用不同 RuntimeClass 的效果
+* 隔離增強與性能開銷的權衡
+
+討論問題：你們的平台上有沒有需要更強隔離的 AI 工作負載場景（如多租戶、敏感數據推理）？
+
+== 驗證檢查點
+
+完成本模組後，確認您能回答以下問題：
+
+* RBAC 中 `Role`、`RoleBinding`、`ServiceAccount` 三者的關係是什麼？
+* OPA Gatekeeper 在哪個階段攔截不合規的資源？是部署時還是運行時？
+* Kata Containers 與標準容器相比，增加了哪一層隔離邊界？在哪種 AI 場景下最需要它？

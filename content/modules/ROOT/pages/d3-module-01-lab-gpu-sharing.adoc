@@ -1,10 +1,6 @@
 = Lab 3-A：GPU 共享策略
 :navtitle: GPU 共享策略（115 分鐘）
 
-[NOTE]
-====
-本練習為引導式演示（115 分鐘）。講師操作，學員可登入環境同步跟隨觀察。
-====
 
 GPU 是 AI 叢集上最昂貴的資源，客戶通常會首先提出兩個問題：_工作負載如何獲取 GPU？多個工作負載能否共享同一塊 GPU？_ 本 Lab 涵蓋兩種策略：**GPU Time-slicing**（硬體層面分時共享）和 **Dynamic Resource Allocation（DRA）**（Kubernetes 層面聲明式調度）。
 
@@ -39,6 +35,15 @@ GPU 是 AI 叢集上最昂貴的資源，客戶通常會首先提出兩個問題
 
 IMPORTANT: Time-slicing 和 DRA 兩種策略不能在同一節點同時使用（`ClusterPolicy` 與 `GPUCluster` 互斥）。
 
+== 學習目標
+
+完成本模組後，您將能夠：
+
+* 配置 GPU Time-slicing，將一張 GPU 分時分配給多個工作負載，並觀察利用率指標的變化
+* 解釋 DRA（Dynamic Resource Allocation）相比設備插件（device plugin）在 GPU 調度上的核心差異
+* 通過 `ResourceClaimTemplate` 和 CEL 選擇器申請 GPU 設備
+* 演示獨占申請、不滿足選擇器、以及兩個 Pod 共享同一塊 GPU 三種場景
+
 == 第一部分：GPU Time-slicing
 
 === 概念說明
@@ -47,10 +52,6 @@ Time-slicing 允許多個 Pod 共享同一塊 GPU，每個 Pod 輪流使用 GPU 
 
 === 練習 1：配置 GPU Time-slicing
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,yaml]
 ----
@@ -159,21 +160,8 @@ IMPORTANT: 請勿在此叢集上建立 `ClusterPolicy`。兩種棧不能同時�
 
 NOTE: `GPUCluster` API 在 GPU Operator {gpu_operator_version} 中為 `v1alpha1`，OpenShift AI {rhoai_version} 通過設備插件和硬體配置文件記錄 GPU 訪問。
 
-== 學習目標
-
-* 啟用硬體發現，通過 NFD 標籤找到 GPU 節點。
-* 使用 `NVIDIADriver` CR 加載 NVIDIA 驅動，並用 `nvidia-smi` 驗證。
-* 使用 `GPUCluster` CR 啟用 NVIDIA DRA 驅動。
-* 從 `ResourceSlice` 中讀取 GPU 屬性，並解釋 `DeviceClass` 的選擇方式。
-* 使用 `ResourceClaimTemplate` 和 CEL 選擇器申請 GPU，並讀取分配結果。
-* 展示獨占申請會阻止第二個 Pod，不滿足的選擇器會阻止 Pod，以及共享 `ResourceClaim` 允許兩個 Pod 使用同一塊 GPU。
-
 == 練習 2：讓叢集識別 GPU
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 Node Feature Discovery 已安裝，但只有在建立實例後才開始掃描節點。`NodeFeatureDiscovery` CR 在每個節點上啟動一個 worker，讀取 PCI 總線並為節點打上設備類別和廠商標籤。NVIDIA 的 PCI 廠商 ID 是 `10de`。
 
@@ -224,10 +212,6 @@ oc get nodes -l feature.node.kubernetes.io/pci-10de.present=true \
 
 == 練習 3：加載 NVIDIA 驅動
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 IMPORTANT: 只有在 `GPUCluster` 或 `ClusterPolicy` 存在後，GPU Operator 才會為 GPU 節點打標籤，驅動也只在已打標籤的節點上運行。因此下面的代碼塊同時建立 `GPUCluster`；沒有它，`NVIDIADriver` 會報告 `ready`，但實際上沒有運行任何驅動。
 
@@ -288,10 +272,6 @@ oc exec -n nvidia-gpu-operator "$DRIVER_POD" -c nvidia-driver-ctr -- \
 
 == 練習 4：啟用 DRA 驅動
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute"]
 ----
@@ -323,10 +303,6 @@ oc get pods -n nvidia-gpu-operator
 
 == 練習 5：讀取 DRA 發布的信息
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute"]
 ----
@@ -339,10 +315,6 @@ oc get resourceslices -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{range
 
 == 練習 6：通過屬性申請 GPU
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 建立一個用於 GPU 測試的 Project、一個申請 `gpu.nvidia.com` 類別中產品名為 `NVIDIA L4` 的設備的 `ResourceClaimTemplate`，以及一個使用它的 Pod。
 
@@ -397,10 +369,6 @@ oc get resourceclaims -n {gpu_namespace} \
 
 == 練習 7：兩個負向驗證
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -466,10 +434,6 @@ oc delete pod smi-h100 -n {gpu_namespace} --wait=true
 
 == 練習 8：兩個 Pod 共享同一塊 GPU
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 獨立建立的 `ResourceClaim`（非由模板生成）是單次分配。每個命名該申請的 Pod 獲得_相同_的設備。
 
@@ -526,7 +490,7 @@ oc get resourceclaim shared-l4 -n {gpu_namespace} -o jsonpath='reserved for: [{.
 
 預期結果：`reserved for: [] device: []`。申請仍然存在，但一旦沒有 Pod 保留它，Kubernetes 就會釋放其分配，GPU 便可供下一個申請使用。
 
-== 檢查點
+== 驗證檢查點
 
 繼續之前，請確認您能夠回答以下問題：
 

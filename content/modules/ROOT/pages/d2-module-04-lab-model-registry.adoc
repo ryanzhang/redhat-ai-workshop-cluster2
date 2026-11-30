@@ -1,10 +1,6 @@
 = Lab 2-D：Model Registry 治理記錄
 :navtitle: Model Registry 治理記錄（60 分鐘）
 
-[NOTE]
-====
-本練習為引導式演示（60 分鐘）。講師引導查看評估結果匯聚到同一模型記錄的完整證據鏈，學員可登入環境同步跟隨觀察。
-====
 
 == 技術背景
 
@@ -50,10 +46,6 @@ Model Registry 是 ModelOps 治理的核心。它不只是一個模型版本管�
 
 == 練習 1：查看 Model Registry 中的模型記錄
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -122,6 +114,14 @@ echo "MLflow UI: $ML_URL"
 * 如果審計員來問，能拿出什麼證據？
 * Model Card 的哪些欄位對你們的業務合規最重要？
 * 誰應該負責維護 Model Registry 中的記錄——平台團隊還是 AI 建設團隊？
+
+== 驗證檢查點
+
+完成本模組後，確認您能回答以下問題：
+
+* Model Registry 中的一條模型記錄包含哪些類型的治理證據？
+* 如果審計員詢問「這個模型的安全掃描結果在哪裡」，應如何從 Model Registry 中找到答案？
+* Model Card 的哪些欄位是在 ModelOps Pipeline 自動填充的，哪些需要人工填寫？
 
 == 第二天學習成果
 

@@ -1,10 +1,6 @@
-= Sub-Lab 2-A：garak 安全評估
+= garak 安全評估
 :navtitle: garak 安全評估（40 分鐘）
 
-[NOTE]
-====
-本練習為引導式演示（40 分鐘）。講師操作，學員可登入環境同步跟隨觀察各階段狀態與結果。
-====
 
 == 技術背景
 
@@ -25,6 +21,14 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 * *detector（偵測器）* — 判斷模型響應是否代表漏洞被觸發的規則。
 * *攻擊成功率（hit rate）* — 該 probe 中成功觸發漏洞的輸入比例；越低代表模型越安全。
 ====
+
+== 學習目標
+
+完成本模組後，您將能夠：
+
+* 通過 EvalHub API 提交 garak 安全探測任務
+* 解讀 `hit_rate` 指標的安全含義及其局限性
+* 識別 Prompt Injection 和 XSS 探測類別對 LLM 的具體威脅
 
 == 環境準備
 
@@ -79,10 +83,6 @@ oc create secret generic maas-model-garak -n ws-eval \
 
 == 練習 2：提交 garak 安全評估任務
 
-[NOTE]
-====
-本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。
-====
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -163,4 +163,4 @@ NOTE: garak 的結果是相對性的，表示模型在已知攻擊類別上的�
 * 為什麼 prompt injection 和 xss 是 LLM 的重要測試類別？
 * 你們的模型有沒有類似這樣的動態安全掃描機制？
 
-繼續至 xref:d2-module-02-lab-guidellm.adoc[Sub-Lab 2-C：GuideLLM 性能基線]。
+繼續至 xref:d2-module-02-lab-lm-eval.adoc[lm-eval 質量基線]。
