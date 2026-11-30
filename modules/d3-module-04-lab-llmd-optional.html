@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念鋪墊</span>
+    <span class="nav-text">第一天：AI 治理全景與概念</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器策略</a>
+    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell）</a>
+    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,16 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-guidellm.html">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-lm-eval.html">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a>
+    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Lab 2-D：Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -93,7 +93,7 @@
     <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">【選修】llm-d 分散式推理</a>
+    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,7 +133,7 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第三天：模型服務與資源管理</li>
-    <li><a href="d3-module-04-lab-llmd-optional.html">【選修】llm-d 分散式推理</a></li>
+    <li><a href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a></li>
   </ul>
 </nav>
 </div>
@@ -151,20 +151,6 @@
 <td class="content">
 <div class="paragraph">
 <p>本模組為選修內容，與 GPU 資源最佳化高度相關。建議 Day 3 核心 Lab（Lab 3-A、3-B、3-C）完成後進行。如時間允許，本 Lab 展示 llm-d 如何將多個 vLLM 副本轉變為感知 KV Cache 的統一服務。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。講師操作，學員可登入環境同步跟隨觀察。</p>
 </div>
 </td>
 </tr>
@@ -240,20 +226,6 @@
 <div class="sect1">
 <h2 id="_練習_1釋放_gpu"><a class="anchor" href="#_練習_1釋放_gpu"></a>練習 1：釋放 GPU</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="paragraph">
 <p>Day 3 的 InferenceService 通過獨占 claim 持有 GPU，兩個新副本在此期間無法啟動。刪除它並觀察 claim 隨之消失：</p>
 </div>
@@ -273,20 +245,6 @@ oc get resourceclaims -n ws-models</code></pre>
 <div class="sect1">
 <h2 id="_練習_2在調度器後部署兩個副本"><a class="anchor" href="#_練習_2在調度器後部署兩個副本"></a>練習 2：在調度器後部署兩個副本</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -n ws-models -f - &lt;&lt;'EOF'
@@ -339,20 +297,6 @@ EOF</code></pre>
 <div class="sect1">
 <h2 id="_練習_3建立推理閘道"><a class="anchor" href="#_練習_3建立推理閘道"></a>練習 3：建立推理閘道</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
@@ -414,20 +358,6 @@ oc get pods,inferencepool,httproute -n ws-models</code></pre>
 <div class="sect1">
 <h2 id="_練習_4讀取調度器的配置"><a class="anchor" href="#_練習_4讀取調度器的配置"></a>練習 4：讀取調度器的配置</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get deploy granite4-tiny-kserve-router-scheduler -n ws-models \
@@ -442,20 +372,6 @@ oc get pods,inferencepool,httproute -n ws-models</code></pre>
 <div class="sect1">
 <h2 id="_練習_5觀察調度器按前綴路由"><a class="anchor" href="#_練習_5觀察調度器按前綴路由"></a>練習 5：觀察調度器按前綴路由</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="paragraph">
 <p>發送兩組請求，每組使用各自的長系統提示（約 1,500 個 token），各發送 5 次，並對比前後每個副本的 vLLM 計數器：</p>
 </div>
@@ -495,20 +411,6 @@ echo "AFTER"; counters</code></pre>
 <div class="sect1">
 <h2 id="_練習_6丟失一個副本故障與恢復"><a class="anchor" href="#_練習_6丟失一個副本故障與恢復"></a>練習 6：丟失一個副本（故障與恢復）</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">VICTIM=$(oc get pods -n ws-models -l kserve.io/component=workload -o jsonpath='{.items[0].metadata.name}')
@@ -529,7 +431,7 @@ oc get pod "$VICTIM" -n ws-models -o name 2&gt;/dev/null || echo "$VICTIM is gon
 </div>
 </div>
 <div class="sect1">
-<h2 id="_檢查點"><a class="anchor" href="#_檢查點"></a>檢查點</h2>
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
 <div class="sectionbody">
 <div class="ulist">
 <ul>

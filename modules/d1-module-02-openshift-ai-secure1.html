@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>OpenShift AI 安全—容器安全策略 :: Red Hat AI 培訓工作坊</title>
+    <title>OpenShift AI 安全—OpenShift 容器安全 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/modelops-workshop/modules/d1-module-02-openshift-ai-secure1.html">
     <link rel="prev" href="d1-module-01-modelops-pipeline.html">
     <link rel="next" href="d1-module-03-openshift-ai-secure2.html">
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念鋪墊</span>
+    <span class="nav-text">第一天：AI 治理全景與概念</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器策略</a>
+    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell）</a>
+    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,16 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-guidellm.html">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-lm-eval.html">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a>
+    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Lab 2-D：Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -93,7 +93,7 @@
     <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">【選修】llm-d 分散式推理</a>
+    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -132,30 +132,16 @@
 <nav class="breadcrumbs" aria-label="breadcrumbs">
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
-    <li>第一天：AI 治理全景與概念鋪墊</li>
-    <li><a href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器策略</a></li>
+    <li>第一天：AI 治理全景與概念</li>
+    <li><a href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a></li>
   </ul>
 </nav>
 </div>
   <div class="content">
 <article class="doc">
-<h1 class="page">OpenShift AI 安全—容器安全策略</h1>
+<h1 class="page">OpenShift AI 安全—OpenShift 容器安全</h1>
 <div id="preamble">
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本模組為引導式演示（90 分鐘）。講師主導操作，學員可登入 Day 1 叢集同步跟隨觀察。本模組涵蓋 OpenShift 平台容器安全策略的三個核心機制。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="admonitionblock warning">
 <table>
 <tr>
@@ -176,23 +162,7 @@
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>在 AI 工作負載的背景下，容器安全策略防止以下風險：</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>模型服務 Pod 以過高權限運行，可能被惡意 prompt 利用提權</p>
-</li>
-<li>
-<p>AI Agent 容器訪問不應訪問的網路資源（數據滲透）</p>
-</li>
-<li>
-<p>不同敏感級別的模型工作負載共享同一命名空間</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>OpenShift 提供三個互補的安全機制：</p>
+<p>OpenShift 提供多層次的安全控制機制，確保 AI 工作負載在平台上安全運行。本模組聚焦於三個互補的安全技術：</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -202,55 +172,55 @@
 </colgroup>
 <thead>
 <tr>
-<th class="tableblock halign-left valign-top">機制</th>
+<th class="tableblock halign-left valign-top">技術</th>
 <th class="tableblock halign-left valign-top">負責什麼</th>
 <th class="tableblock halign-left valign-top">AI 場景應用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Pod Security Admission（PSA）</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">在 Pod 創建時強制執行安全標準</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">防止模型服務 Pod 以 root 運行</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RBAC（Role-Based Access Control）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">控制誰可以對哪些資源執行哪些操作</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">限制模型服務帳戶只能訪問指定的命名空間和資源；防止跨命名空間的未授權訪問</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">NetworkPolicy</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">控制 Pod 之間的網路流量</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">隔離 Sandbox 環境；限制模型服務的出入流量</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OPA Gatekeeper</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">在 Kubernetes 准入控制層強制執行自定義策略</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">防止不合規的模型部署 CR 被創建；強制要求 AI 工作負載帶有特定標籤和配額限制</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">SecurityContextConstraints（SCC）</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">OpenShift 擴展的安全上下文控制</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">精細控制 GPU 工作負載的系統調用權限</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kata Containers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">為容器提供硬體虛擬化級別的隔離</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">在共享 GPU 節點上運行不可信 AI 工作負載時，提供比標準容器更強的隔離邊界</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_模組一pod_security_admissionpsa"><a class="anchor" href="#_模組一pod_security_admissionpsa"></a>模組一：Pod Security Admission（PSA）</h2>
+<h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
 <div class="sectionbody">
-<div class="sect2">
-<h3 id="_概念說明"><a class="anchor" href="#_概念說明"></a>概念說明</h3>
 <div class="paragraph">
-<p>Pod Security Admission 在 Kubernetes 1.25+ 中取代 PodSecurityPolicy，提供三個安全標準層級：</p>
+<p>完成本模組後，您將能夠：</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p><code>privileged</code> — 無限制（僅用於系統組件）</p>
+<p>解釋 OpenShift RBAC 如何為 AI 工作負載的 ServiceAccount 設定最小權限邊界</p>
 </li>
 <li>
-<p><code>baseline</code> — 防止已知提權，允許常見容器模式</p>
+<p>說明 OPA Gatekeeper 在 Kubernetes 准入控制層強制執行自定義策略的機制</p>
 </li>
 <li>
-<p><code>restricted</code> — 要求 non-root、只讀根文件系統、丟棄所有 capabilities</p>
+<p>描述 Kata Containers 提供 VM 級別隔離的應用場景與效能權衡</p>
 </li>
 </ul>
 </div>
 </div>
-<div class="sect2">
-<h3 id="_觀察步驟待補充"><a class="anchor" href="#_觀察步驟待補充"></a>觀察步驟（待補充）</h3>
+</div>
+<div class="sect1">
+<h2 id="_練習_1openshift_rbac_與_ai_工作負載存取控制待補充"><a class="anchor" href="#_練習_1openshift_rbac_與_ai_工作負載存取控制待補充"></a>練習 1：OpenShift RBAC 與 AI 工作負載存取控制（待補充）</h2>
+<div class="sectionbody">
 <div class="admonitionblock note">
 <table>
 <tr>
@@ -259,7 +229,7 @@
 </td>
 <td class="content">
 <div class="paragraph">
-<p>講師將演示在 AI 工作負載命名空間設置 PSA 標籤，並觀察不合規 Pod 被拒絕的行為。具體命令待資料確認後補充。</p>
+<p>講師將演示為模型服務帳戶配置最小權限的 RBAC，以及如何驗證權限邊界。具體命令待資料確認後補充。</p>
 </div>
 </td>
 </tr>
@@ -271,56 +241,24 @@
 <div class="ulist">
 <ul>
 <li>
-<p>命名空間標籤 <code>pod-security.kubernetes.io/enforce: restricted</code> 的效果</p>
+<p><code>ServiceAccount</code>、<code>Role</code>、<code>RoleBinding</code> 的關係</p>
 </li>
 <li>
-<p>模型服務 Pod 在 <code>restricted</code> 模式下的配置要求（<code>runAsNonRoot: true</code>、<code>seccompProfile</code>）</p>
+<p>模型服務 Pod 使用的 ServiceAccount 有哪些權限</p>
 </li>
 <li>
-<p>違規時的錯誤訊息</p>
+<p>嘗試越權操作時的錯誤響應（<code>Forbidden</code>）</p>
 </li>
 </ul>
 </div>
-</div>
-<div class="sect2">
-<h3 id="_討論問題"><a class="anchor" href="#_討論問題"></a>討論問題</h3>
-<div class="ulist">
-<ul>
-<li>
-<p>你們現有的 AI 容器是否以 root 運行？是否有必要？</p>
-</li>
-<li>
-<p><code>restricted</code> 標準對 GPU 工作負載是否有限制？</p>
-</li>
-</ul>
-</div>
+<div class="paragraph">
+<p>討論問題：你們的 AI 模型服務目前使用什麼身份（ServiceAccount）運行？它有多少權限？</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_模組二networkpolicy"><a class="anchor" href="#_模組二networkpolicy"></a>模組二：NetworkPolicy</h2>
+<h2 id="_練習_2opa_gatekeeper_策略強制執行待補充"><a class="anchor" href="#_練習_2opa_gatekeeper_策略強制執行待補充"></a>練習 2：OPA Gatekeeper 策略強制執行（待補充）</h2>
 <div class="sectionbody">
-<div class="sect2">
-<h3 id="_概念說明_2"><a class="anchor" href="#_概念說明_2"></a>概念說明</h3>
-<div class="paragraph">
-<p>NetworkPolicy 定義 Pod 允許的入站（ingress）和出站（egress）流量。在 AI 場景中常用於：</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>隔離 Sandbox 測試環境（禁止 Sandbox Pod 訪問生產資源）</p>
-</li>
-<li>
-<p>限制模型服務只接受來自 Gateway 的流量</p>
-</li>
-<li>
-<p>防止模型服務 Pod 向外部發起連線（防止數據滲透）</p>
-</li>
-</ul>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_觀察步驟待補充_2"><a class="anchor" href="#_觀察步驟待補充_2"></a>觀察步驟（待補充）</h3>
 <div class="admonitionblock note">
 <table>
 <tr>
@@ -329,58 +267,36 @@
 </td>
 <td class="content">
 <div class="paragraph">
-<p>講師將演示建立 Sandbox 隔離 NetworkPolicy，並驗證隔離效果。具體 YAML 與命令待資料確認後補充。</p>
+<p>講師將演示建立 <code>ConstraintTemplate</code> 和 <code>Constraint</code>，強制要求 AI 工作負載符合特定標準。具體 YAML 與命令待資料確認後補充。</p>
 </div>
 </td>
 </tr>
 </table>
 </div>
+<div class="paragraph">
+<p>關鍵觀察點：</p>
 </div>
-<div class="sect2">
-<h3 id="_討論問題_2"><a class="anchor" href="#_討論問題_2"></a>討論問題</h3>
 <div class="ulist">
 <ul>
 <li>
-<p>你們現有的 AI Agent 有沒有網路隔離策略？</p>
+<p><code>ConstraintTemplate</code> 定義策略規則（Rego 語言）</p>
 </li>
 <li>
-<p>如果 AI Agent 被 prompt injection 控制，NetworkPolicy 能防止哪些危害？</p>
+<p><code>Constraint</code> 綁定策略到目標資源</p>
+</li>
+<li>
+<p>違反策略的 CR 在提交時被 Webhook 拒絕</p>
 </li>
 </ul>
 </div>
+<div class="paragraph">
+<p>討論問題：你們現有的平台有沒有統一的 AI 工作負載部署規範？如何強制執行？</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_模組三securitycontextconstraintsscc"><a class="anchor" href="#_模組三securitycontextconstraintsscc"></a>模組三：SecurityContextConstraints（SCC）</h2>
+<h2 id="_練習_3kata_containers_隔離演示待補充"><a class="anchor" href="#_練習_3kata_containers_隔離演示待補充"></a>練習 3：Kata Containers 隔離演示（待補充）</h2>
 <div class="sectionbody">
-<div class="sect2">
-<h3 id="_概念說明_3"><a class="anchor" href="#_概念說明_3"></a>概念說明</h3>
-<div class="paragraph">
-<p>SCC 是 OpenShift 特有的機制，比 PSA 更精細。它控制：</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>允許的 UID/GID 範圍</p>
-</li>
-<li>
-<p>允許的 Linux capabilities</p>
-</li>
-<li>
-<p>是否允許 <code>hostPath</code> 掛載</p>
-</li>
-<li>
-<p>SELinux 上下文</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>GPU 工作負載（如 vLLM）通常需要特定的 SCC 配置才能訪問 GPU 設備。</p>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_觀察步驟待補充_3"><a class="anchor" href="#_觀察步驟待補充_3"></a>觀察步驟（待補充）</h3>
 <div class="admonitionblock note">
 <table>
 <tr>
@@ -389,31 +305,57 @@
 </td>
 <td class="content">
 <div class="paragraph">
-<p>講師將演示查看 AI 工作負載使用的 SCC，以及自定義 SCC 的場景。具體命令待資料確認後補充。</p>
+<p>講師將對比標準容器與 Kata Containers 在隔離級別上的差異，包括 VM 邊界和共享 GPU 場景。具體命令待資料確認後補充。</p>
 </div>
 </td>
 </tr>
 </table>
 </div>
+<div class="paragraph">
+<p>關鍵觀察點：</p>
 </div>
-<div class="sect2">
-<h3 id="_討論問題_3"><a class="anchor" href="#_討論問題_3"></a>討論問題</h3>
 <div class="ulist">
 <ul>
 <li>
-<p>你們的 GPU 工作負載目前使用哪個 SCC？</p>
+<p>Kata Runtime Class 配置</p>
 </li>
 <li>
-<p><code>anyuid</code> SCC 有什麼安全風險？</p>
+<p>在同一 GPU 節點上使用不同 RuntimeClass 的效果</p>
+</li>
+<li>
+<p>隔離增強與性能開銷的權衡</p>
 </li>
 </ul>
 </div>
+<div class="paragraph">
+<p>討論問題：你們的平台上有沒有需要更強隔離的 AI 工作負載場景（如多租戶、敏感數據推理）？</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>完成本模組後，確認您能回答以下問題：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>RBAC 中 <code>Role</code>、<code>RoleBinding</code>、<code>ServiceAccount</code> 三者的關係是什麼？</p>
+</li>
+<li>
+<p>OPA Gatekeeper 在哪個階段攔截不合規的資源？是部署時還是運行時？</p>
+</li>
+<li>
+<p>Kata Containers 與標準容器相比，增加了哪一層隔離邊界？在哪種 AI 場景下最需要它？</p>
+</li>
+</ul>
 </div>
 </div>
 </div>
 <nav class="pagination">
   <span class="prev"><a href="d1-module-01-modelops-pipeline.html" class="query-params-link">ModelOps Pipeline 實作跟隨</a></span>
-  <span class="next"><a href="d1-module-03-openshift-ai-secure2.html" class="query-params-link">OpenShift AI 安全—Agent 沙箱（OpenShell）</a></span>
+  <span class="next"><a href="d1-module-03-openshift-ai-secure2.html" class="query-params-link">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

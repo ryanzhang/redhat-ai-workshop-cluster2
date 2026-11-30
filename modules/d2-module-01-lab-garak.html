@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Sub-Lab 2-A：garak 安全評估 :: Red Hat AI 培訓工作坊</title>
+    <title>garak 安全評估 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/modelops-workshop/modules/d2-module-01-lab-garak.html">
     <link rel="prev" href="d1-module-03-openshift-ai-secure2.html">
-    <link rel="next" href="d2-module-02-lab-guidellm.html">
+    <link rel="next" href="d2-module-02-lab-lm-eval.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念鋪墊</span>
+    <span class="nav-text">第一天：AI 治理全景與概念</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器策略</a>
+    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell）</a>
+    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,16 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-guidellm.html">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-lm-eval.html">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a>
+    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Lab 2-D：Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -93,7 +93,7 @@
     <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">【選修】llm-d 分散式推理</a>
+    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,31 +133,13 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第二天：模型安全評估與治理記錄</li>
-    <li><a href="d2-module-01-lab-garak.html">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a></li>
+    <li><a href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a></li>
   </ul>
 </nav>
 </div>
   <div class="content">
 <article class="doc">
-<h1 class="page">Sub-Lab 2-A：garak 安全評估</h1>
-<div id="preamble">
-<div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示（40 分鐘）。講師操作，學員可登入環境同步跟隨觀察各階段狀態與結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
-</div>
-</div>
+<h1 class="page">garak 安全評估</h1>
 <div class="sect1">
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
@@ -204,6 +186,27 @@
 </div>
 </div>
 </details>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>完成本模組後，您將能夠：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>通過 EvalHub API 提交 garak 安全探測任務</p>
+</li>
+<li>
+<p>解讀 <code>hit_rate</code> 指標的安全含義及其局限性</p>
+</li>
+<li>
+<p>識別 Prompt Injection 和 XSS 探測類別對 LLM 的具體威脅</p>
+</li>
+</ul>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -271,20 +274,6 @@ oc create secret generic maas-model-garak -n ws-eval \
 <div class="sect1">
 <h2 id="_練習_2提交_garak_安全評估任務"><a class="anchor" href="#_練習_2提交_garak_安全評估任務"></a>練習 2：提交 garak 安全評估任務</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/ws-models/granite4-tiny/v1
@@ -410,13 +399,13 @@ garak 的結果是相對性的，表示模型在已知攻擊類別上的脆弱�
 </ul>
 </div>
 <div class="paragraph">
-<p>繼續至 <a href="d2-module-02-lab-guidellm.html" class="xref page">Sub-Lab 2-C：GuideLLM 性能基線</a>。</p>
+<p>繼續至 <a href="d2-module-02-lab-lm-eval.html" class="xref page">lm-eval 質量基線</a>。</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d1-module-03-openshift-ai-secure2.html" class="query-params-link">OpenShift AI 安全—Agent 沙箱（OpenShell）</a></span>
-  <span class="next"><a href="d2-module-02-lab-guidellm.html" class="query-params-link">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a></span>
+  <span class="prev"><a href="d1-module-03-openshift-ai-secure2.html" class="query-params-link">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a></span>
+  <span class="next"><a href="d2-module-02-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線（60 分鐘）</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

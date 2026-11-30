@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念鋪墊</span>
+    <span class="nav-text">第一天：AI 治理全景與概念</span>
 <ul class="nav-list">
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器策略</a>
+    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell）</a>
+    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,16 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-guidellm.html">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-lm-eval.html">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a>
+    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Lab 2-D：Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -93,7 +93,7 @@
     <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">【選修】llm-d 分散式推理</a>
+    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -132,7 +132,7 @@
 <nav class="breadcrumbs" aria-label="breadcrumbs">
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
-    <li>第一天：AI 治理全景與概念鋪墊</li>
+    <li>第一天：AI 治理全景與概念</li>
     <li><a href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a></li>
   </ul>
 </nav>
@@ -140,24 +140,6 @@
   <div class="content">
 <article class="doc">
 <h1 class="page">ModelOps Pipeline 實作跟隨</h1>
-<div id="preamble">
-<div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本模組為引導式演示（60 分鐘）。講師將操作 Day 1 叢集，學員可登入同一環境跟隨觀察各階段狀態。adoc 內容為觀察引導，命令細節將由講師現場演示。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
-</div>
-</div>
 <div class="sect1">
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
@@ -180,11 +162,9 @@
 </li>
 </ul>
 </div>
+<div class="paragraph">
+<p>完整流水線鏈路：</p>
 </div>
-</div>
-<div class="sect1">
-<h2 id="_完整流水線鏈路"><a class="anchor" href="#_完整流水線鏈路"></a>完整流水線鏈路</h2>
-<div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
 <col style="width: 20%;">
@@ -244,10 +224,32 @@
 </div>
 </div>
 <div class="sect1">
-<h2 id="_觀察步驟"><a class="anchor" href="#_觀察步驟"></a>觀察步驟</h2>
+<h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
 <div class="sectionbody">
-<div class="sect2">
-<h3 id="_步驟_1登入_day_1_叢集"><a class="anchor" href="#_步驟_1登入_day_1_叢集"></a>步驟 1：登入 Day 1 叢集</h3>
+<div class="paragraph">
+<p>完成本模組後，您將能夠：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>描述 ModelOps Pipeline 從 ModelRequest 到 Model Registry 的完整自動化流程</p>
+</li>
+<li>
+<p>識別 Pipeline 中各階段的輸入條件與可觀察輸出</p>
+</li>
+<li>
+<p>說明人工審批門在 Pipeline 中的位置與判斷依據</p>
+</li>
+<li>
+<p>比較 ACS 安全掃描與 Sandbox 隔離測試各自負責的安全邊界</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_1登入_day_1_叢集並觀察_modelrequest_cr"><a class="anchor" href="#_練習_1登入_day_1_叢集並觀察_modelrequest_cr"></a>練習 1：登入 Day 1 叢集並觀察 ModelRequest CR</h2>
+<div class="sectionbody">
 <div class="paragraph">
 <p>請使用講師提供的 Day 1 叢集 URL 和憑證登入 OpenShift 控制台。</p>
 </div>
@@ -265,9 +267,6 @@
 </tr>
 </table>
 </div>
-</div>
-<div class="sect2">
-<h3 id="_步驟_2觀察_modelrequest_cr_提交"><a class="anchor" href="#_步驟_2觀察_modelrequest_cr_提交"></a>步驟 2：觀察 ModelRequest CR 提交</h3>
 <div class="paragraph">
 <p>在 Web Terminal 中執行以下命令，觀察講師提交的 <code>ModelRequest</code> CR 狀態：</p>
 </div>
@@ -281,41 +280,13 @@ oc get modelrequest -n &lt;講師指定命名空間&gt; -w</code></pre>
 <p>預期結果：CR 狀態依次經歷 <code>Pending</code> → <code>Scanning</code> → <code>PlanningGPU</code> → <code>SandboxDeploying</code> → <code>SecurityTesting</code> → <code>AwaitingApproval</code> → <code>Baselining</code> → <code>Registered</code>。</p>
 </div>
 </div>
-<div class="sect2">
-<h3 id="_步驟_3觀察_acs_掃描報告"><a class="anchor" href="#_步驟_3觀察_acs_掃描報告"></a>步驟 3：觀察 ACS 掃描報告</h3>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
+</div>
+<div class="sect1">
+<h2 id="_練習_2觀察合規掃描sandbox_隔離與人工審批門"><a class="anchor" href="#_練習_2觀察合規掃描sandbox_隔離與人工審批門"></a>練習 2：觀察合規掃描、Sandbox 隔離與人工審批門</h2>
+<div class="sectionbody">
 <div class="paragraph">
-<p>講師將在 ACS 控制台中展示掃描結果。學員觀察違規項目分類與嚴重程度評分。</p>
+<p>在 Web Terminal 中確認 Sandbox 命名空間的隔離狀態：</p>
 </div>
-</td>
-</tr>
-</table>
-</div>
-<div class="paragraph">
-<p>關鍵觀察點：</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>CVE 嚴重程度分佈（Critical / High / Medium / Low）</p>
-</li>
-<li>
-<p>策略違規項目（Policy Violations）</p>
-</li>
-<li>
-<p>是否達到放行門檻（Pass/Fail）</p>
-</li>
-</ul>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_步驟_4觀察_sandbox_隔離環境"><a class="anchor" href="#_步驟_4觀察_sandbox_隔離環境"></a>步驟 4：觀察 Sandbox 隔離環境</h3>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 觀察 Sandbox 命名空間中的 Pod 狀態
@@ -328,24 +299,22 @@ oc get networkpolicy -n &lt;sandbox-命名空間&gt;</code></pre>
 <div class="paragraph">
 <p>預期結果：Sandbox Pod 啟動；存在限制出入流量的 <code>NetworkPolicy</code>，確保安全測試在隔離環境中進行。</p>
 </div>
-</div>
-<div class="sect2">
-<h3 id="_步驟_5觀察人工審批門"><a class="anchor" href="#_步驟_5觀察人工審批門"></a>步驟 5：觀察人工審批門</h3>
 <div class="paragraph">
-<p>講師將演示在 ModelOps 控制台（或通過 CR patch）執行人工審核並核准：</p>
+<p>觀察人工審批後的狀態變化：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 觀察審批後的狀態變化
-oc get modelrequest -n &lt;命名空間&gt; -o jsonpath='{.status.phase}{"\n"}'</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get modelrequest -n &lt;命名空間&gt; -o jsonpath='{.status.phase}{"\n"}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>預期結果：狀態從 <code>AwaitingApproval</code> 更新為 <code>Approved</code>，Pipeline 繼續執行。</p>
 </div>
 </div>
-<div class="sect2">
-<h3 id="_步驟_6觀察_model_registry_記錄"><a class="anchor" href="#_步驟_6觀察_model_registry_記錄"></a>步驟 6：觀察 Model Registry 記錄</h3>
+</div>
+<div class="sect1">
+<h2 id="_練習_3觀察_model_registry_最終記錄"><a class="anchor" href="#_練習_3觀察_model_registry_最終記錄"></a>練習 3：觀察 Model Registry 最終記錄</h2>
+<div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看最終注冊到 Model Registry 的記錄
@@ -357,12 +326,11 @@ oc get modelregistries -n {registry_namespace}</code></pre>
 </div>
 </div>
 </div>
-</div>
 <div class="sect1">
-<h2 id="_討論問題"><a class="anchor" href="#_討論問題"></a>討論問題</h2>
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>完成觀察後，思考以下問題：</p>
+<p>完成觀察後，確認您能回答以下問題：</p>
 </div>
 <div class="ulist">
 <ul>
@@ -381,7 +349,7 @@ oc get modelregistries -n {registry_namespace}</code></pre>
 </div>
 <nav class="pagination">
   <span class="prev"><a href="d1-intro-01-workshop-overview.html" class="query-params-link">工作坊簡介</a></span>
-  <span class="next"><a href="d1-module-02-openshift-ai-secure1.html" class="query-params-link">OpenShift AI 安全—容器策略</a></span>
+  <span class="next"><a href="d1-module-02-openshift-ai-secure1.html" class="query-params-link">OpenShift AI 安全—容器安全</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

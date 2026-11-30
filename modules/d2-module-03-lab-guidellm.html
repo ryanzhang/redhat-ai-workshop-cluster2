@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Sub-Lab 2-C：GuideLLM 性能基線 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/modelops-workshop/modules/d2-module-02-lab-guidellm.html">
-    <link rel="prev" href="d2-module-01-lab-garak.html">
-    <link rel="next" href="d2-module-03-lab-lm-eval.html">
+    <title>GuideLLM 性能基線 :: Red Hat AI 培訓工作坊</title>
+    <link rel="canonical" href="https://ryanzhang.github.io/modelops-workshop/modules/d2-module-03-lab-guidellm.html">
+    <link rel="prev" href="d2-module-02-lab-lm-eval.html">
+    <link rel="next" href="d2-module-04-lab-model-registry.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念鋪墊</span>
+    <span class="nav-text">第一天：AI 治理全景與概念</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器策略</a>
+    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell）</a>
+    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,16 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-guidellm.html">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-lm-eval.html">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Lab 2-D：Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -93,7 +93,7 @@
     <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">【選修】llm-d 分散式推理</a>
+    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,29 +133,15 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第二天：模型安全評估與治理記錄</li>
-    <li><a href="d2-module-02-lab-guidellm.html">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a></li>
+    <li><a href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a></li>
   </ul>
 </nav>
 </div>
   <div class="content">
 <article class="doc">
-<h1 class="page">Sub-Lab 2-C：GuideLLM 性能基線</h1>
+<h1 class="page">GuideLLM 性能基線</h1>
 <div id="preamble">
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示（40 分鐘）。講師操作，學員可登入環境同步跟隨觀察。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="admonitionblock warning">
 <table>
 <tr>
@@ -233,54 +219,31 @@
 </div>
 </div>
 <div class="sect1">
-<h2 id="_環境準備"><a class="anchor" href="#_環境準備"></a>環境準備</h2>
+<h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>確認 EvalHub 已部署且 GuideLLM provider 可用：</p>
+<p>完成本模組後，您將能夠：</p>
 </div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>GuideLLM 在 EvalHub 中的 provider 名稱和 benchmark ID 待確認後補充。以下為佔位符命令。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
-<div class="listingblock execute">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 EvalHub 狀態和可用 providers
-EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
-curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[].resource.id'</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>預期結果：列出所有可用 providers，包含 GuideLLM（provider ID 待確認）。</p>
+<div class="ulist">
+<ul>
+<li>
+<p>通過 EvalHub 提交 GuideLLM 性能測試任務</p>
+</li>
+<li>
+<p>解讀 TTFT（首 Token 時間）、吞吐量、GPU 利用率等指標的業務含義</p>
+</li>
+<li>
+<p>說明性能基線數據在 GPU 容量規劃和 SLA 設定中的應用</p>
+</li>
+</ul>
 </div>
 </div>
 </div>
 <div class="sect1">
 <h2 id="_練習_1提交_guidellm_性能測試任務"><a class="anchor" href="#_練習_1提交_guidellm_性能測試任務"></a>練習 1：提交 GuideLLM 性能測試任務</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
 <div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
+<p>確認 EvalHub 已部署且 GuideLLM provider 可用：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -376,13 +339,34 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 </ul>
 </div>
 <div class="paragraph">
-<p>繼續至 <a href="d2-module-03-lab-lm-eval.html" class="xref page">Sub-Lab 2-B：lm-eval 質量基線（可選）</a>。</p>
+<p>繼續至 <a href="d2-module-04-lab-model-registry.html" class="xref page">Model Registry 治理記錄</a>。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>完成本模組後，確認您能回答以下問題：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>TTFT 和吞吐量哪個指標對互動式聊天場景更重要？對批量推理場景呢？</p>
+</li>
+<li>
+<p>如果 GPU 利用率持續在 20% 以下，說明什麼問題？如何優化？</p>
+</li>
+<li>
+<p>GuideLLM 的性能基線數據應該記錄到哪裡，以便後續 GPU 採購決策時可以參考？</p>
+</li>
+</ul>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d2-module-01-lab-garak.html" class="query-params-link">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a></span>
-  <span class="next"><a href="d2-module-03-lab-lm-eval.html" class="query-params-link">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a></span>
+  <span class="prev"><a href="d2-module-02-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線（60 分鐘）</a></span>
+  <span class="next"><a href="d2-module-04-lab-model-registry.html" class="query-params-link">Model Registry 治理記錄（60 分鐘）</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

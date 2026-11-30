@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Lab 2-D：Model Registry 治理記錄 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/modelops-workshop/modules/d2-module-04-lab-model-registry.html">
-    <link rel="prev" href="d2-module-03-lab-lm-eval.html">
+    <link rel="prev" href="d2-module-03-lab-guidellm.html">
     <link rel="next" href="d3-module-01-lab-gpu-sharing.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念鋪墊</span>
+    <span class="nav-text">第一天：AI 治理全景與概念</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器策略</a>
+    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell）</a>
+    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,16 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">Sub-Lab 2-A：garak 安全評估（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-guidellm.html">Sub-Lab 2-C：GuideLLM 性能基線（40 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-lm-eval.html">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a>
+    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Lab 2-D：Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -93,7 +93,7 @@
     <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">【選修】llm-d 分散式推理</a>
+    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,31 +133,13 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第二天：模型安全評估與治理記錄</li>
-    <li><a href="d2-module-04-lab-model-registry.html">Lab 2-D：Model Registry 治理記錄（60 分鐘）</a></li>
+    <li><a href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a></li>
   </ul>
 </nav>
 </div>
   <div class="content">
 <article class="doc">
 <h1 class="page">Lab 2-D：Model Registry 治理記錄</h1>
-<div id="preamble">
-<div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示（60 分鐘）。講師引導查看評估結果匯聚到同一模型記錄的完整證據鏈，學員可登入環境同步跟隨觀察。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
-</div>
-</div>
 <div class="sect1">
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
@@ -248,20 +230,6 @@
 <div class="sect1">
 <h2 id="_練習_1查看_model_registry_中的模型記錄"><a class="anchor" href="#_練習_1查看_model_registry_中的模型記錄"></a>練習 1：查看 Model Registry 中的模型記錄</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>本練習為引導式演示。請跟隨講師操作，自行在環境中驗證以下預期結果。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 列出 Model Registry 中的所有已注冊模型
@@ -387,6 +355,27 @@ echo "MLflow UI: $ML_URL"</code></pre>
 </div>
 </div>
 <div class="sect1">
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>完成本模組後，確認您能回答以下問題：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Model Registry 中的一條模型記錄包含哪些類型的治理證據？</p>
+</li>
+<li>
+<p>如果審計員詢問「這個模型的安全掃描結果在哪裡」，應如何從 Model Registry 中找到答案？</p>
+</li>
+<li>
+<p>Model Card 的哪些欄位是在 ModelOps Pipeline 自動填充的，哪些需要人工填寫？</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="_第二天學習成果"><a class="anchor" href="#_第二天學習成果"></a>第二天學習成果</h2>
 <div class="sectionbody">
 <div class="ulist">
@@ -411,7 +400,7 @@ echo "MLflow UI: $ML_URL"</code></pre>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d2-module-03-lab-lm-eval.html" class="query-params-link">Sub-Lab 2-B：lm-eval 質量基線（60 分鐘）【可選】</a></span>
+  <span class="prev"><a href="d2-module-03-lab-guidellm.html" class="query-params-link">GuideLLM 性能基線（40 分鐘）</a></span>
   <span class="next"><a href="d3-module-01-lab-gpu-sharing.html" class="query-params-link">Lab 3-A：GPU 共享策略（115 分鐘）</a></span>
 </nav>
 </article>
