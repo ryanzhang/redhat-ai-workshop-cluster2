@@ -2,7 +2,7 @@
   "name": "rhoai-3day-field-workshop",
   "private": true,
   "scripts": {
-    "build": "antora --fetch --log-failure-level warn site.yml",
+    "build": "antora --fetch --log-failure-level error site.yml",
     "check": "bash scripts/check-lab.sh"
   },
   "devDependencies": {
