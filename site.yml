@@ -1,7 +1,7 @@
 ---
 site:
   title: "Red Hat AI 培訓工作坊"
-  url: https://ryanzhang.github.io/modelops-workshop
+  url: https://ryanzhang.github.io/redhat-ai-workshop-cluster2
   start_page: modules::d1-intro-01-workshop-overview.adoc
 
 content:

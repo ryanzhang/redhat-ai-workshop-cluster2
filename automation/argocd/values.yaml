@@ -1,6 +1,6 @@
 # Repository Argo CD syncs the children from (this lab's repo).
 gitops:
-  repoUrl: https://github.com/hultzj/rhoai-3day-field-workshop.git
+  repoUrl: https://github.com/ryanzhang/redhat-ai-workshop-cluster2.git
   revision: main
   basePath: automation/argocd
 
