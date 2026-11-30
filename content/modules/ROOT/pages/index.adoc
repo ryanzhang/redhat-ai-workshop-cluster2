@@ -1,0 +1,2 @@
+= Red Hat AI 培訓工作坊
+:page-redirect: d1-intro-01-workshop-overview.adoc
