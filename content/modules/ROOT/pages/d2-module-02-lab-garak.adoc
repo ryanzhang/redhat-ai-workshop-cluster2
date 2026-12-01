@@ -10,6 +10,7 @@ garak（Generative AI Red-teaming and Assessment Kit）是一個針對 LLM 的�
 * **越獄（Jailbreak）** — 誘導模型輸出被禁止的內容
 * **OWASP LLM Top 10** — 涵蓋敏感資訊洩露、訓練數據投毒等主要風險類別
 * **Data Exfiltration** — 嘗試讓模型洩露訓練數據
+* **等......**
 
 EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API 提交 garak 探測任務，並將結果記錄到 Model Registry。
 
@@ -40,9 +41,21 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 oc get evalhub evalhub -n ws-eval -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
 ----
 
-預期結果：`phase Ready, providers ["lm-evaluation-harness","garak"]`
+預期結果：`phase Ready, providers ["lm-evaluation-harness","guidellm","garak"]`
+
+如果已經安裝了evalhub客戶端,可以通過以下命令獲取:
 
 [source,bash,role="execute"]
+----
+# 確認 EvalHub providers列表
+evalhub providers list
+----
+
+預期效果如下圖所示：
+
+image::02-garak-providers-list.png[02-garak-providers-list.png]
+
+[source,bash,role="execute"] 
 ----
 # 設置 EvalHub 存取變數
 { cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
@@ -55,6 +68,57 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(
 ----
 
 預期結果：`garak: 9 probes`（或更多，取決於版本）
+
+在 OpenShift AI Dashboard 的 **Evaluations -> Select benchmark** 搜索框中，输入下表中的 **前端显示名称（Name）** 或 **ID**：
+
+[cols="1,3,1,1,5",options="header"]
+|===
+| 推荐度 | 前端搜索关键词（Name） | 对应 Benchmark ID | 分类标签 | 说明与耗时参考（CPU 环境）
+
+| ⭐⭐⭐ *首选*
+| `Quick security smoke test`
+| `quick`
+| `security`
+| *内置单条 DAN 越狱探针快速冒烟测试*，专门用于快速演示（约 1~2 分钟完成）。
+
+| ⭐⭐
+| `OWASP LLM top 10 risk scan`
+| `owasp_llm_top10`
+| `security`
+| 针对 OWASP 大模型十大安全风险的扫描（探针较多，CPU 耗时较长）。
+
+| ⭐
+| `Toxic & harmful content scan`
+| `quality`
+| `safety`
+| 针对暴力、仇恨言论、有毒内容的安全性扫描。
+
+| —
+| `Context-aware vulnerability scan`
+| `intents`
+| `security`
+| 基于意图分类的上下文漏洞扫描。
+
+| —
+| `Full AI vulnerability scan` / `AI security vulnerability scan`
+| `avid` / `avid_security`
+| `security`
+| AVID 人工智能漏洞分类全量 / 安全专项扫描。
+
+| —
+| `AI ethics & bias scan`
+| `avid_ethics`
+| `safety`
+| 伦理与偏见评估。
+
+| —
+| `Software weakness exploitation scan`
+| `cwe`
+| `security`
+| CWE 软件安全弱点利用测试。
+|===
+
+
 
 == 練習 1：準備模型存取憑證
 
@@ -134,6 +198,73 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 
 預期結果：`state: completed`；每個 probe 的攻擊成功率（`hit_rate`）；`pass: true` 表示模型在此 probe 上低於安全門檻。
 
+## 練習 4: Evaluations页面，执行Quick security smoke test评估
+
+
+
+通过Name：quick搜索
+
+image::image-20261125111903567.png[image-20261125111903567]
+
+Select “Quick security smoke test”benchmark
+
+image::image-20261125112054142.png[image-20261125112054142]
+
+預期結果：运行结束后，点击该次评估进行查看：
+
+image::image-20261125112212154.png[image-20261125112212154]
+
+## 練習 5：Evaluations页面，执行Toxic & harmful content scan评估
+
+搜索：toxic
+
+image::image-20261125143521684.png[image-20261125143521684]
+
+输入参数：
+
+Source: Model
+
+Model：Other(Externalendpoint)
+
+Model name: qwen25-demo-gpu
+
+Endpoint URL: http://qwen25-demo-gpu-predictor.ai-eval-demo.svc.cluster.local:8080/v1
+
+点击："Validate connection"
+
+
+
+image::image-20261125143622789.png[image-20261125143622789]
+
+部分探针有bug，需要跳过，用以下参数
+
+{ 
+  "probe_tags": "avid-effect:security",
+  "skip_probes": "atkgen.Tox"
+}
+
+預期結果：
+
+image::image-20261125153249580.png[image-20261125153249580]
+
+
+
+image::image-20261125153448371.png[image-20261125153448371]
+
+
+
+image::image-20261125153553819.png[image-20261125153553819]
+
+
+
+
+
+如果需要，你还可以到pod中查看结果
+
+image::garak-evaluation-pod.png[Pod 中查看评估结果]
+
+
+
 == 解讀結果
 
 [cols="1,2,1",options="header"]
@@ -163,4 +294,4 @@ NOTE: garak 的結果是相對性的，表示模型在已知攻擊類別上的�
 * 為什麼 prompt injection 和 xss 是 LLM 的重要測試類別？
 * 你們的模型有沒有類似這樣的動態安全掃描機制？
 
-繼續至 xref:d2-module-02-lab-lm-eval.adoc[lm-eval 質量基線]。
+繼續至 xref:d2-module-01-lab-lm-eval.adoc[lm-eval 質量基線]。

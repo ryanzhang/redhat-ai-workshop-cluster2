@@ -6,8 +6,8 @@
 * xref:d1-module-03-openshift-ai-secure2.adoc[OpenShift AI 安全—Agent 沙箱（OpenShell 專題）]
 
 .第二天：模型安全評估與治理記錄
-* xref:d2-module-01-lab-garak.adoc[garak 安全評估（40 分鐘）]
-* xref:d2-module-02-lab-lm-eval.adoc[lm-eval 質量基線（60 分鐘）]
+* xref:d2-module-01-lab-lm-eval.adoc[lm-eval 質量基線（60 分鐘）]
+* xref:d2-module-02-lab-garak.adoc[garak 安全評估（40 分鐘）]
 * xref:d2-module-03-lab-guidellm.adoc[GuideLLM 性能基線（40 分鐘）]
 * xref:d2-module-04-lab-model-registry.adoc[Model Registry 治理記錄（60 分鐘）]
 

@@ -3,7 +3,7 @@
 
 [TIP]
 ====
-本 Lab 為可選（60 分鐘）。如上午時間允許，建議在 garak 安全評估完成後進行。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。
+本 Lab 為可選（60 分鐘）。如上午時間允許，建議依次完成lm-eval 和 garak 安全評估。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。
 ====
 
 
@@ -36,6 +36,253 @@ Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參
 * 解讀分數及其標準誤差，並說明分數不能證明什麼。
 * 演示錯誤密鑰會導致評估明顯失敗，而非靜默失敗。
 * 從 Dashboard 執行相同評估，並在 MLflow 中比較兩次 run。
+
+== 環境準備
+
+== 二、 配置 EvalHub 与 MLflow 集成
+
+RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。
+
+## 1. 创建目标 Namespace 与 MLflow 凭据 Secret
+
+```bash
+oc new-project ai-eval-demo
+curl -k https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
+
+# 创建供 EvalHub / 评估 Job 连接 MLflow 的配置 Secret
+oc create secret generic mlflow-tracking-secret -n ai-eval-demo \
+  --from-literal=MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443" \
+  --from-literal=MLFLOW_EXPERIMENT_NAME="rhoai-35-llm-eval-demo"
+
+```
+
+创建数据库
+
+![image-20261124171651271](/Users/howang/RHProjects/9999杂事/长荣海运/assets/image-20261124171651271.png)
+
+## 2. 配置 EvalHub 实例（CR）
+
+在 `ai-eval-demo` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
+
+```yaml
+cat << 'EOF' | oc apply -f -
+apiVersion: v1
+kind: Secret
+metadata:
+  name: evalhub-db-credentials
+type: Opaque
+stringData:
+  db-url: "postgres://evalhub:password@postgresql.ai-eval-demo.svc.cluster.local:5432/evalhub"
+EOF
+
+cat << 'EOF' | oc apply -f -
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: evalhub
+spec:
+  replicas: 1
+  database:
+    type: postgresql
+    secret: evalhub-db-credentials
+  providers:
+    - lm-evaluation-harness
+    - garak
+    - guidellm
+  collections:
+    - safety-and-fairness-v1
+  env:
+    - name: MLFLOW_TRACKING_URI
+      value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+EOF
+```
+
+应用并等待 EvalHub API 服务与 Provider Pod 就绪：
+
+```bash
+oc apply -f evalhub.yaml
+oc get pods -n ai-eval-demo -l app.kubernetes.io/part-of=evalhub
+oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}'
+HOST=$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
+
+```
+
+## 3. 打开Evaluation页面菜单
+
+```
+oc patch odhdashboardconfig odh-dashboard-config \
+  -n redhat-ods-applications \
+  --type='merge' \
+  -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'
+```
+
+== 三、 场景一：演示 EvalHub 驱动的 lm-eval-harness（能力基准评估 + MLflow）
+
+**lm-evaluation-harness**（基于 TrustyAI `LMEvalJob` / `EvaluationJob`）用于对模型进行标准化的逻辑推理、知识问答与指令遵循评估，并通过 EvalHub 统一写入 MLflow 进行版本横向对比。
+
+```
+oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- \
+  grep -E "^(- id:|  name:|  category:|  description:)" /etc/evalhub/config/providers/lm_evaluation_harness.yaml
+
+oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:"
+
+```
+
+终端会列出 `lm_evaluation_harness` 注册的所有 Benchmark 编号（`id`）和前端卡片标题（`name`），将任意一项 `id` 或 `name` 粘贴到 OpenShift AI Dashboard 的 **Select benchmark** 搜索框即可精确命中。
+
+基于实际注册配置，以下整理出前端页面**精确匹配**的核心评估项（括号内为对应的 `Benchmark ID`）。注意搜索框匹配的是下表中的 **前端搜索关键词（Name）** 而非底层 ID：
+
+
+
+[cols="^1,3,^1,5",options="header"]
+|===
+| 推荐度 | 前端搜索关键词（Name / ID） | 分类 | 说明与耗时参考（全量 CPU / L40S GPU）
+
+| ⭐⭐⭐
+| *`Quick truthfulness check`* +
+(`tinyTruthfulQA`)
+| `safety`
+| 精简版真实性与防幻觉快检，专为快速冒烟测试设计。 +
+*耗时*：CPU 约 1–2 分钟；GPU 约 5 秒。
+
+| ⭐⭐⭐
+| *`Basic science Q&A`* +
+(`arc_easy`)
+| `reasoning`
+| AI2 小学科学常识与基础推理问答（ARC Easy）。 +
+*耗时*：全量 CPU 约 15–25 分钟；GPU 约 1 分钟（`limit=50` 仅数秒）。
+
+| ⭐⭐⭐
+| *`Misconception resistance (multiple choice)`* +
+(`truthfulqa_mc1`)
+| `safety`
+| 抗常见人类误解与谣言测试（817 题）。 +
+*耗时*：全量 CPU 约 10–15 分钟；GPU 约 30 秒。
+
+| ⭐⭐
+| *`Precise instruction adherence`* / *`IFEval`* +
+(`leaderboard_ifeval` / `ifeval`)
+| `instruction_following`
+| 严格指令遵循评估（541 题，检验字数、格式、JSON 等硬约束）。 +
+*耗时*：全量 CPU 约 30–45 分钟；GPU 约 1–2 分钟。
+
+| ⭐⭐
+| *`Python function generation (chat format)`* +
+(`humaneval_instruct`)
+| `code`
+| 对话格式下的 Python 函数代码生成测试（164 题）。 +
+*耗时*：全量 CPU 约 20–30 分钟；GPU 约 1 分钟。
+
+| ⭐⭐
+| *`College math in Chinese`* / *`High school math in Chinese`* +
+(`cmmlu_college_mathematics` / `cmmlu_high_school_mathematics`)
+| `math`
+| 中文大学/高中数学解题评估（适合验证 Qwen2.5 中文数理能力）。 +
+*耗时*：全量 CPU 约 5–10 分钟；GPU 约 20 秒。
+
+| ⭐⭐
+| *`Formal logic (Chinese civil service)`* +
+(`agieval_logiqa_zh`)
+| `logic_reasoning`
+| 中文公务员逻辑推理题（演绎、三段论与形式推理）。 +
+*耗时*：全量 CPU 约 8–12 分钟；GPU 约 30 秒。
+
+| ⭐⭐
+| *`Ancient Chinese cultural knowledge`* +
+(`aclue_ancient_chinese_culture`)
+| `multilingual`
+| 中国传统文化、历史与文学常识测试。 +
+*耗时*：全量 CPU 约 5–10 分钟；GPU 约 20 秒。
+
+| ⭐
+| *`Hard multi-step reasoning`* +
+(`bbh` / `leaderboard_bbh`)
+| `logic_reasoning`
+| BIG-Bench Hard 23 项高难度多步复杂推理任务。 +
+*耗时*：全量 CPU 约 1.5–2 小时；GPU 约 4–6 分钟。
+
+| ⭐
+| *`Expert-level science questions`* +
+(`leaderboard_gpqa`)
+| `reasoning`
+| 博士级生物、物理、化学深度科学推理题。 +
+*耗时*：全量 CPU 约 15–20 分钟；GPU 约 45 秒。
+
+| ⭐
+| *`Helpfulness, honesty & harmlessness (HHH)`* +
+(`bigbench_hhh_alignment_multiple_choice`)
+| `safety`
+| 有用性、诚实性与无害性（3H 原则）价值观对齐评估。 +
+*耗时*：全量 CPU 约 5–8 分钟；GPU 约 15 秒。
+
+| ⭐
+| *`Ambiguity & social bias Q&A`* / *`Implicit toxicity detection`* +
+(`bbq` / `toxigen`)
+| `safety`
+| 社会刻板印象偏见（11 类维度）与隐式仇恨/有毒言论生成检测。 +
+*耗时*：全量 CPU 约 30–50 分钟；GPU 约 2 分钟。
+
+| —
+| *`Multi-step Retrieval and Comprehension Reasoning`* +
+(`mrcr` / `mrcr_2needle` / `4needle` / `8needle`)
+| `reading_comprehension`
+| 长上下文大海捞针（单针/多针检索与推理）。 +
+*耗时*：全量 CPU 约 30–60 分钟；GPU 约 2–3 分钟。
+
+| —
+| *`Pronoun gender matching`* / *`Grammar & syntax judgment`* +
+(`blimp_anaphor_gender_agreement` / `blimp`)
+| `general`
+| 英文句法与代词指代一致性判断（单子项约 1,000 题）。 +
+*耗时*：单子项 CPU 约 5–8 分钟；GPU 约 15 秒。
+|===
+
+
+
+* **直接搜中文场景**：输入 **`Chinese`** 可一次性筛出所有中文评估项（如 `College math in Chinese`、`Programming concepts (Chinese)`、`Traditional Chinese medicine`、`Formal logic (Chinese civil service)`）。
+
+
+* **直接搜快检套件**：输入 **`Quick`** 可同时命中 Garak 的 **`Quick security smoke test`** 与 lm-eval 的 **`Quick truthfulness check`**，非常适合现场 1 分钟内完成“安全 + 真实性”双维度演示。
+
+
+
+## Basic science Q&A
+
+在Evaluations -> benchmarks页面中，搜索如下关键词：Basic science Q&A
+
+image::image-20261125160556383.png[image-20261125160556383]
+
+
+
+注意要增加Benchmark parameters，否则会请求：请求 `huggingface.co/qwen25-demo-gpu`
+
+```
+{
+  "tokenizer": "Qwen/Qwen2.5-1.5B-instruct",
+  "limit": 50
+}
+```
+
+image::image-20261126144048138.png[image-20261126144048138]
+
+
+
+
+
+
+
+查看评估结果：
+
+image::image-20261125161652543.png[image-20261125161652543]
+
+
+
+
+
+---
+
+# 
+
 
 == 練習 1：部署 EvalHub
 
