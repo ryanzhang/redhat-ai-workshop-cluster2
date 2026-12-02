@@ -39,11 +39,11 @@ Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參
 
 == 環境準備
 
-== 二、 配置 EvalHub 与 MLflow 集成
+=== 配置 EvalHub 与 MLflow 集成
 
 RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。
 
-## 1. 创建目标 Namespace 与 MLflow 凭据 Secret
+==== 1. 创建目标 Namespace 与 MLflow 凭据 Secret
 
 ```bash
 oc new-project ai-eval-demo
@@ -58,9 +58,10 @@ oc create secret generic mlflow-tracking-secret -n ai-eval-demo \
 
 创建数据库
 
-![image-20261124171651271](/Users/howang/RHProjects/9999杂事/长荣海运/assets/image-20261124171651271.png)
+image::image-20261124171651271.png[image-20261124171651271]
 
-## 2. 配置 EvalHub 实例（CR）
+
+==== 2. 配置 EvalHub 实例（CR）
 
 在 `ai-eval-demo` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
 
@@ -107,7 +108,7 @@ HOST=$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
 
 ```
 
-## 3. 打开Evaluation页面菜单
+=== 3. 打开Evaluation页面菜单
 
 ```
 oc patch odhdashboardconfig odh-dashboard-config \
@@ -116,7 +117,7 @@ oc patch odhdashboardconfig odh-dashboard-config \
   -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'
 ```
 
-== 三、 场景一：演示 EvalHub 驱动的 lm-eval-harness（能力基准评估 + MLflow）
+== EvalHub 驱动的 lm-eval-harness
 
 **lm-evaluation-harness**（基于 TrustyAI `LMEvalJob` / `EvaluationJob`）用于对模型进行标准化的逻辑推理、知识问答与指令遵循评估，并通过 EvalHub 统一写入 MLflow 进行版本横向对比。
 
@@ -242,39 +243,7 @@ oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/pro
 * **直接搜中文场景**：输入 **`Chinese`** 可一次性筛出所有中文评估项（如 `College math in Chinese`、`Programming concepts (Chinese)`、`Traditional Chinese medicine`、`Formal logic (Chinese civil service)`）。
 
 
-* **直接搜快检套件**：输入 **`Quick`** 可同时命中 Garak 的 **`Quick security smoke test`** 与 lm-eval 的 **`Quick truthfulness check`**，非常适合现场 1 分钟内完成“安全 + 真实性”双维度演示。
-
-
-
-## Basic science Q&A
-
-在Evaluations -> benchmarks页面中，搜索如下关键词：Basic science Q&A
-
-image::image-20261125160556383.png[image-20261125160556383]
-
-
-
-注意要增加Benchmark parameters，否则会请求：请求 `huggingface.co/qwen25-demo-gpu`
-
-```
-{
-  "tokenizer": "Qwen/Qwen2.5-1.5B-instruct",
-  "limit": 50
-}
-```
-
-image::image-20261126144048138.png[image-20261126144048138]
-
-
-
-
-
-
-
-查看评估结果：
-
-image::image-20261125161652543.png[image-20261125161652543]
-
+* **直接搜快检套件**：输入 **`Quick`** 可同时命中 Garak 的 **`Quick security smoke test`** 与 lm-eval 的 **`Quick truthfulness check`**。
 
 
 
@@ -445,6 +414,11 @@ echo "Endpoint URL: $MAAS_URL"
 在 *Evaluations* 頁面（專案 `ws-eval`）：
 
 . 點擊 *Start evaluation run* → *Benchmark*，在 *Basic science Q&A* 卡片上點擊 *Select benchmark*。
+在Evaluations -> benchmarks页面中，搜索如下关键词：Basic science Q&A
+
+image::image-20261125160556383.png[image-20261125160556383]
+
+
 . *Evaluation name*：`granite-arc-easy-gui`。*MLflow Experiment*：`granite-evals`。
 . *Source*：`Model`。*Model*：`Other (External endpoint)`。填入 Endpoint URL 和密鑰。
 . 點擊 *Validate connection*。預期結果：*Connection established successfully*。
@@ -459,6 +433,7 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \
 ----
 
 預期結果：約兩分鐘後 `"state": "completed"`，指標與練習 3 相同；每個 Job 一行摘要。
+
 
 == 驗證檢查點
 
