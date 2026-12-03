@@ -69,24 +69,41 @@ spec:
     operator: Exists
     effect: NoSchedule
 ---
-# GPUCluster: enables the NVIDIA DRA driver and DCGM metrics exporter.
-# Must coexist with NVIDIADriver; do NOT create a ClusterPolicy on the same node.
-apiVersion: nvidia.com/v1alpha1
-kind: GPUCluster
+# ClusterPolicy: enables NVIDIA device plugin (nvidia.com/gpu resource).
+# Compatible with KServe InferenceService. Cannot coexist with GPUCluster (DRA).
+apiVersion: nvidia.com/v1
+kind: ClusterPolicy
 metadata:
-  name: gpu-cluster
-  namespace: nvidia-gpu-operator
+  name: gpu-cluster-policy
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
 spec:
-  draDriver:
-    computeDomains:
-      enabled: false
+  operator:
+    defaultRuntime: crio
   daemonsets:
     tolerations:
     - key: nvidia.com/gpu
       operator: Exists
       effect: NoSchedule
+  driver:
+    enabled: false
+  toolkit:
+    enabled: true
+  devicePlugin:
+    enabled: true
   dcgmExporter:
     enabled: true
+  dcgm:
+    enabled: true
+  nodeStatusExporter:
+    enabled: true
+  gfd:
+    enabled: true
+  migManager:
+    enabled: false
+  validator:
+    plugin:
+      env:
+      - name: WITH_WORKLOAD
+        value: "false"
 {{- end }}
