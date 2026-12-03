@@ -26,3 +26,7 @@ webTerminal:
   enabled: true
   channel: fast
   source: redhat-operators
+rhoai:
+  enabled: true
+  channel: stable
+  source: redhat-operators

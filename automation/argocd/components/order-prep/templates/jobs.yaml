@@ -27,8 +27,88 @@ spec:
 {{- $patch := dict "spec" (dict "components" (dict)) }}
 {{- range .Values.components }}{{ $_ := set $patch.spec.components . (dict "managementState" "Managed") }}{{ end }}
 {{- $dsc := printf `
+# Wait for RHOAI operator to be ready (up to 10 min)
+for i in $(seq 1 60); do
+  phase=$(oc get csv -n redhat-ods-operator -l operators.coreos.com/rhods-operator.redhat-ods-operator -o jsonpath='{.items[0].status.phase}' 2>/dev/null)
+  [ "$phase" = "Succeeded" ] && break
+  echo "waiting for RHOAI CSV... ($phase)"; sleep 10
+done
+[ "$phase" = "Succeeded" ] || { echo "RHOAI operator not ready"; exit 1; }
+
+# Create DSCI if missing
+if ! oc get dscinitializations default-dsci >/dev/null 2>&1; then
+  oc apply -f - <<EOF
+apiVersion: dscinitialization.opendatahub.io/v1
+kind: DSCInitialization
+metadata:
+  name: default-dsci
+spec:
+  applicationsNamespace: redhat-ods-applications
+  monitoring:
+    managementState: Managed
+    namespace: redhat-ods-monitoring
+  serviceMesh:
+    managementState: Removed
+  trustedCABundle:
+    managementState: Managed
+    customCABundle: ""
+EOF
+fi
+
+# Create DSC if missing
+if ! oc get datasciencecluster default-dsc >/dev/null 2>&1; then
+  oc apply -f - <<EOF
+apiVersion: datasciencecluster.opendatahub.io/v1
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    dashboard:
+      managementState: Managed
+    workbenches:
+      managementState: Managed
+    datasciencepipelines:
+      managementState: Managed
+    kserve:
+      managementState: Managed
+      serving:
+        managementState: Removed
+        name: knative-serving
+    modelmeshserving:
+      managementState: Removed
+    modelregistry:
+      managementState: Managed
+      registriesNamespace: rhoai-model-registries
+    trustyai:
+      managementState: Managed
+    ray:
+      managementState: Removed
+    kueue:
+      managementState: Removed
+    codeflare:
+      managementState: Removed
+    trainingoperator:
+      managementState: Removed
+    feastoperator:
+      managementState: Removed
+    aigateway:
+      managementState: Managed
+      modelsAsAService:
+        managementState: Managed
+EOF
+fi
+
+# Wait for DSC to be Ready (up to 10 min)
+for i in $(seq 1 60); do
+  ready=$(oc get datasciencecluster default-dsc -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)
+  [ "$ready" = "True" ] && break
+  echo "waiting for DSC Ready... ($i/60)"; sleep 10
+done
+[ "$ready" = "True" ] || { echo "DSC not ready after timeout"; exit 1; }
+
+# Patch components
 dscs=$(oc get datasciencecluster -o name)
-[ -n "$dscs" ] || { echo "no DataScienceCluster yet"; exit 1; }
 for d in $dscs; do oc patch "$d" --type merge -p '%s'; done
 ` (toJson $patch) }}
 {{- include "orderprep.job" (dict "root" . "name" "enable-rhoai-components" "script" $dsc) }}
