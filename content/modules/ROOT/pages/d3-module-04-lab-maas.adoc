@@ -1,10 +1,10 @@
 = Lab 3-B：MaaS — 模型即服務
-:navtitle: MaaS — 模型即服務（90 分鐘）
+:navtitle: MaaS — 模型即服務
 
 
 每個團隊各自維護一個模型端點無法規模化。最終每個團隊都要自己管 GPU 伺服器、自己分發憑據，卻無人能說清誰用了多少資源。客戶需要的是一個統一的內部服務：模型發布一次、以 API Key 消費、按層級限速並可計量。
 
-在本 Lab 中，您將構建 OpenShift AI 模型即服務（MaaS）的平台層，然後通過治理策略定義不同訂閱層級，並驗證配額限制效果。
+在本 Lab 中，您將構建 OpenShift AI 模型即服務（MaaS）的平台層，然後把已經在跑的 `LLMInferenceService` 發布出去，用訂閱層級驗證配額。這個服務在護欄實驗裡重建過，這裡不再建立第二個。
 
 NOTE: OpenShift AI {rhoai_version} 發行說明將多項模型即服務能力列為 *技術預覽（Technology Preview）*，包括本 Workshop 使用的「vLLM 運行時對模型即服務的支持」以及 MaaS 可觀測性 Dashboard。
 
@@ -155,8 +155,8 @@ oc patch authorino authorino -n kuadrant-system --type merge \
   -p '{"spec":{"listener":{"tls":{"enabled":true,"certSecretRef":{"name":"authorino-server-cert"}}}}}'
 oc rollout status deploy/authorino -n kuadrant-system --timeout=180s
 sleep 10
-curl -s -o /dev/null -w 'anonymous: %{http_code}\n' "$URL/v1/models"
-curl -s -o /dev/null -w 'you:       %{http_code}\n' -H "Authorization: Bearer $(oc whoami -t)" "$URL/v1/models"
+curl -s -o /dev/null -w 'anonymous: %\{http_code}\n' "$URL/v1/models"
+curl -s -o /dev/null -w 'you:       %\{http_code}\n' -H "Authorization: Bearer $(oc whoami -t)" "$URL/v1/models"
 ----
 
 預期結果：`anonymous: 401`、`you: 200`。
@@ -226,7 +226,7 @@ oc rollout restart deploy/maas-api -n redhat-ai-gateway-infra
 oc rollout status deploy/maas-api -n redhat-ai-gateway-infra --timeout=300s
 oc get namespace {maas_namespace}
 MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-curl -s -o /dev/null -w 'maas-api anonymous: %{http_code}\n' "$MAAS/maas-api/v1/models"
+curl -s -o /dev/null -w 'maas-api anonymous: %\{http_code}\n' "$MAAS/maas-api/v1/models"
 curl -s -H "Authorization: Bearer $(oc whoami -t)" "$MAAS/maas-api/v1/models" | python3 -m json.tool 2>/dev/null
 ----
 
@@ -292,7 +292,7 @@ spec:
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
 metadata:
-  name: granite-gold
+  name: qwen-gold
   namespace: {maas_namespace}
 spec:
   owner:
@@ -306,7 +306,7 @@ spec:
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
 metadata:
-  name: granite-bronze
+  name: qwen-bronze
   namespace: {maas_namespace}
 spec:
   owner:
@@ -320,7 +320,7 @@ spec:
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSAuthPolicy
 metadata:
-  name: granite-access
+  name: qwen-access
   namespace: {maas_namespace}
 spec:
   subjects:
@@ -345,7 +345,7 @@ DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain
 for tier in gold bronze; do
   for try in 1 2 3; do
     resp=$(curl -s --max-time 30 -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
-      -d "{\"name\":\"workshop-$tier\",\"expiresIn\":\"72h\",\"subscription\":\"granite-$tier\"}")
+      -d "{\"name\":\"workshop-$tier\",\"expiresIn\":\"72h\",\"subscription\":\"qwen-$tier\"}")
     key=$(jq -r '.key // empty' <<<"$resp" 2>/dev/null)
     [ -n "$key" ] && break; sleep 5
   done
@@ -358,13 +358,13 @@ CHAT="$MAAS/{model_namespace}/{model_name}/v1/chat/completions"
 # 驗證 bronze 層級配額限制（300 tokens/分鐘）
 printf 'bronze: '
 for i in $(seq 1 12); do
-  curl -s -o /dev/null -w '%{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-bronze)" -H 'Content-Type: application/json' \
+  curl -s -o /dev/null -w '%\{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-bronze)" -H 'Content-Type: application/json' \
     -d '{"model": "{model_name}", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
 done; echo
 # 驗證 gold 層級（20000 tokens/分鐘，不會被限速）
 printf 'gold: '
 for i in $(seq 1 12); do
-  curl -s -o /dev/null -w '%{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-gold)" -H 'Content-Type: application/json' \
+  curl -s -o /dev/null -w '%\{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-gold)" -H 'Content-Type: application/json' \
     -d '{"model": "{model_name}", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
 done; echo
 ----
@@ -386,4 +386,4 @@ done; echo
 * Limitador 和 Authorino 運行在 `kuadrant-system` 中；只有用戶工作負載 Prometheus 才會抓取 `openshift-*` 之外的命名空間。
 ====
 
-繼續至 xref:d3-module-03-lab-nemoguardrail.adoc[Lab 3-C：NemoGuardrail 運行時防護]。
+繼續至 xref:d3-module-05-lab-llmd-optional.adoc[【選修】llm-d 分散式推理]，或 xref:90-cleanup.adoc[環境清理]。

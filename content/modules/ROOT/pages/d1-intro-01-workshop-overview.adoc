@@ -1,7 +1,7 @@
 = Red Hat AI 培訓工作坊
 :navtitle: 工作坊簡介
 
-本工作坊以欣興電子現有 AI 平台為基礎，透過演示與引導式演示，深入了解 Red Hat OpenShift AI 在模型安全評估、治理記錄、GPU 資源管理與模型服務化等關鍵環節的設計理念。
+本工作坊以欣興電子現有 AI 平台為基礎，透過演示與引導式演示，了解 Red Hat OpenShift AI 在模型評估、治理記錄、GPU 資源管理與模型服務化上的設計。
 
 == 工作坊結構
 
@@ -10,32 +10,32 @@
 | 天次 | 主題 | 形式
 
 | 第一天
-| AI 治理全景與概念鋪墊
-| 講解 + 演示（ModelOps Pipeline、AI 安全與 OpenShell 沙箱）
+| EvalHub：安全、性能與質量基線
+| 引導式演示（garak、GuideLLM、lm-eval）
 
 | 第二天
 | 模型安全評估與治理記錄
-| 引導式演示（EvalHub garak / GuideLLM / Model Registry）
+| 引導式演示（Model Registry）
 
 | 第三天
 | 模型服務與資源管理
-| 引導式演示（GPU 共享、MaaS、NemoGuardrail）
+| 引導式演示（GPU 共享、Kueue、NemoGuardrail、MaaS；llm-d 為選修）
 |===
 
 == 學習目標
 
 完成本工作坊後，您將能夠：
 
-* 理解 ModelOps Pipeline 的完整流程：模型申請、合規掃描、Sandbox 隔離測試、GPU 規劃、人工審批門、性能基線、注冊到目錄。
-* 透過 EvalHub 執行 garak 安全評估、GuideLLM 性能基線與 lm-eval 質量基線。
-* 理解 Model Registry 作為治理證據中心的設計邏輯。
-* 配置 GPU Time-slicing 與 DRA 動態資源調度。
-* 搭建 MaaS（Models-as-a-Service），以 API key 鑑權和用量管控的方式對外提供模型服務。
-* 配置 NemoGuardrail 運行時防護，觀察護欄攔截效果。
+* 透過 EvalHub 對同一個 `{model_display}` 執行 garak 安全評估、GuideLLM 性能基線與 lm-eval 質量基線。
+* 在 Model Registry 中讀出這三條證據，並說明它們各自能證明什麼。
+* 說明 GPU Time-slicing 與 DRA 的差別，並用 DRA 申請、拒絕和共享一塊 GPU。
+* 在日曆上預約 GPU，並看到 Kueue 把被借用的 GPU 收回來。
+* 在模型前面加上 NemoGuardrail，攔截輸入並校正輸出。
+* 搭建 MaaS，以 API key 和訂閱層級對外提供同一個模型。
 
 == 環境說明
 
-NOTE: 本工作坊使用兩套環境。**第一天**使用包含 ACS、ACM 與 ModelOps 元件的獨立叢集；**第二天與第三天**使用 Red Hat OpenShift AI 叢集。講師將在每天開始時提供對應的環境存取資訊。
+三天使用同一套 Red Hat OpenShift AI 叢集。講師在每天開始時提供控制台網址、使用者名稱和密碼。
 
 === 所需條件
 
@@ -48,13 +48,15 @@ NOTE: 本工作坊使用兩套環境。**第一天**使用包含 ACS、ACM 與 M
 所有命令均在控制台的 Web Terminal 中以您的身份執行。
 
 | 使用自己筆電終端（可選）
-| 與叢集版本匹配的 `oc`（可從控制台下載：*?* → *命令列工具*），以及 `curl` 和 `jq`；透過使用者選單中的*複製登入命令*進行登入。
+| 與叢集版本匹配的 `oc`（可從控制台下載：*?* → *命令列工具*），以及 `curl`、`jq` 和 `helm`；透過使用者選單中的*複製登入命令*進行登入。
 |===
 
 由講師提供：
 
-* 一個專用的 OpenShift {ocp_version} 叢集，已安裝 OpenShift AI {rhoai_version}，含一個帶 NVIDIA L4 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。
-* 您的使用者，在本叢集中具有叢集管理員權限。
+* 一個專用的 OpenShift {ocp_version} 叢集，已安裝 OpenShift AI {rhoai_version}，含一個帶 NVIDIA L40S 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。
+* 第一天開始時，專案 `{model_namespace}` 裡已經有一個 Ready 的 `LLMInferenceService/{model_name}`（單副本，使用這塊 L40S）。學員不在實驗裡從頭建立它。第一天最後一步會刪除它，把 GPU 讓出來。
+* 第三天的 Kueue 使用 CPU worker 上預先裝好的假 GPU、GPU Booking 和 Kueue，以及兩個預先建好的使用者 `{gpuaas_borrow_user}`、`{gpuaas_reserve_user}`。這條路徑不改真實的 L40S 節點。
+* 您的使用者，在本叢集中具有叢集管理員權限。Kueue 會暫時改登入上述兩個使用者，結束時要登回這個管理員。
 
 == 登入步驟
 
@@ -65,7 +67,7 @@ NOTE: 本工作坊使用兩套環境。**第一天**使用包含 ACS、ACM 與 M
 
 預期結果：控制台在*概覽*頁面打開，左側導覽頂部顯示*核心平台*，右上角使用者選單顯示您的名稱。
 
-== 存取資訊（第二天 / 第三天 RHOAI 叢集）
+== 存取資訊
 
 [cols="1,2",options="header"]
 |===
@@ -77,14 +79,18 @@ NOTE: 本工作坊使用兩套環境。**第一天**使用包含 ACS、ACM 與 M
 | OpenShift AI 控制台
 | `https://rh-ai.{cluster_domain}`
 
+| 模型
+| `{model_display}`（`{model_name}`）
+
 | GPU 測試專案（Lab 3-A）
 | `{gpu_namespace}`
 
-| 模型專案（Lab 3-B 及之後）
+| 模型專案
 | `{model_namespace}`
-|===
 
-NOTE: 第一天的叢集存取資訊（ACS/ACM/ModelOps 環境）由講師於當天開始時另行提供。
+| Kueue 使用者
+| `{gpuaas_borrow_user}`（借用公共池）、`{gpuaas_reserve_user}`（持有預約）
+|===
 
 == 練習之間的依賴關係
 

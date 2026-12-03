@@ -1,5 +1,5 @@
 = GuideLLM 性能基線
-:navtitle: GuideLLM 性能基線（40 分鐘）
+:navtitle: GuideLLM 性能基線
 
 
 [WARNING]
@@ -53,13 +53,15 @@ GuideLLM 是一個 LLM 推理性能基準測試工具，專注於測量以下關
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-# 提交 GuideLLM 性能基線測試（benchmark ID 和 provider ID 待確認）
-MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/{model_namespace}/{model_name}/v1
+# 終端重啟後，重新取得 EvalHub 位址。模型 URL 是叢集內的 LLMInferenceService。
+EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
+MODEL_URL=https://{model_name}-kserve-workload-svc.{model_namespace}.svc.cluster.local:8000/v1
 
 # TODO: 確認 GuideLLM 在 EvalHub 中的 provider_id 和 benchmark_id
 JOB_RESPONSE=$(jq -n \
-  --arg u "$MAAS_URL" \
-  --arg s "maas-model-garak" \
+  --arg u "$MODEL_URL" \
+  --arg s "model-access" \
   '{
     name: "guidellm-performance-baseline",
     model: {url: $u, name: "{model_name}", auth: {secret_ref: $s}},
@@ -117,7 +119,7 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 * 有沒有基準性能數據用於 GPU 採購決策？
 * 性能基線應該多久重測一次？（模型更新後？GPU 環境變化後？）
 
-繼續至 xref:d2-module-04-lab-model-registry.adoc[Model Registry 治理記錄]。
+繼續至 xref:d1-module-03-lab-lm-eval.adoc[lm-eval 質量基線]。
 
 == 驗證檢查點
 

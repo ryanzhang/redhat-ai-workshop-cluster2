@@ -3,7 +3,7 @@
 
 [TIP]
 ====
-本模組為選修內容，與 GPU 資源最佳化高度相關。建議 Day 3 核心 Lab（Lab 3-A、3-B、3-C）完成後進行。如時間允許，本 Lab 展示 llm-d 如何將多個 vLLM 副本轉變為感知 KV Cache 的統一服務。
+本模組為選修內容。Lab 3-A、Kueue 、Lab 3-C 和 Lab 3-B 完成後再進行。它在已經運行的單副本 `LLMInferenceService` 上加上調度器和第二個副本。
 ====
 
 
@@ -21,41 +21,44 @@
 
 == 技術背景
 
-EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過單個 `ResourceClaim` 共享一塊 L4 GPU，每個副本被調整為占用 GPU 顯存的一半。
+EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過護欄實驗建立的 `shared-l40s` 共享一塊 L40S。`{vllm_shared_args}` 把每個副本的顯存目標降下來，這樣第二個副本才起得來。具體占多少顯存，以這次啟動日誌為準。
 
 NOTE: 兩個副本共享一塊 GPU 的顯存和算力，沒有任何隔離。這樣做是為了讓調度器在單 GPU 叢集上有多個端點可選擇；生產環境中，每個副本應擁有獨立的 GPU 或 MIG 分片。
 
 == 學習目標
 
-* 釋放被獨占 claim 持有的 GPU，並通過共享 claim 將其分配給兩個副本。
-* 部署帶有 llm-d 調度器的 `LLMInferenceService`，並建立其路由的 Gateway。
+* 在現有的單副本 `LLMInferenceService` 上加上 llm-d 調度器和第二個副本。
+* 建立這個調度器使用的 Gateway。
 * 通過 vLLM 自身的指標，證明 EPP 將同一 prompt 系列保留在已緩存其前綴的副本上。
 
-== 練習 1：釋放 GPU
+== 練習 1：確認單副本還在
 
 
-Day 3 的 InferenceService 通過獨占 claim 持有 GPU，兩個新副本在此期間無法啟動。刪除它並觀察 claim 隨之消失：
-
-[source,bash,role="execute",subs="attributes+"]
-----
-oc delete isvc {model_name} -n {model_namespace} --ignore-not-found --wait=true
-oc get resourceclaims -n {model_namespace}
-until [ -z "$(oc get resourceclaims -n {model_namespace} -o name | grep {model_name}-predictor-)" ]; do sleep 3; done
-oc get resourceclaims -n {model_namespace}
-----
-
-預期結果：`inferenceservice.serving.kserve.io "{model_name}" deleted`；第二次列出時，predictor 的 claim 已消失，GPU 已釋放。
-
-== 練習 2：在調度器後部署兩個副本
-
+護欄實驗留下的 `LLMInferenceService` 正用 `shared-l40s` 占用 L40S。不要刪除它。第二個副本會掛到同一個 ResourceClaim 上。
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-oc apply -n {model_namespace} -f - <<'EOF'
+oc get llminferenceservice {model_name} -n {model_namespace} -o jsonpath='replicas {.spec.replicas} ready {.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+oc get resourceclaim shared-l40s -n {model_namespace}
+----
+
+預期結果：`replicas 1 ready True`，並且 `shared-l40s` 存在。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
+
+== 練習 2：在調度器後改成兩個副本
+
+
+[source,bash,role="execute",subs="attributes+"]
+----
+URI=$(oc get configmap workshop-model -n {model_namespace} -o jsonpath='{.data.uri}')
+echo "model uri: $URI"
+[ -n "$URI" ]
+oc apply -n {model_namespace} -f - <<EOF
 apiVersion: resource.k8s.io/v1
 kind: ResourceClaim
 metadata:
-  name: shared-l4
+  name: shared-l40s
 spec:
   devices:
     requests:
@@ -70,7 +73,7 @@ metadata:
 spec:
   replicas: 2
   model:
-    uri: {model_uri}
+    uri: $URI
     name: {model_name}
   router:
     gateway: {}
@@ -80,7 +83,7 @@ spec:
     tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
     resourceClaims:
     - name: gpu
-      resourceClaimName: shared-l4
+      resourceClaimName: shared-l40s
     containers:
     - name: main
       env:
@@ -93,7 +96,9 @@ spec:
 EOF
 ----
 
-預期結果：CR 已建立。router 可能報告錯誤，這是預期行為：KServe 找不到尚不存在的 Gateway，下一個練習將建立它。
+預期結果：印出非空的 `model uri:`，對象被更新。router 可能報告錯誤，這是預期行為：KServe 找不到尚不存在的 Gateway，下一個練習將建立它。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
 
 == 練習 3：建立推理閘道
 
@@ -188,13 +193,15 @@ for family in alpha beta; do
   body=$(jq -n --arg p "$policy" '{model: "{model_name}", max_tokens: 20,
     messages: [{role: "system", content: $p}, {role: "user", content: "Summarise the policy in one sentence."}]}')
   for i in 1 2 3 4 5; do
-    curl -s -o /dev/null -w "$family#$i %{http_code}  " -H "$T" -H 'Content-Type: application/json' "$URL/v1/chat/completions" -d "$body"
+    curl -s -o /dev/null -w "$family#$i %\{http_code}  " -H "$T" -H 'Content-Type: application/json' "$URL/v1/chat/completions" -d "$body"
   done; echo
 done
 echo "AFTER"; counters
 ----
 
-預期結果：10 個 `200` 響應。在 BEFORE 和 AFTER 之間，每個副本的 `requests` 恰好增加 5，每個副本的 `prefix_cache_hits` 增加約 4,096 個 token：每組的第一個請求未命中緩存，後續四個復用其已緩存的前綴。調度器將每組請求保持在同一個副本上。
+預期結果：10 個 `200` 響應。同一組的 5 個請求落在同一個副本上，該副本的 `prefix_cache_hits` 上升。不要把某一次的命中 token 數寫成固定值。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
 
 簡而言之：llm-d 將一組伺服器變成了一個感知緩存的統一服務。
 
@@ -206,7 +213,7 @@ echo "AFTER"; counters
 VICTIM=$(oc get pods -n {model_namespace} -l kserve.io/component=workload -o jsonpath='{.items[0].metadata.name}')
 oc delete pod "$VICTIM" -n {model_namespace} --wait=false
 for i in $(seq 1 10); do
-  curl -s -o /dev/null -w '%{http_code} ' -H "$T" -H 'Content-Type: application/json' "$URL/v1/chat/completions" \
+  curl -s -o /dev/null -w '%\{http_code} ' -H "$T" -H 'Content-Type: application/json' "$URL/v1/chat/completions" \
     -d '{"model": "{model_name}", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 5}'
   sleep 1
 done; echo
@@ -215,20 +222,20 @@ oc get pods -n {model_namespace} -l kserve.io/component=workload
 oc get pod "$VICTIM" -n {model_namespace} -o name 2>/dev/null || echo "$VICTIM is gone"
 ----
 
-預期結果：在一個副本消失期間收到 10 個 `200` 響應；EPP 只將請求路由到就緒的 Pod。兩到三分鐘後，兩個工作負載 Pod 恢復為 `2/2 Running` 狀態。資源池已恢復。
+預期結果：在一個副本消失期間收到 10 個 `200` 響應；EPP 只將請求路由到就緒的 Pod。兩個工作負載 Pod 恢復為 `2/2 Running` 狀態。資源池已恢復。
 
 == 驗證檢查點
 
 * KServe 從您的 `LLMInferenceService` 生成了哪些對象，每個對象的作用是什麼？
 * 有什麼證據表明調度器是按前綴路由，而不是隨機路由？
-* 為什麼兩個副本在此處需要 `--gpu-memory-utilization` 和 `--kv-cache-memory-bytes`？
+* 為什麼兩個副本需要降低 `--gpu-memory-utilization`？
 
 .參考答案
 [%collapsible]
 ====
 * vLLM Deployment（Pod）、EPP Deployment（`…-router-scheduler`）、InferencePool（路由的目標 Pod 集合）和 HTTPRoute（閘道上的路徑），以及閘道上的 AuthPolicy。
-* 每組的 5 個請求全部落在同一個副本上（每個副本 `requests` +5），且該副本的 `prefix_cache_hits` 增加了約 4,096 個 token：一次冷未命中，四次熱命中。
-* 它們共享一塊 GPU。如果不降低利用率目標，第二個副本會在 vLLM 啟動時的空閒顯存檢查中失敗；如果不設置固定的 KV cache 大小，第一個副本會佔用第二個副本所需的顯存。
+* 同一組請求落在同一個副本上，而且該副本的 `prefix_cache_hits` 上升。這說明調度器在利用前綴緩存，而不是把 10 個請求隨機拆開。
+* 它們共享一塊 L40S。若不降低利用率目標，第二個副本會在 vLLM 的空閒顯存檢查裡起不來。
 ====
 
 繼續至 xref:90-cleanup.adoc[環境清理]。

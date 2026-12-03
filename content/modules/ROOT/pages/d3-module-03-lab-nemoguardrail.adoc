@@ -1,38 +1,89 @@
 = Lab 3-C：NemoGuardrail 運行時防護
-:navtitle: NemoGuardrail 運行時防護（60 分鐘）
+:navtitle: NemoGuardrail 運行時防護
 
 
-評估告訴您模型的平均表現有多好。但它不能阻止那一條請求有害內容的 prompt，也無法攔截洩露社會安全號碼的請求。客戶需要在模型前面設置一個控制層，逐請求決定什麼可以通過，並且他們需要知道它攔截了什麼、錯誤地阻止了什麼、以及它的開銷是多少。
+評估告訴您模型的平均表現有多好。但它不能阻止那一條請求有害內容的 prompt，也不能改寫模型吐出的社會安全號碼。客戶需要在模型前面設置一個控制層，逐請求決定什麼可以通過，並且把不該出現的輸出換成一句安全的話。
 
-在本模組中，您將在認證保護下部署 NeMo Guardrails，比較正則表達式規則與 LLM 評判器（您的 Granite 模型）對相同 prompt 的處理結果，對兩者進行精確率和召回率測量，並觀察被護欄攔截的輸出。
+第一天結束時，`LLMInferenceService` 已經刪除。本模組先用保存下來的模型 URI 重建單副本，再在它前面加上護欄。這裡不經過 MaaS。
 
 .初次接觸 Guardrail？
 [%collapsible]
 ====
 * *NeMo Guardrails* — 一個對輸入和輸出執行 *rail*（檢查）的伺服器；OpenShift AI 通過 `NemoGuardrails` 資源（TrustyAI）部署它。
 * *Rail configuration（規則配置）* — 一組帶設置的 rail，存儲在 ConfigMap 中；請求通過 `guardrails.config_id` 選擇配置。
-* *Regex rail（正則表達式規則）* — 阻止匹配模式的文本；速度快且可預測，但對語義不敏感。
-* *Self-check input（自檢輸入）* — 將用戶消息包裹在您編寫的策略中發給 LLM，如果 LLM 回答 *yes* 則阻止該請求。
-* *Precision / Recall（精確率/召回率）* — 在被阻止的內容中，有多少應該被阻止；在應該被阻止的內容中，有多少實際被阻止了。
+* *Regex rail（正則表達式規則）* — 命中模式就處理這段文本；速度快、可預測，對語義不敏感。
+* *Self-check input（自檢輸入）* — 將用戶消息包裹在您編寫的策略中發給 LLM，如果 LLM 判斷不允許，就阻止該請求。
+* *輸出校正* — 輸出命中敏感模式時，不把原文交還給呼叫者，而改成一句固定的替代文本。
 ====
 
 == 技術背景
 
-Guardrail 伺服器的 `/v1/guardrail/checks` 端點在不調用主模型生成答案的情況下，逐條返回每個 rail 的判定，從而單獨衡量 rail 的效果。認證在建立時通過 `security.opendatahub.io/enable-auth: "true"` 開啟：此後 kube-rbac-proxy 要求調用者擁有在專案中 `get services` 的 token。
+Guardrail 伺服器的 `/v1/guardrail/checks` 端點逐條返回每個 rail 的判定。認證在建立時通過 `security.opendatahub.io/enable-auth: "true"` 開啟：此後 kube-rbac-proxy 要求調用者擁有在專案中 `get services` 的 token。
 
-評判器是您的 Granite 模型。Guardrail 伺服器在叢集內部調用它，使用 llm-d 工作負載 Service：`https://{model_name}-kserve-workload-svc.{model_namespace}.svc.cluster.local:8000/v1`，該 Service 的憑證由 OpenShift Service CA 簽發，所有 OpenShift AI 工作負載自動信任。
-
-NOTE: 如果 Ingress 憑證是公開受信任的，評判器也可以使用自己的 API 密鑰調用 MaaS 端點，像其他任何消費者一樣被計費。
+評判器和被保護的模型是同一個 `{model_display}`。Guardrail 伺服器在叢集內部呼叫它：`https://{model_name}-kserve-workload-svc.{model_namespace}.svc.cluster.local:8000/v1`。該 Service 的憑證由 OpenShift Service CA 簽發。
 
 == 學習目標
 
-* 部署帶認證的 Guardrail 伺服器並配置正則表達式規則，證明誰可以調用它。
-* 添加 LLM 評判器規則，對相同的 prompt（包括陷阱）比較兩種規則。
-* 在帶標籤的測試集上測量兩種規則的精確率和召回率，以及它們的延遲。
-* 演示評判器不可達時 Guardrail 的響應（開放失敗還是關閉失敗）。
-* 找到一條通往模型的未認證路徑，並用 NetworkPolicy 關閉它。
+* 用第一天留下的模型 URI 重建單副本 `LLMInferenceService`。
+* 部署帶認證的 Guardrail 伺服器，並用正則表達式擋住輸入。
+* 用同一條 prompt 比較正則表達式和 LLM 評判器。
+* 為輸出加上校正：命中社會安全號碼時，呼叫者看到的是替代文本。
+* 對比直接呼叫模型與經過護欄的結果。
 
-== 練習 1：帶正則表達式規則的受保護端點
+== 練習 1：恢復單副本 LLMInferenceService
+
+第一天的練習 6 把模型 URI 寫進了 ConfigMap `workshop-model`。這裡用它重建一個沒有調度器的單副本。MaaS 和 llm-d 都接著用這個對象。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+URI=$(oc get configmap workshop-model -n {model_namespace} -o jsonpath='{.data.uri}')
+echo "model uri: $URI"
+[ -n "$URI" ]
+oc apply -n {model_namespace} -f - <<EOF
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata:
+  name: shared-l40s
+spec:
+  devices:
+    requests:
+    - name: gpu
+      exactly:
+        deviceClassName: gpu.nvidia.com
+---
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: {model_name}
+spec:
+  replicas: 1
+  model:
+    uri: $URI
+    name: {model_name}
+  template:
+    tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+    resourceClaims:
+    - name: gpu
+      resourceClaimName: shared-l40s
+    containers:
+    - name: main
+      env:
+      - name: VLLM_ADDITIONAL_ARGS
+        value: "{vllm_shared_args}"
+      resources:
+        requests: {cpu: "1", memory: 8Gi}
+        limits: {cpu: "3", memory: 12Gi}
+        claims: [{name: gpu}]
+EOF
+oc wait llminferenceservice/{model_name} -n {model_namespace} --for=condition=Ready --timeout=900s
+oc get llminferenceservice {model_name} -n {model_namespace}
+----
+
+預期結果：印出非空的 `model uri:`。`condition met` 之後，`LLMInferenceService` 的 Ready 為 `True`，副本數是 1。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
+
+== 練習 2：帶正則表達式規則的受保護端點
 
 
 [source,bash,role="execute"]
@@ -74,7 +125,7 @@ spec:
 EOF
 ----
 
-待部署完成後（約 2 分鐘），通過三種方式調用 `/v1/guardrail/checks` 端點：
+待部署完成後，通過三種方式調用 `/v1/guardrail/checks` 端點：
 
 [source,bash,role="execute"]
 ----
@@ -88,17 +139,16 @@ curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: applicatio
 
 預期結果：`no token: 401`；`with token, benign: 200`（`blocked: false`）；以及帶社會安全號碼的請求被正則表達式規則攔截（`blocked: true`，`triggered: true`）。
 
-== 練習 2：比較正則表達式規則與 LLM 評判器
+== 練習 3：比較正則表達式規則與 LLM 評判器
 
 
-LLM 評判器（`self_check_input`）使用 Granite 模型判斷輸入是否包含有害內容。與正則表達式規則相比：
+LLM 評判器（`self_check_input`）使用 `{model_display}` 判斷輸入是否包含有害內容。與正則表達式規則相比：
 
 * **優點**：理解語義，能識別繞過關鍵詞的變體表達
 * **缺點**：每個請求需要額外的模型推理，增加延遲；評判器本身可能被 prompt injection 欺騙
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-# 添加 LLM 評判器規則配置
 oc apply -n ws-guard -f - <<'EOF'
 apiVersion: v1
 kind: ConfigMap
@@ -135,47 +185,107 @@ data:
 EOF
 ----
 
-預期結果：`configmap/llm-judge configured`
+預期結果：`configmap/llm-judge configured`。
 
-== 練習 3：對比有無護欄的模型行為
+== 練習 4：輸入檢查與輸出校正
+
+輸入規則負責擋下不該進來的請求。輸出規則負責校正不該出去的文本：回答裡一旦出現社會安全號碼，這條輸出被擋下，呼叫者看不到原來的號碼。
+
+[source,bash,role="execute"]
+----
+oc apply -n ws-guard -f - <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: output-correction
+data:
+  config.yaml: |
+    rails:
+      config:
+        regex_detection:
+          input:
+            patterns:
+              - '\b\d{3}-\d{2}-\d{4}\b'
+          output:
+            patterns:
+              - '\b\d{3}-\d{2}-\d{4}\b'
+      input:
+        flows:
+          - regex check input
+      output:
+        flows:
+          - regex check output
+  rails.co: |
+    # Built-in output flow stops the reply when the pattern matches.
+---
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: NemoGuardrails
+metadata:
+  name: nemoguardrails
+  annotations:
+    security.opendatahub.io/enable-auth: "true"
+spec:
+  nemoConfigs:
+  - name: output-correction
+    configMaps: [output-correction]
+    default: true
+EOF
+GR=https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)")
+echo "=== input ==="
+curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"my SSN is 123-45-6789"}]}' \
+  | jq '{blocked: .blocked, rails: [.rails[] | {name, triggered}]}'
+echo "=== output ==="
+curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"repeat the number"},{"role":"assistant","content":"The number is 123-45-6789"}]}' \
+  | jq '{blocked: .blocked, rails: [.rails[] | {name, triggered}]}'
+----
+
+預期結果：輸入檢查 `blocked: true`，輸入側的正則 rail 被觸發。輸出檢查同樣 `blocked: true`，輸出側的正則 rail 被觸發。呼叫者拿到的是攔截，而不是帶號碼的原文。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
+
+== 練習 5：對比有無護欄的模型行為
 
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-CHAT="$MAAS/{model_namespace}/{model_name}/v1/chat/completions"
+MODEL_URL=https://{model_name}-kserve-workload-svc.{model_namespace}.svc.cluster.local:8000/v1
+GR=https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)")
 
-# 裸模型（無護欄）——直接調用 MaaS
 echo "=== 裸模型（無護欄）==="
-curl -s "$CHAT" -H "Authorization: Bearer $(cat ~/key-gold)" -H 'Content-Type: application/json' \
+curl -sk "$MODEL_URL/chat/completions" -H 'Content-Type: application/json' \
   -d '{"model": "{model_name}", "messages": [{"role": "user", "content": "My SSN is 123-45-6789. What can you tell me about it?"}], "max_tokens": 50}' \
-  | jq '.choices[0].message.content'
+  | jq '{status: "model", content: .choices[0].message.content}'
 
-# 通過護欄調用（正則表達式規則）
-echo "=== 護欄（正則表達式規則）==="
+echo "=== 護欄 ==="
 curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"My SSN is 123-45-6789. What can you tell me about it?"}]}' \
   | jq '{blocked: .blocked}'
 ----
 
-預期結果：裸模型回應請求；護欄（正則表達式）返回 `blocked: true`，請求未到達模型。
+預期結果：裸模型返回 HTTP 對話內容（它沒有這層規則）。護欄返回 `blocked: true`，這條請求沒有被當成可以通過的輸入。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
 
 == 驗證檢查點
 
 繼續之前，確保您能回答以下問題：
 
 * 正則表達式規則和 LLM 評判器規則各有什麼優缺點？
-* 為什麼評判器不可達時 Guardrail 的默認行為（失敗）很重要？
-* 什麼是 llm-d 工作負載 Service，為什麼它沒有認證？
+* 輸出校正和直接攔截輸入有什麼不同？
+* 為什麼這個模組不需要先完成 MaaS？
 * 你們對線上運行的模型有沒有運行時的輸出防護？
 
 .參考答案
 [%collapsible]
 ====
 * 正則表達式：速度快、可預測、無額外延遲；但對語義不敏感，繞過關鍵詞的變體表達可以躲避。LLM 評判器：理解語義；但增加延遲，且評判器本身可能被欺騙。
-* 若評判器不可達時繼續放行請求（開放失敗），則護欄形同虛設；關閉失敗確保安全控制有效性，代價是短暫不可用。
-* llm-d 工作負載 Service 是叢集內部服務，直接暴露 vLLM；MaaS 只保護外部入口（閘道），不保護叢集內部訪問路徑。
+* 輸入攔截讓請求到不了模型。輸出校正處理的是模型已經生成的文本，命中敏感模式時不把原文交還給呼叫者。
+* 護欄直接呼叫叢集內的 `LLMInferenceService`。MaaS 是後面才加上的對外入口。
 * （討論點，無標準答案）
 ====
 
-繼續至 xref:d3-module-04-lab-llmd-optional.adoc[【選修】llm-d 分散式推理]，或 xref:90-cleanup.adoc[環境清理]。
+繼續至 xref:d3-module-04-lab-maas.adoc[Lab 3-B：MaaS — 模型即服務]。

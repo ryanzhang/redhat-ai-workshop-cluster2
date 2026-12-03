@@ -40,7 +40,7 @@ oc get project ws-agent ws-eval ws-guard --ignore-not-found
 
 預期結果：專案、NetworkPolicy 和追蹤伺服器均已刪除。
 
-如果您完成了第二天（MaaS）的內容，先按相反順序刪除其組件：
+如果您完成了第三天的 MaaS，先按相反順序刪除其組件：
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -54,8 +54,8 @@ oc get datasciencecluster default-dsc -o jsonpath='aigateway: {.spec.components.
 ----
 oc delete job maas-client -n {model_namespace} --ignore-not-found
 oc delete maasmodelref {model_name} -n {model_namespace} --ignore-not-found
-oc delete maassubscription granite-gold granite-bronze -n {maas_namespace} --ignore-not-found
-oc delete maasauthpolicy granite-access -n {maas_namespace} --ignore-not-found
+oc delete maassubscription qwen-gold qwen-bronze -n {maas_namespace} --ignore-not-found
+oc delete maasauthpolicy qwen-access -n {maas_namespace} --ignore-not-found
 oc delete llminferenceservice {model_name} -n {model_namespace} --ignore-not-found --wait=true
 oc delete maastenantconfigs.maas.opendatahub.io --all -n {maas_namespace} --ignore-not-found --wait=true
 oc delete aitenants.maas.opendatahub.io --all -n ai-tenants --ignore-not-found --wait=true
@@ -65,7 +65,10 @@ oc patch datasciencecluster default-dsc --type merge \
 oc wait --for=delete deploy/maas-controller -n redhat-ods-applications --timeout=300s &&
   oc annotate configs.maas.opendatahub.io default maas.opendatahub.io/default-aitenant-bootstrapped-
 oc delete namespace {maas_namespace} redhat-ai-gateway-infra ai-tenants --ignore-not-found --wait=true
-oc delete resourceclaim shared-l4 -n {model_namespace} --ignore-not-found
+oc delete resourceclaim shared-l40s -n {model_namespace} --ignore-not-found
+oc delete configmap workshop-model -n {model_namespace} --ignore-not-found
+oc delete deployment gpu-fake-gpu -n {gpuaas_borrow_namespace} --ignore-not-found
+oc delete deployment gpu-fake-gpu -n {gpuaas_reserve_namespace} --ignore-not-found
 oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
   -p '{"spec":{"dashboardConfig":{"modelAsService":false,"observabilityDashboard":false}}}'
 oc delete telemetrypolicy maas-telemetry -n openshift-ingress --ignore-not-found
@@ -83,7 +86,7 @@ oc get gateway -n openshift-ingress
 
 預期結果：每個對象報告 `deleted`（若不存在則跳過），最後一條命令僅列出 `data-science-gateway`（OpenShift AI 自有的）。
 
-然後刪除第一天（RHOAI 叢集）的資源，先刪除模型伺服器和注冊表，最後刪除 GPU 棧：
+然後刪除模型專案、GPU 測試專案和注冊表，最後刪除 GPU 棧：
 
 [source,bash,role="execute",subs="attributes+"]
 ----

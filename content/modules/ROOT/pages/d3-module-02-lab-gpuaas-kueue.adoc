@@ -1,0 +1,134 @@
+= Kueue 如何把 GPU 收回來
+:navtitle: Kueue 
+
+客戶要的不是另一份 YAML。他們要看見：沒有預約的工作負載可以先用空閒的 GPU，有人拿出預約時，平台會把卡收回來，預約結束後，原來的工作負載自己回來。
+
+這一頁只看這一件事。假 GPU、GPU Booking 和 Kueue 已經裝在 CPU worker 上，假 GPU 的型號是 L40S。不要改真實的 L40S 節點，也不要打開 ClusterQueue 的 YAML。
+
+.這一頁用到的兩個使用者
+[%collapsible]
+====
+* `{gpuaas_borrow_user}` — 沒有預約，占用公共池。命名空間 `{gpuaas_borrow_namespace}`。
+* `{gpuaas_reserve_user}` — 在日曆上持有預約。命名空間 `{gpuaas_reserve_namespace}`。
+====
+
+IMPORTANT: 本模組會改登入使用者。開始前先在控制台用*複製登入命令*留好叢集管理員的登入。結束時必須登回這個管理員，否則後面的護欄和 MaaS 實驗會失敗。
+
+== 學習目標
+
+* 在日曆上看出公共池被占滿。
+* 用一次預約讓 Kueue 搶佔未預約的工作負載。
+* 取消預約後，看到未預約的工作負載自動恢復。
+
+== 練習 1：公共池是空的
+
+以 `{gpuaas_borrow_user}` 登入 OpenShift 控制台，打開 *GPU Booking* → *Bookings*。日曆上今天的 Full GPU 格子應該是空的。
+
+回到 Web Terminal。先執行 `read -s LAB_PASSWORD`，輸入講師提供的密碼（輸入時不會顯示）。後面的登入使用這個變數，密碼不寫進頁面。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc login --insecure-skip-tls-verify "$(oc whoami --show-server)" -u {gpuaas_borrow_user} -p "$LAB_PASSWORD"
+GPU_COUNT=$(oc get nodes -o json | jq '[.items[] | select(.metadata.labels["run.ai/simulated-gpu-node-pool"]=="default") | .status.allocatable["nvidia.com/gpu"] | tonumber] | add')
+echo "fake GPUs: $GPU_COUNT"
+----
+
+預期結果：登入成功，`fake GPUs:` 後面是一個正整數。日曆上對應數量的格子是空的。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
+
+== 練習 2：沒有預約的人占滿公共池
+
+仍以 `{gpuaas_borrow_user}` 執行。這一條命令按剛才數到的張數，把假 GPU 全部占上。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n {gpuaas_borrow_namespace} \
+  --set kind=Deployment \
+  --set name=gpu-fake-gpu \
+  --set replicas=1 \
+  --set gpuCount="$GPU_COUNT" \
+  --set gpuResourceType=nvidia.com/gpu \
+  --set reserved=false \
+  | oc -n {gpuaas_borrow_namespace} apply -f -
+oc -n {gpuaas_borrow_namespace} rollout status deployment/gpu-fake-gpu --timeout=180s
+oc -n {gpuaas_borrow_namespace} get pods
+----
+
+預期結果：`deployment "gpu-fake-gpu" successfully rolled out`，Pod 為 `Running`。回到 *GPU Booking* → *Bookings*，今天的 Full GPU 格子都被 `{gpuaas_borrow_user}` 占滿。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
+
+== 練習 3：預約一張，Kueue 把卡收回來
+
+. 改用 `{gpuaas_reserve_user}` 登入 OpenShift 控制台。
+. 打開 *GPU Booking* → *Bookings*，點今天的日期。
+. 在 *Full GPU* 那一列，對一個已被占用的格子點 *Override*，預約 1 張。
+
+然後在終端改登入這個使用者，提交一個「已預約」的工作負載。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc login --insecure-skip-tls-verify "$(oc whoami --show-server)" -u {gpuaas_reserve_user} -p "$LAB_PASSWORD"
+helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n {gpuaas_reserve_namespace} \
+  --set kind=Deployment \
+  --set name=gpu-fake-gpu \
+  --set replicas=1 \
+  --set gpuCount=1 \
+  --set gpuResourceType=nvidia.com/gpu \
+  --set reserved=true \
+  | oc -n {gpuaas_reserve_namespace} apply -f -
+oc -n {gpuaas_reserve_namespace} rollout status deployment/gpu-fake-gpu --timeout=180s
+oc -n {gpuaas_borrow_namespace} get pods
+oc -n {gpuaas_reserve_namespace} get pods
+----
+
+預期結果：`{gpuaas_reserve_namespace}` 裡的 Pod 為 `Running`。`{gpuaas_borrow_namespace}` 裡的 Pod 變成 `SchedulingGated`：Kueue 把它停住，把一張 GPU 讓給預約。日曆上能看到這一張屬於 `{gpuaas_reserve_user}`。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。若預約工作負載停在 `SchedulingGated`，先確認日曆上的預約已經生效，再把該 Pod 刪掉讓它重新調度。
+
+日曆產生了受保護的配額。Kueue 按這個配額收回被借用的 GPU。使用者沒有去編輯隊列。
+
+== 練習 4：放開之後，借用者自己回來
+
+刪掉預約的工作負載，並在日曆上取消預約。未預約的 Pod 應自己回到 `Running`。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc delete deployment gpu-fake-gpu -n {gpuaas_reserve_namespace} --wait=true
+----
+
+. 仍以 `{gpuaas_reserve_user}` 留在控制台。
+. 打開 *GPU Booking* → *Bookings* → *My Bookings*。
+. 點 *Cancel All*，再點 *Confirm*。
+
+[source,bash,role="execute",subs="attributes+"]
+----
+oc -n {gpuaas_borrow_namespace} rollout status deployment/gpu-fake-gpu --timeout=180s
+oc -n {gpuaas_borrow_namespace} get pods
+oc delete deployment gpu-fake-gpu -n {gpuaas_borrow_namespace} --wait=true
+----
+
+預期結果：取消預約後，`{gpuaas_borrow_namespace}` 的 Pod 回到 `Running`，不需要人手重啟。最後一條命令把它刪掉，公共池重新空出來。
+
+// UNVERIFIED: 尚未在本叢集以學員身份觀察。
+
+預約釋放之後，借用者自動回來。
+
+用控制台的*複製登入命令*登回叢集管理員，確認 `oc whoami` 不再是 `{gpuaas_reserve_user}` 或 `{gpuaas_borrow_user}`。
+
+== 驗證檢查點
+
+* 沒有預約的工作負載為什麼能先跑起來？
+* 預約生效時，誰把它停住了？
+* 取消預約之後，為什麼不用手動把原來的 Pod 拉起來？
+
+.參考答案
+[%collapsible]
+====
+* 公共池允許沒有預約的工作負載借用當下空閒的 GPU。
+* Kueue。日曆上的預約變成受保護的配額，Kueue 搶佔借用者，把 GPU 交給預約。
+* 借用者沒有被刪掉，只是停在 `SchedulingGated`。配額還回來之後，Kueue 重新放行。
+====
+
+繼續至 xref:d3-module-03-lab-nemoguardrail.adoc[Lab 3-C：NemoGuardrail 運行時防護]。

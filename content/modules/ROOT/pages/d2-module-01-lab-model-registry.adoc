@@ -1,10 +1,10 @@
-= Lab 2-D：Model Registry 治理記錄
-:navtitle: Model Registry 治理記錄（60 分鐘）
+= Model Registry 治理記錄
+:navtitle: Model Registry 治理記錄
 
 
 == 技術背景
 
-Model Registry 是 ModelOps 治理的核心。它不只是一個模型版本管理系統，更是一個**治理證據中心**：
+Model Registry 是治理記錄的核心。它不只是一個模型版本管理系統，更是一個**治理證據中心**：
 
 [cols="1,2",options="header"]
 |===
@@ -18,9 +18,6 @@ Model Registry 是 ModelOps 治理的核心。它不只是一個模型版本管�
 
 | 性能基線記錄
 | GuideLLM 測試的 TTFT、吞吐量、GPU 利用率
-
-| 合規記錄
-| ACS 掃描報告、CVE 摘要、合規策略通過狀態
 
 | Model Card
 | 模型描述、適用場景、已知局限性、使用限制
@@ -84,19 +81,17 @@ oc get modelversions -n {registry_namespace} -l registered-model-name={model_nam
 
 == 練習 3：理解完整證據鏈
 
-今天的三個 Lab 共同構成了一個模型的完整治理記錄：
+第一天的三個評估構成這個模型的治理記錄。下面的數字只說明記錄長什麼樣，不是本叢集上測到的分數：
 
 [source]
 ----
 模型版本記錄（Model Registry）
-├── 安全評估（Sub-Lab 2-A）
-│   └── garak: prompt_injection hit_rate=0.05, xss hit_rate=0.02 ✅
-├── 性能基線（Sub-Lab 2-C）
-│   └── GuideLLM: TTFT P95=320ms @concurrency=4, GPU util=72% ✅
-├── 質量基線（Sub-Lab 2-B，可選）
-│   └── lm-eval: arc_easy acc=0.56±0.07 ✅
-└── 合規記錄（Day 1 ACS 掃描）
-    └── CVE: 0 Critical, 2 High (已知，不影響服務) ✅
+├── 安全評估（第一天 garak）
+│   └── prompt_injection 與 xss 的 hit_rate
+├── 性能基線（第一天 GuideLLM）
+│   └── TTFT、吞吐量、GPU 利用率
+└── 質量基線（第一天 lm-eval）
+    └── arc_easy 的 acc 與 acc_stderr
 ----
 
 [source,bash,role="execute"]
@@ -106,7 +101,7 @@ ML_URL=$(oc get mlflow mlflow -o jsonpath='{.status.address.url}')
 echo "MLflow UI: $ML_URL"
 ----
 
-預期結果：MLflow URL，可在瀏覽器中查看 `granite-evals` 實驗下的所有評估 run 記錄。
+預期結果：MLflow URL，可在瀏覽器中查看 `qwen-evals` 實驗下的評估 run。
 
 == 討論問題
 
@@ -121,13 +116,11 @@ echo "MLflow UI: $ML_URL"
 
 * Model Registry 中的一條模型記錄包含哪些類型的治理證據？
 * 如果審計員詢問「這個模型的安全掃描結果在哪裡」，應如何從 Model Registry 中找到答案？
-* Model Card 的哪些欄位是在 ModelOps Pipeline 自動填充的，哪些需要人工填寫？
+* Model Card 的哪些欄位來自第一天的評估記錄，哪些仍要人工填寫？
 
 == 第二天學習成果
 
-* EvalHub garak / GuideLLM 的跟隨觀察經驗
-* 安全 / 性能評估的指標意義
-* Model Registry 作為治理證據中心的設計邏輯
-* 人工關卡決策依據的結構化思路
+* 在 Model Registry 裡把安全、性能、質量三條記錄對到同一個模型版本
+* 說明一次評估分數能證明什麼、不能證明什麼
 
 繼續至第三天 xref:d3-module-01-lab-gpu-sharing.adoc[Lab 3-A：GPU 共享策略]。

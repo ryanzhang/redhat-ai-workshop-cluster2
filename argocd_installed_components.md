@@ -18,18 +18,18 @@
 
 ## 已安裝 Operators（CSV）
 
-| Operator | 版本 | Namespace | 狀態 |
-|---------|------|-----------|------|
-| Red Hat OpenShift AI | 2.25.8 | redhat-ods-operator | ✅ Succeeded |
-| NVIDIA GPU Operator | 26.7.3 | nvidia-gpu-operator | ✅ Succeeded |
-| Red Hat Connectivity Link（Kuadrant）| 1.4.4 | openshift-operators | ✅ Succeeded |
-| Authorino Operator | 1.4.4 | openshift-operators | ✅ Succeeded |
-| Limitador Operator | 1.4.3 | openshift-operators | ✅ Succeeded |
-| Red Hat Build of Keycloak | 26.6.9 | keycloak | ✅ Succeeded |
-| OpenShift GitOps | 1.22.5 | openshift-gitops | ✅ Succeeded |
-| cert-manager Operator | 1.21.0 | cert-manager-operator | ✅ Succeeded |
-| DevWorkspace Operator | 1.1.1 | openshift-operators | ✅ Succeeded |
-| Web Terminal | 1.17.2 | openshift-operators | ✅ Succeeded |
+| Operator                            | 版本     | Namespace             | 狀態          |
+| ----------------------------------- | ------ | --------------------- | ----------- |
+| Red Hat OpenShift AI                | 2.25.8 | redhat-ods-operator   | ✅ Succeeded |
+| NVIDIA GPU Operator                 | 26.7.3 | nvidia-gpu-operator   | ✅ Succeeded |
+| Red Hat Connectivity Link（Kuadrant） | 1.4.4  | openshift-operators   | ✅ Succeeded |
+| Authorino Operator                  | 1.4.4  | openshift-operators   | ✅ Succeeded |
+| Limitador Operator                  | 1.4.3  | openshift-operators   | ✅ Succeeded |
+| Red Hat Build of Keycloak           | 26.6.9 | keycloak              | ✅ Succeeded |
+| OpenShift GitOps                    | 1.22.5 | openshift-gitops      | ✅ Succeeded |
+| cert-manager Operator               | 1.21.0 | cert-manager-operator | ✅ Succeeded |
+| DevWorkspace Operator               | 1.1.1  | openshift-operators   | ✅ Succeeded |
+| Web Terminal                        | 1.17.2 | openshift-operators   | ✅ Succeeded |
 
 ---
 
@@ -77,7 +77,6 @@
 |-----|-------|------|
 | gpu-operator | 1/1 | ✅ Running |
 
-> ⚠️ NVIDIADriver / GPUCluster CR 尚未建立，GPU 節點未啟用 DRA
 
 ### Keycloak（keycloak）
 
