@@ -46,6 +46,11 @@ RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Ga
 ==== 1. 创建目标 Namespace 与 MLflow 凭据 Secret
 
 ```bash
+# 如果有必要，请重新登录集群
+oc login https://api.ocp.tdc88.sandbox694.opentlc.com:6443 -u admin -p F5I61fIAn1c7d0PG --insecure-skip-tls-verify=true
+```
+
+```bash
 oc new-project ai-eval-demo
 curl -k https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
 
