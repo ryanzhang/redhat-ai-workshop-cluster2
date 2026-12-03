@@ -31,6 +31,11 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 * 解讀 `hit_rate` 指標的安全含義及其局限性
 * 識別 Prompt Injection 和 XSS 探測類別對 LLM 的具體威脅
 
+[TIP]
+====
+本 Lab 需要依赖上一个lab：lm-eval 的环境准备章节，所以请确保上述环境已经完成并正常运行。
+====
+
 == 環境準備
 
 確認 EvalHub 已部署且 garak provider 可用：

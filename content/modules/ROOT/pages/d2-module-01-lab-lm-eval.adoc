@@ -39,36 +39,177 @@ Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參
 
 == 環境準備
 
-=== 配置 EvalHub 与 MLflow 集成
+```bash
+# 如果有必要，请重新登录集群
+OCP_PASSWORD="F5I61fIAn1c7d0PG"
+OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
+OCP_USER="admin"
+oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true
+
+```
+
+
+=== 1. 部署 MinIO 作為 MLflow 的 artifacts 存儲
+```bash
+oc apply -f https://raw.githubusercontent.com/ryanzhang/redhat-ai-workshop-cluster2/refs/heads/update/d2/content/modules/ROOT/minio-dev.yaml
+
+oc expose svc/minio-svc --name=minio-s3 --port=9000 -n minio-store
+
+# 输出route地址，给到MINIO_HOST环境变量备用
+oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}'
+MINIO_HOST=$(oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}')
+
+# 输出MINIO_URL环境变量，打开URL可访问MinIO Web UI
+MINIO_URL=$(oc get route minio -n minio-store -o jsonpath='{.spec.host}')
+echo $MINIO_URL
+```
+[TIP]
+====
+通过$MINIO_URL打开MinIO Web UI，若出现“Application is not available”，请注意将浏览器地址栏中的“https://”改为“http://”，并使用以下凭据登录：minioadmin/minioadmin
+====
+
+==== 创建必要的Minio配置
+
+* 在Administror - Configuration - Region - Server Location中，输入openshift，点击save，创建region。
+
+此时，页面上方出现“The instance needs to be restarted for configuration changes to take effect.”，请点击restart，重启后，等待20秒左右，刷新页面即可（或许还需要手动改一下https到http）。
+
+* 在Administror - Identity - Users - Create a User, 用户名和密码，都输入openshift，Policy选中“consoleAdmin，diagnostics，readwrite”，然后点击 Save，即可。
+
+* 在Administror - Buckets - Create Bucket，输入Bucket Name：openshfit，点击Create Bucket即可。
+
+=== 2.配置 EvalHub 需要的 MLflow 集成
 
 RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。
 
-==== 1. 创建目标 Namespace 与 MLflow 凭据 Secret
-
-```bash
-# 如果有必要，请重新登录集群
-oc login https://api.ocp.tdc88.sandbox694.opentlc.com:6443 -u admin -p F5I61fIAn1c7d0PG --insecure-skip-tls-verify=true
-```
+==== 1. 创建目标 Namespace 并开启TrustyAI
 
 ```bash
 oc new-project ai-eval-demo
-curl -k https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
 
-# 创建供 EvalHub / 评估 Job 连接 MLflow 的配置 Secret
-oc create secret generic mlflow-tracking-secret -n ai-eval-demo \
-  --from-literal=MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443" \
-  --from-literal=MLFLOW_EXPERIMENT_NAME="rhoai-35-llm-eval-demo"
+oc patch dsc default-dsc --type='merge' -p '{
+  "spec": {
+    "components": {
+      "trustyai": {
+        "managementState": "Managed",
+        "eval": {
+          "lmeval": {
+            "permitCodeExecution": "allow",
+            "permitOnline": "allow"
+          }
+        }
+      }
+    }
+  }
+}'
+```
+
+==== 2.部署MLFlow并且**确认 MLflow Tracking URI**：
+
+* 检查集群内是否已部署 MLflow（例如在 `redhat-ods-applications` 或 `ai-eval-demo` 命名空间中）：
+
+```bash
+oc get svc,route -A | grep -i mlflow
+```
+如果返回结果为空，则运行以下脚本安装和确认：
+
+```bash
+oc patch datasciencecluster default-dsc \
+  --type=merge \
+  -p '{"spec":{"components":{"mlflowoperator":{"managementState":"Managed"}}}}'
+
+# 等待几分钟，运行以下脚本确认
+oc get svc,route -A | grep -i mlflow
+
+# 预期显示如下：
+redhat-ods-applications   service/mlflow-operator-controller-manager-metrics-service             ClusterIP      172.30.218.3     <none>   8443/TCP   7h40m
+redhat-ods-applications   service/odh-dashboard-mlflow-ui                                        ClusterIP      172.30.136.34    <none>   8343/TCP   7h40m
 
 ```
 
-创建数据库
+
+* 创建一个演示用 `MLflow` 实例（使用本地 SQLite + 本地/PVC 存储，无需额外配置外部数据库，适合演示环境）：：
+
+```bash
+oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
+  --from-literal=AWS_ACCESS_KEY_ID=openshift \
+  --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
+  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio-svc.minio-store.svc.cluster.local:9000
+
+cat << 'EOF' | oc apply -f -
+apiVersion: mlflow.opendatahub.io/v1
+kind: MLflow
+metadata:
+  name: mlflow
+  namespace: redhat-ods-applications
+spec:
+  storage:
+    accessModes:
+      - ReadWriteOnce
+    resources:
+      requests:
+        storage: 5Gi
+  backendStoreUri: "sqlite:////mlflow/mlflow.db"
+  artifactsDestination: "s3://mlflow-artifacts"
+  serveArtifacts: true
+  envFrom:
+    - secretRef:
+        name: mlflow-s3-secret
+EOF
+
+
+```
+
+
+* 获取 MLflow 内部访问地址：（以及外部 Route 地址用于向客户展示 UI）。
+
+```bash
+oc get svc -n redhat-ods-applications | grep mlflow
+ # 预期显示如下：
+mlflow   ClusterIP   172.30.160.237   <none>        8443/TCP            20s
+```
+
+若为 HTTPS / kube-rbac-proxy 端口（如 `8443`）： https://mlflow.redhat-ods-applications.svc.cluster.local:8443
+
+
+
+```bash
+
+NAMESPACE="redhat-ods-applications"
+POD=$(oc get pods -n ${NAMESPACE} -l app=rhods-dashboard --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+
+# 测试mlflow正常运行
+oc exec -n ${NAMESPACE} "${POD}" -- curl -ksS https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
+# 预期返回
+Defaulted container "rhods-dashboard" out of: rhods-dashboard, kube-rbac-proxy, core-bff
+OK
+```
+
+
+
+
+=== 3.配置 EvalHub 实例（CR）
+
+在 `ai-eval-demo` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
+
+==== 创建EvalHub必须的数据库
+从软件目录中，搜索"postgresql"，选择"PostgreSQL"模版，点击"实例化模版"。
+
+image::image-1.png[]
+参数如下：
+
+* Database Service Name： postgresql
+* PostgreSQL Connection Username: evalhub
+* PostgreSQL Connection Password: password
+* PostgreSQL Connection Database Name: evalhub
+* 其它都用默认值即可。
+
 
 image::image-20261124171651271.png[image-20261124171651271]
 
+点击“创建”即可。
 
-==== 2. 配置 EvalHub 实例（CR）
-
-在 `ai-eval-demo` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
+* 用以下yaml创建Secret和EvalHub CR：
 
 ```yaml
 cat << 'EOF' | oc apply -f -
@@ -81,6 +222,7 @@ stringData:
   db-url: "postgres://evalhub:password@postgresql.ai-eval-demo.svc.cluster.local:5432/evalhub"
 EOF
 
+# 创建EvalHub CR
 cat << 'EOF' | oc apply -f -
 apiVersion: trustyai.opendatahub.io/v1
 kind: EvalHub
@@ -106,14 +248,18 @@ EOF
 应用并等待 EvalHub API 服务与 Provider Pod 就绪：
 
 ```bash
-oc apply -f evalhub.yaml
-oc get pods -n ai-eval-demo -l app.kubernetes.io/part-of=evalhub
+oc get pods -n ai-eval-demo -l app=eval-hub
+# 预期显示如下：
+NAME                      READY   STATUS    RESTARTS   AGE
+evalhub-b47cbf8bc-5xfl9   2/2     Running   0          57s
+
+# 打开evalhub页面
 oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}'
 HOST=$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
 
 ```
 
-=== 3. 打开Evaluation页面菜单
+=== 4.打开Evaluation页面菜单
 
 ```
 oc patch odhdashboardconfig odh-dashboard-config \
@@ -122,15 +268,39 @@ oc patch odhdashboardconfig odh-dashboard-config \
   -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'
 ```
 
-== EvalHub 驱动的 lm-eval-harness
+**配置 TrustyAI 允许评估任务在线拉取数据与模型（关键配置）**：
+
+* 默认情况下，处于安全考虑，TrustyAI Operator 禁止评估 Pod 访问外网下载 HuggingFace 数据集或运行自定义代码。
+* 以下修改基于演示原因，强行允许评估Pod访问外网和执行代码。请注意，生产环境中应严格限制评估任务的网络访问和代码执行权限。
+
+```bash
+# 禁用operator的自带覆盖
+oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0
+
+oc patch configmap trustyai-service-operator-config -n redhat-ods-applications \
+  --type merge -p '{"data":{"lmes-allow-online":"true","lmes-allow-code-execution":"true"}}'
+
+# 重启 TrustyAI Operator 使配置生效
+oc rollout restart deployment/trustyai-service-operator-controller-manager -n redhat-ods-applications
+```
+
+[TIP]
+====
+oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0，会禁用OpenShift AI的大部分组件的更新，故，做完了后，建议重新启用。
+====
+
+
+== 练习 1：EvalHub 驱动的 lm-eval-harness
 
 **lm-evaluation-harness**（基于 TrustyAI `LMEvalJob` / `EvaluationJob`）用于对模型进行标准化的逻辑推理、知识问答与指令遵循评估，并通过 EvalHub 统一写入 MLflow 进行版本横向对比。
 
 ```
+# 验证并查看lm_evaluation_harness中的所有可用基准（Benchmark）：
 oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- \
   grep -E "^(- id:|  name:|  category:|  description:)" /etc/evalhub/config/providers/lm_evaluation_harness.yaml
 
-oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:"
+# 如果输出过长，可使用more分页查看：
+oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:" | more
 
 ```
 
@@ -255,59 +425,7 @@ oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/pro
 
 ---
 
-# 
 
-
-== 練習 1：部署 EvalHub
-
-
-[source,yaml]
-----
-kind: EvalHub
-spec:
-  tenancy: single                          # <1>
-  database: {type: sqlite}                 # <2>
-  providers: [lm-evaluation-harness, garak]   # <3>
-  env:
-  - name: MLFLOW_TRACKING_URI              # <4>
-    value: https://mlflow.redhat-ods-applications.svc:8443/mlflow
-----
-<1> *tenancy: single* — 僅服務於當前 namespace（`multi` 服務於所有標記為租戶的 namespace）。
-<2> *database* — 必填；SQLite 將結果保存在 Pod 中（重啟後丟失），PostgreSQL 持久保存結果。
-<3> *providers* — 要提供的評估框架。
-<4> *MLFLOW_TRACKING_URI* — EvalHub 記錄結果的位置：您的 MLflow 的叢集內地址，從其 status 中讀取。
-
-[source,bash,role="execute"]
-----
-oc new-project ws-eval >/dev/null 2>&1 || oc project ws-eval
-ML_URL=$(oc get mlflow mlflow -o jsonpath='{.status.address.url}')
-oc apply -n ws-eval -f - <<EOF
-apiVersion: trustyai.opendatahub.io/v1
-kind: EvalHub
-metadata:
-  name: evalhub
-spec:
-  tenancy: single
-  database:
-    type: sqlite
-  providers: [lm-evaluation-harness, garak]
-  env:
-  - name: MLFLOW_TRACKING_URI
-    value: $ML_URL
-EOF
-until [ "$(oc get evalhub evalhub -n ws-eval -o jsonpath='{.status.phase}')" = Ready ]; do sleep 5; done
-oc rollout status deploy/evalhub -n ws-eval --timeout=180s
-oc get evalhub evalhub -n ws-eval -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
-oc get deploy evalhub -n ws-eval -o jsonpath='MLflow: {.spec.template.spec.containers[?(@.name=="evalhub")].env[?(@.name=="MLFLOW_TRACKING_URI")].value}{"\n"}'
-oc get sa -n ws-eval | grep evalhub
-# 開啟 Dashboard 的 Evaluations 頁面（技術預覽版，預設關閉）
-oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
-  -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'
-----
-
-預期結果：約 20 秒內，`deployment "evalhub" successfully rolled out`，`phase Ready, providers ["lm-evaluation-harness","garak"]`，兩個 ServiceAccount，以及 `odh-dashboard-config patched`。
-
-打補丁約一分鐘後，OpenShift AI Dashboard 顯示 *Develop & train* → *Evaluations*（標注 *Tech Preview*）。
 
 == 練習 2：它能執行什麼？
 
@@ -316,129 +434,298 @@ oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --ty
 ----
 { cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
 export CURL_CA_BUNDLE=~/ingress-ca.crt
-EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
+EH=https://$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ai-eval-demo")
 curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
 curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
 curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
 curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'
 ----
 
-預期結果：`health (no token): 200` 和 `jobs (no token): 401`；`lm_evaluation_harness: 188 benchmarks` 和 `garak: 9 benchmarks`；以及 `arc_easy` 條目。
-
-== 練習 3：評估 MaaS 模型
-
-
-[source,bash,role="execute",subs="attributes+"]
+預期結果：
+[source,bash,role="execute"]
 ----
-MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat ~/key-gold 2>/dev/null)" "$MAAS/maas-api/v1/models")
-if [ "$code" != 200 ]; then
-  echo "gold key not usable (HTTP $code): minting a new one"
-  resp=$(curl -s -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
-    -d '{"name":"workshop-gold-m8","expiresIn":"72h","subscription":"granite-gold"}')
-  key=$(jq -r '.key // empty' <<<"$resp")
-  case "$key" in sk-oai-*) printf '%s' "$key" > ~/key-gold ;; *) echo "minting failed: $resp" ;; esac
-fi
-oc create secret generic maas-model -n ws-eval --from-literal=api-key="$(cat ~/key-gold)" \
-  --from-file=ca_cert=$HOME/ingress-ca.crt --dry-run=client -o yaml | oc apply -f -
-MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/{model_namespace}/{model_name}/v1
-submit() {
-  jq -n --arg n "$1" --arg u "$MAAS_URL" --arg s "$2" '{name: $n,
-    model: {url: $u, name: "{model_name}", auth: {secret_ref: $s}}, experiment: {name: "granite-evals"},
-    benchmarks: [{id: "arc_easy", provider_id: "lm_evaluation_harness",
-      parameters: {num_examples: 50, num_few_shot: 0, tokenizer: "ibm-granite/granite-4.0-h-tiny"}}]}' |
-  curl -s "${H[@]}" -H 'Content-Type: application/json' -X POST "$EH/api/v1/evaluations/jobs" -d @- > ~/eval-submit.json
-  jq -er '.resource.id // empty' ~/eval-submit.json || { echo "submission refused: $(cat ~/eval-submit.json)" >&2; return 1; }
+#curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
+health (no token): 200
+
+# curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
+jobs   (no token): 401
+
+# curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
+lm_evaluation_harness: 188 benchmarks
+guidellm: 7 benchmarks
+garak: 9 benchmarks
+
+# curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'
+{
+  "id": "arc_easy",
+  "description": "Grade-school science questions testing basic reasoning and scientific knowledge (AI2 Reasoning Challenge, easy split)."
 }
-await() {
-  [ -n "$1" ] || { echo "no job id: the submission failed" >&2; return 1; }
-  for i in $(seq 1 90); do
-    state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$1" | jq -r '.status.state // "unknown"' 2>/dev/null)
-    case "$state" in
-      completed|failed|cancelled|partially_failed) break ;;
-      pending|running) sleep 10 ;;
-      *) echo "job $1 not readable (state: $state)" >&2; return 1 ;;
-    esac
-  done
-  curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$1" | jq '{state: .status.state, error: .status.benchmarks[0].error_message.message,
-    metrics: .results.benchmarks[0].metrics, test: .results.test, mlflow_experiment: .resource.mlflow_experiment_id}'
-}
-Q=https://$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')/api/v1/query
-gold_tokens() { curl -s -G -H "Authorization: Bearer $(oc whoami -t)" "$Q" \
-  --data-urlencode 'query=sum(authorized_hits{subscription="granite-gold"})' | jq -r '.data.result[0].value[1] // "0"'; }
 ----
 
-預期結果：`secret/maas-model created`。代碼塊定義了 `submit`、`await` 和 `gold_tokens` 函數，供本模組後續使用。
 
-現在提交 Job 並等待結果：
+== 練習 3：使用LMEvalJob评估模型
+如果用户想在Pipeline或者Ansible任务中，执行评估过程，可以使用这个方法：
 
-[source,bash,role="execute"]
-----
-GOLD_BEFORE=$(gold_tokens); echo "gold tokens before: $GOLD_BEFORE"
-JOB=$(submit granite-arc-easy maas-model) && echo "job $JOB"
-oc get jobs -n ws-eval
-await "$JOB"
-----
-
-預期結果：金訂閱的當前 token 數、一個 Job ID；約兩分鐘後顯示 `"state": "completed"`、`"acc": 0.56`、`"acc_stderr": 0.0709…`，`test` 塊 `{"score": 0.56, "threshold": 0.5, "pass": true}`。
-
-數字的含義：模型在 50 道簡單科學題中答對約 56%，標準誤差約 7 個百分點。`test` 判斷將分數與預設門檻 0.5 比較；這是您為自己的用例設置的門檻，不是質量認證。
-
-== 練習 4：錯誤密鑰（負控實驗）
+注：如果只想测试单任务以进一步缩短演示等待时间，也可以只保留 `arc_easy`，`arc_easy` 是单步 4 选 1 推理，在 CPU 上也能几秒钟完成，比 `truthfulqa_mc2` 快 4 倍以上。
 
 
-[source,bash,role="execute"]
-----
-oc create secret generic maas-model-bad -n ws-eval --from-literal=api-key=sk-oai-not-a-real-key \
-  --from-file=ca_cert=$HOME/ingress-ca.crt --dry-run=client -o yaml | oc apply -f -
-BAD=$(submit granite-arc-easy-badkey maas-model-bad) && await "$BAD"
-----
 
-預期結果：`"state": "failed"`，`"error": "Model endpoint returned HTTP 403: …"`，且沒有指標。MaaS 對未知密鑰返回 403。評估明顯失敗，而非輸出一個分數。
+=== 1. 为任务赋予sa权限
 
-== 練習 5：評估本身也是 MaaS 的消費者
+```
+cat << 'EOF' | oc apply -f -
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mlflow-client-role
+  namespace: ai-eval-demo
+rules:
+  - apiGroups:
+      - mlflow.kubeflow.org
+      - mlflow.opendatahub.io
+    resources:
+      - experiments
+      - registeredmodels
+    verbs:
+      - get
+      - list
+      - create
+      - update
+      - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mlflow-default-sa-binding
+  namespace: ai-eval-demo
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: ai-eval-demo
+roleRef:
+  kind: Role
+  name: mlflow-client-role
+  apiGroup: rbac.authorization.k8s.io
+EOF
+```
+
+=== 2. 创建pvc，进行持久化
+
+```
+cat << 'EOF' | oc apply -f -
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: eval-output-pvc
+  namespace: ai-eval-demo
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+EOF
+```
+
+=== 3. **提交并监控评估任务**：（自动上传数据到 MLflow）
+
+```
+oc delete pvc eval-output-pvc -n ai-eval-demo
+oc delete lmevaljob qwen25-eval-auto-mlflow -n ai-eval-demo --ignore-not-found
 
 
-[source,bash,role="execute"]
-----
-for i in $(seq 1 12); do [ "$(gold_tokens)" != "$GOLD_BEFORE" ] && break; sleep 15; done
-echo "gold tokens: before $GOLD_BEFORE, now $(gold_tokens), charged by the evaluation: $(( $(gold_tokens | cut -d. -f1) - ${GOLD_BEFORE%%.*} ))"
-----
+cat << 'EOF' | oc apply -f -
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: LMEvalJob
+metadata:
+  name: qwen25-eval-auto-mlflow
+  namespace: ai-eval-demo
+spec:
+  model: local-completions
+  modelArgs:
+    - name: model
+      value: qwen2-5-1-5b-instruct
+    - name: base_url
+      value: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1/completions
+    - name: tokenizer
+      value: Qwen/Qwen2.5-1.5B-Instruct
+    - name: num_concurrent
+      value: "1"
+    - name: timeout
+      value: "600"
+    - name: tokenized_requests
+      value: "False"
+  taskList:
+    taskNames:
+      - arc_easy
+      - truthfulqa_mc2
+  limit: "5"
+  logSamples: true
+  allowOnline: true
+  allowCodeExecution: true
+  outputs:
+    pvcName: eval-output-pvc
+  pod:
+    volumes:
+      - name: eval-output-vol
+        persistentVolumeClaim:
+          claimName: eval-output-pvc
+    sideCars:
+      - name: mlflow-uploader
+        image: registry.redhat.io/ubi9/python-312:latest
+        volumeMounts:
+          - name: eval-output-vol
+            mountPath: /opt/app-root/src/output
+            readOnly: true
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+          - name: MLFLOW_WORKSPACE
+            value: "ai-eval-demo"
+          - name: MLFLOW_TRACKING_INSECURE_TLS
+            value: "true"
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -e
+            # 1. 在容器启动的第一秒（pip install 之前）就创建基准时间标记文件（在 /tmp 下）
+            touch /tmp/job_start_marker
+            echo "已记录任务启动基准时间，开始安装 mlflow 依赖..."
 
-預期結果：`gold tokens: before …, now …, charged by the evaluation: …`，大約消耗 6,000 個 token。
+            pip install -q mlflow requests
+            export MLFLOW_TRACKING_TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
 
-== 練習 6：從 Dashboard 執行相同評估
+            echo "等待本次评估生成新的 results_*.json..."
+            while true; do
+              # 使用 find 递归查找所有层级目录中比启动标记更新的 results_*.json
+              NEW_RES=$(find /opt/app-root/src/output -type f -name "results_*.json" -newer /tmp/job_start_marker | head -n 1)
+              if [ -n "$NEW_RES" ]; then
+                break
+              fi
+              sleep 3
+            done
+
+            # 等待所有 tasks 的 samples_*.jsonl 与 results_*.json 全部写入刷盘
+            sleep 3
+
+            python3 - << 'PY'
+            import glob, json, os, mlflow
+
+            # 递归获取最新生成的汇总结果文件
+            res_files = sorted(glob.glob("/opt/app-root/src/output/**/results_*.json", recursive=True), key=os.path.getmtime)
+            res_file = res_files[-1]
+            out_dir = os.path.dirname(res_file)
+            ts_suffix = os.path.basename(res_file).replace("results_", "").replace(".json", "")
+
+            print(f"检测到最新多任务结果文件: {res_file}")
+            with open(res_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+
+            evaluated_tasks = list(data.get("results", {}).keys())
+            tasks_str = ", ".join(evaluated_tasks)
+
+            mlflow.set_experiment("qwen25-1.5b-benchmark-eval")
+            with mlflow.start_run(run_name="auto-lmeval-multi-tasks"):
+                mlflow.log_params({
+                    "model": data.get("model_name", "qwen2-5-1-5b-instruct"),
+                    "backend": "vLLM-GPU",
+                    "tasks": tasks_str,
+                    "task_count": len(evaluated_tasks),
+                    "limit": data.get("config", {}).get("limit", 5)
+                })
+
+                for task, vals in data["results"].items():
+                    for k, v in vals.items():
+                        if isinstance(v, (int, float)):
+                            metric_name = f"{task}_{k.split(',')[0]}"
+                            mlflow.log_metric(metric_name, v)
+
+                if "total_evaluation_time_seconds" in data:
+                    mlflow.log_metric("total_eval_time_sec", float(data["total_evaluation_time_seconds"]))
+
+                mlflow.log_artifact(res_file)
+
+                sample_files = sorted(glob.glob(os.path.join(out_dir, f"samples_*_{ts_suffix}.jsonl")))
+                for sf in sample_files:
+                    print(f"正在上传样本明细: {sf}")
+                    mlflow.log_artifact(sf)
+
+            print(f"✅ 多任务 ({tasks_str}) 指标与 {len(sample_files)} 份样本明细已自动上报至 MLflow！")
+            PY
+EOF
+```
 
 
-[source,bash,role="execute"]
-----
-echo "Endpoint URL: $MAAS_URL"
-----
 
-在 *Evaluations* 頁面（專案 `ws-eval`）：
 
-. 點擊 *Start evaluation run* → *Benchmark*，在 *Basic science Q&A* 卡片上點擊 *Select benchmark*。
+
+```bash
+oc apply -f lmeval-mlflow-demo.yaml
+
+# 查看任务状态与评估进度
+oc get lmevaljob -n ai-eval-demo -w
+oc logs -f qwen25-eval-auto-mlflow -n ai-eval-demo
+# 预期结果
+Defaulted container "main" out of: main, mlflow-uploader, driver (init)
+/opt/app-root/src/lm_eval/filters/extraction.py:99: SyntaxWarning: invalid escape sequence '\s'
+  - step 2 : We parse the choice with regex :[\s]*([A-?]), where ? varies by number of choices.
+2026-12-03:12:26:22,196 INFO     [__main__:325] Including path: /opt/app-root/src/my_tasks
+2026-12-03:12:26:24,012 WARNING  [__main__:334]  --limit SHOULD ONLY BE USED FOR TESTING.REAL METRICS SHOULD NOT BE COMPUTED USING LIMIT.
+2026-12-03:12:26:24,014 INFO     [__main__:397] Selected Tasks: ['arc_easy', 'truthfulqa_mc2']
+......
+......
+......
+ \"start_time\": 130753.551513988,\n  \"end_time\": 130760.105794313,\n  \"total_evaluation_time_seconds\": \"6.554280324999127\"\n}"}}
+```
+还可以在 RHOAI/MLflow UI 中查看指标和样本明细：
+
+image::image-MLflow-lmevaljob-result.png[]
+
+
+
+
+== 練習 4：從 OpenShift AI 的 Dashboard 執行相同評估
+
+*(注：如果 RHOAI 3.5 环境中通过 EvalHub REST API / UI 提交任务，直接在 EvalHub 界面中选择 Provider 为 `lm-evaluation-harness`，勾选 `arc_easy` / `truthfulqa_mc2`，并在 Tracking 配置中填入上述 `trackingUri` 和 `experimentName` 即可，底层会自动生成并调度该任务。)*
+
+
+在 *Evaluations* 頁面（專案 `ai-eval-demo`）：
+
+* * 點擊 *Start evaluation run* → *Benchmark*，在 *Basic science Q&A* 卡片上點擊 *Select benchmark*。
 在Evaluations -> benchmarks页面中，搜索如下关键词：Basic science Q&A
 
 image::image-20261125160556383.png[image-20261125160556383]
 
 
-. *Evaluation name*：`granite-arc-easy-gui`。*MLflow Experiment*：`granite-evals`。
-. *Source*：`Model`。*Model*：`Other (External endpoint)`。填入 Endpoint URL 和密鑰。
-. 點擊 *Validate connection*。預期結果：*Connection established successfully*。
-. *Benchmark threshold*：`50`。*Benchmark parameters*：`{"num_examples": 50, "num_few_shot": 0, "tokenizer": "ibm-granite/granite-4.0-h-tiny"}`。
+*  *Evaluation name*：`Basic science Q&A`+时间。*MLflow Experiment*：`qwen25-1.5b-benchmark-eval`。
+*  *Source*：`Model`。*Model*：`Other (External endpoint)`。填入 Endpoint URL和密鑰:空。 : 
+
+```
+http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
+```
+*  點擊 *Validate connection*。預期結果：*Connection established successfully*。
+*  *Benchmark threshold*：`50`。*Benchmark parameters*：
+
+```
+{
+  "tokenizer": "Qwen/Qwen2.5-1.5B-instruct",
+  "limit": 50
+}
+```
+
+image::image-basic-science-qa-setting.png[image-basic-science-qa-setting]
+
 . 點擊 *Start evaluation run*。
 
-[source,bash,role="execute"]
-----
-GUI_JOB=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | select(.name == "granite-arc-easy-gui") | .resource.id' | head -1)
-await "$GUI_JOB"
-curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \(.status.state)  acc=\(.results.benchmarks[0].metrics.acc // "-")"'
-----
 
-預期結果：約兩分鐘後 `"state": "completed"`，指標與練習 3 相同；每個 Job 一行摘要。
+預期結果：約兩分鐘後 `"state": "completed"`，每個 Job 一行摘要,指標與上一个練習比较。
 
+image::image-basic-science-qa-complete.png[image-basic-science-qa-complete]
+
+查看Job执行结果明细：
+
+image::image-basic-science-qa-result.png[image-basic-science-qa-result]
 
 == 驗證檢查點
 
@@ -447,7 +734,7 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \
 * 如何向 EvalHub 提交評估，實際執行的是什麼？
 * 評估如何向模型認證，憑證存放在哪裡？
 * 50 道題上 `acc 0.56 ± 0.07` 允許您聲明什麼，不允許聲明什麼？
-* 為什麼錯誤密鑰導致 Job 失敗是有價值的？
+
 
 .參考答案
 [%collapsible]
@@ -455,7 +742,7 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \
 * 以 JSON 格式 POST 到 `/api/v1/evaluations/jobs`（帶 token 和 `X-Tenant` 請求頭）；EvalHub 為每個基準啟動一個 Kubernetes Job，其中 provider 的適配器查詢模型並評分。
 * Job 的 sidecar 讀取 `model.auth.secret_ref` 中指定的 Secret：`api-key` 用於 `Authorization` 請求頭，`ca_cert` 用於驗證閘道。
 * 在此樣本上，模型能正確回答約一半至三分之二的簡單科學題。不能證明它對您的領域準確、安全，或比標準誤差範圍內分數更高的其他模型更好。
-* 靜默回退會為其他內容生成分數，或根本不生成分數，而沒有人注意到；失敗的 Job 是可見且可告警的。
+
 ====
 
 繼續至 xref:d2-module-03-lab-guidellm.adoc[GuideLLM 性能基線]。
