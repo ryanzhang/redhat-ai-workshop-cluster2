@@ -34,7 +34,6 @@ metadata:
 spec:
   targetNamespaces: [nvidia-gpu-operator]
 ---
-# The operator only. Participants write the NVIDIADriver and GPUCluster (DRA) resources in Module 2.
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
 metadata:
@@ -48,4 +47,46 @@ spec:
   source: {{ .Values.gpuOperator.source }}
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
+---
+# NVIDIADriver: loads the GPU kernel driver on nodes labelled by NFD.
+# ArgoCD will retry until the CRD exists (GPU Operator must be Succeeded first).
+apiVersion: nvidia.com/v1alpha1
+kind: NVIDIADriver
+metadata:
+  name: gpu-driver
+  namespace: nvidia-gpu-operator
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+spec:
+  driverType: gpu
+  repository: nvcr.io/nvidia
+  image: driver
+  version: "{{ .Values.gpuOperator.driverDigest }}"
+  nodeSelector:
+    feature.node.kubernetes.io/pci-10de.present: "true"
+  tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
+---
+# GPUCluster: enables the NVIDIA DRA driver and DCGM metrics exporter.
+# Must coexist with NVIDIADriver; do NOT create a ClusterPolicy on the same node.
+apiVersion: nvidia.com/v1alpha1
+kind: GPUCluster
+metadata:
+  name: gpu-cluster
+  namespace: nvidia-gpu-operator
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+spec:
+  draDriver:
+    computeDomains:
+      enabled: false
+  daemonsets:
+    tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  dcgmExporter:
+    enabled: true
 {{- end }}

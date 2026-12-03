@@ -14,6 +14,9 @@ gpuOperator:
   # OpenShift 5.0 pre-release: the v5.0 certified index has no gpu-operator-certified, so a v4.20
   # index is added as an extra CatalogSource. Empty on clusters whose certified-operators carries it.
   extraCatalogImage: ""
+  # Driver image digest pinned to the version bundled with gpu-operator-certified v26.7.
+  # Update when upgrading the GPU Operator channel.
+  driverDigest: 'sha256:e243d778bd83de47668e7629d78f673317a130fedc99941be12aad7fc6bdfa85'
 rhcl:
   enabled: true
   channel: stable-1.4

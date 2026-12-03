@@ -29,4 +29,24 @@ spec:
   source: {{ .Values.nfd.source }}
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
+---
+apiVersion: nfd.openshift.io/v1
+kind: NodeFeatureDiscovery
+metadata:
+  name: nfd-instance
+  namespace: openshift-nfd
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+spec:
+  operand:
+    imagePullPolicy: IfNotPresent
+    servicePort: 12000
+  workerConfig:
+    configData: |
+      core:
+        sleepInterval: 60s
+      sources:
+        pci:
+          deviceClassWhitelist: ["0200", "03", "12"]
+          deviceLabelFields: ["vendor"]
 {{- end }}
