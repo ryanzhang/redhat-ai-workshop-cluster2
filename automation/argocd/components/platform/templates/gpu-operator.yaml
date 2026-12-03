@@ -86,7 +86,11 @@ spec:
       operator: Exists
       effect: NoSchedule
   driver:
+    # Keep enabled false and let NVIDIADriver/gpu-driver install the driver.
+    # useNvidiaDriverCRD must stay true. Without it the operator marks that
+    # CR disabled, and a GPU node added later never advertises nvidia.com/gpu.
     enabled: false
+    useNvidiaDriverCRD: true
   toolkit:
     enabled: true
   devicePlugin:
