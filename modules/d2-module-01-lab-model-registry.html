@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Lab 2-D：Model Registry 治理記錄 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-04-lab-model-registry.html">
-    <link rel="prev" href="d2-module-03-lab-guidellm.html">
+    <title>Model Registry 治理記錄 :: Red Hat AI 培訓工作坊</title>
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-01-lab-model-registry.html">
+    <link rel="prev" href="d1-module-03-lab-lm-eval.html">
     <link rel="next" href="d3-module-01-lab-gpu-sharing.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -65,17 +65,8 @@
     <button class="nav-item-toggle"></button>
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,18 +127,18 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第二天：模型安全評估與治理記錄</li>
-    <li><a href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a></li>
+    <li><a href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a></li>
   </ul>
 </nav>
 </div>
   <div class="content">
 <article class="doc">
-<h1 class="page">Lab 2-D：Model Registry 治理記錄</h1>
+<h1 class="page">Model Registry 治理記錄</h1>
 <div class="sect1">
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Model Registry 是 ModelOps 治理的核心。它不只是一個模型版本管理系統，更是一個<strong>治理證據中心</strong>：</p>
+<p>Model Registry 是治理記錄的核心。它不只是一個模型版本管理系統，更是一個<strong>治理證據中心</strong>：</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -169,10 +163,6 @@
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">性能基線記錄</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GuideLLM 測試的 TTFT、吞吐量、GPU 利用率</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">合規記錄</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">ACS 掃描報告、CVE 摘要、合規策略通過狀態</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Model Card</p></td>
@@ -242,7 +232,7 @@ oc get registeredmodels -n rhoai-model-registries -o wide</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看特定模型版本的詳細記錄
-oc get modelversions -n rhoai-model-registries -l registered-model-name=granite4-tiny -o yaml | \
+oc get modelversions -n rhoai-model-registries -l registered-model-name=qwen2-5-1-5b-instruct -o yaml | \
   grep -A 50 'metadata:'</code></pre>
 </div>
 </div>
@@ -306,19 +296,17 @@ oc get modelversions -n rhoai-model-registries -l registered-model-name=granite4
 <h2 id="_練習_3理解完整證據鏈"><a class="anchor" href="#_練習_3理解完整證據鏈"></a>練習 3：理解完整證據鏈</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>今天的三個 Lab 共同構成了一個模型的完整治理記錄：</p>
+<p>第一天的三個評估構成這個模型的治理記錄。下面的數字只說明記錄長什麼樣，不是本叢集上測到的分數：</p>
 </div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-none hljs">模型版本記錄（Model Registry）
-├── 安全評估（Sub-Lab 2-A）
-│   └── garak: prompt_injection hit_rate=0.05, xss hit_rate=0.02 ✅
-├── 性能基線（Sub-Lab 2-C）
-│   └── GuideLLM: TTFT P95=320ms @concurrency=4, GPU util=72% ✅
-├── 質量基線（Sub-Lab 2-B，可選）
-│   └── lm-eval: arc_easy acc=0.56±0.07 ✅
-└── 合規記錄（Day 1 ACS 掃描）
-    └── CVE: 0 Critical, 2 High (已知，不影響服務) ✅</code></pre>
+├── 安全評估（第一天 garak）
+│   └── prompt_injection 與 xss 的 hit_rate
+├── 性能基線（第一天 GuideLLM）
+│   └── TTFT、吞吐量、GPU 利用率
+└── 質量基線（第一天 lm-eval）
+    └── arc_easy 的 acc 與 acc_stderr</code></pre>
 </div>
 </div>
 <div class="listingblock execute">
@@ -329,7 +317,7 @@ echo "MLflow UI: $ML_URL"</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：MLflow URL，可在瀏覽器中查看 <code>granite-evals</code> 實驗下的所有評估 run 記錄。</p>
+<p>預期結果：MLflow URL，可在瀏覽器中查看 <code>qwen-evals</code> 實驗下的評估 run。</p>
 </div>
 </div>
 </div>
@@ -369,7 +357,7 @@ echo "MLflow UI: $ML_URL"</code></pre>
 <p>如果審計員詢問「這個模型的安全掃描結果在哪裡」，應如何從 Model Registry 中找到答案？</p>
 </li>
 <li>
-<p>Model Card 的哪些欄位是在 ModelOps Pipeline 自動填充的，哪些需要人工填寫？</p>
+<p>Model Card 的哪些欄位來自第一天的評估記錄，哪些仍要人工填寫？</p>
 </li>
 </ul>
 </div>
@@ -381,16 +369,10 @@ echo "MLflow UI: $ML_URL"</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p>EvalHub garak / GuideLLM 的跟隨觀察經驗</p>
+<p>在 Model Registry 裡把安全、性能、質量三條記錄對到同一個模型版本</p>
 </li>
 <li>
-<p>安全 / 性能評估的指標意義</p>
-</li>
-<li>
-<p>Model Registry 作為治理證據中心的設計邏輯</p>
-</li>
-<li>
-<p>人工關卡決策依據的結構化思路</p>
+<p>說明一次評估分數能證明什麼、不能證明什麼</p>
 </li>
 </ul>
 </div>
@@ -400,8 +382,8 @@ echo "MLflow UI: $ML_URL"</code></pre>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d2-module-03-lab-guidellm.html" class="query-params-link">GuideLLM 性能基線（40 分鐘）</a></span>
-  <span class="next"><a href="d3-module-01-lab-gpu-sharing.html" class="query-params-link">Lab 3-A：GPU 共享策略（115 分鐘）</a></span>
+  <span class="prev"><a href="d1-module-03-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線</a></span>
+  <span class="next"><a href="d3-module-01-lab-gpu-sharing.html" class="query-params-link">Lab 3-A：GPU 共享策略</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

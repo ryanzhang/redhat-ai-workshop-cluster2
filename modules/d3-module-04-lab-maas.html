@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Lab 3-B：MaaS — 模型即服務 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-02-lab-maas.html">
-    <link rel="prev" href="d3-module-01-lab-gpu-sharing.html">
-    <link rel="next" href="d3-module-03-lab-nemoguardrail.html">
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-04-lab-maas.html">
+    <link rel="prev" href="d3-module-03-lab-nemoguardrail.html">
+    <link rel="next" href="d3-module-05-lab-llmd-optional.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,7 +127,7 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第三天：模型服務與資源管理</li>
-    <li><a href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a></li>
+    <li><a href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a></li>
   </ul>
 </nav>
 </div>
@@ -146,7 +140,7 @@
 <p>每個團隊各自維護一個模型端點無法規模化。最終每個團隊都要自己管 GPU 伺服器、自己分發憑據，卻無人能說清誰用了多少資源。客戶需要的是一個統一的內部服務：模型發布一次、以 API Key 消費、按層級限速並可計量。</p>
 </div>
 <div class="paragraph">
-<p>在本 Lab 中，您將構建 OpenShift AI 模型即服務（MaaS）的平台層，然後通過治理策略定義不同訂閱層級，並驗證配額限制效果。</p>
+<p>在本 Lab 中，您將構建 OpenShift AI 模型即服務（MaaS）的平台層，然後把已經在跑的 <code>LLMInferenceService</code> 發布出去，用訂閱層級驗證配額。這個服務在護欄實驗裡重建過，這裡不再建立第二個。</p>
 </div>
 <div class="admonitionblock note">
 <table>
@@ -155,7 +149,7 @@
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-OpenShift AI 3.5 發行說明將多項模型即服務能力列為 <strong>技術預覽（Technology Preview）</strong>，包括本 Workshop 使用的「vLLM 運行時對模型即服務的支持」以及 MaaS 可觀測性 Dashboard。
+OpenShift AI 3.5.4 發行說明將多項模型即服務能力列為 <strong>技術預覽（Technology Preview）</strong>，包括本 Workshop 使用的「vLLM 運行時對模型即服務的支持」以及 MaaS 可觀測性 Dashboard。
 </td>
 </tr>
 </table>
@@ -356,7 +350,7 @@ oc get pods -n kuadrant-system</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } &gt; ~/ingress-ca.crt
 export CURL_CA_BUNDLE=~/ingress-ca.crt
-URL=$(oc get llminferenceservice granite4-tiny -n ws-models -o jsonpath='{.status.url}')
+URL=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models -o jsonpath='{.status.url}')
 oc annotate service authorino-authorino-authorization -n kuadrant-system \
   service.beta.openshift.io/serving-cert-secret-name=authorino-server-cert --overwrite
 until oc get secret authorino-server-cert -n kuadrant-system &gt;/dev/null 2&gt;&amp;1; do sleep 3; done
@@ -503,55 +497,55 @@ oc get pods -n openshift-user-workload-monitoring</code></pre>
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSModelRef
 metadata:
-  name: granite4-tiny
+  name: qwen2-5-1-5b-instruct
   namespace: ws-models
 spec:
   modelRef:
     kind: LLMInferenceService
-    name: granite4-tiny
+    name: qwen2-5-1-5b-instruct
 ---
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
 metadata:
-  name: granite-gold
+  name: qwen-gold
   namespace: models-as-a-service
 spec:
   owner:
     groups: [{name: "system:authenticated:oauth"}]
   tokenMetadata: {costCenter: field-enablement, organizationId: workshop}
   modelRefs:
-  - name: granite4-tiny
+  - name: qwen2-5-1-5b-instruct
     namespace: ws-models
     tokenRateLimits: [{limit: 20000, window: 1m}]
 ---
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
 metadata:
-  name: granite-bronze
+  name: qwen-bronze
   namespace: models-as-a-service
 spec:
   owner:
     groups: [{name: "system:authenticated:oauth"}]
   tokenMetadata: {costCenter: field-enablement, organizationId: workshop}
   modelRefs:
-  - name: granite4-tiny
+  - name: qwen2-5-1-5b-instruct
     namespace: ws-models
     tokenRateLimits: [{limit: 300, window: 1m}]
 ---
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSAuthPolicy
 metadata:
-  name: granite-access
+  name: qwen-access
   namespace: models-as-a-service
 spec:
   subjects:
     groups: [{name: "system:authenticated:oauth"}]
   modelRefs:
-  - name: granite4-tiny
+  - name: qwen2-5-1-5b-instruct
     namespace: ws-models
 EOF
 sleep 20
-oc get maasmodelref granite4-tiny -n ws-models
+oc get maasmodelref qwen2-5-1-5b-instruct -n ws-models
 oc get maassubscription,maasauthpolicy -n models-as-a-service</code></pre>
 </div>
 </div>
@@ -569,7 +563,7 @@ oc get maassubscription,maasauthpolicy -n models-as-a-service</code></pre>
 for tier in gold bronze; do
   for try in 1 2 3; do
     resp=$(curl -s --max-time 30 -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
-      -d "{\"name\":\"workshop-$tier\",\"expiresIn\":\"72h\",\"subscription\":\"granite-$tier\"}")
+      -d "{\"name\":\"workshop-$tier\",\"expiresIn\":\"72h\",\"subscription\":\"qwen-$tier\"}")
     key=$(jq -r '.key // empty' &lt;&lt;&lt;"$resp" 2&gt;/dev/null)
     [ -n "$key" ] &amp;&amp; break; sleep 5
   done
@@ -578,18 +572,18 @@ for tier in gold bronze; do
     *) echo "$tier: minting failed: $resp" ;;
   esac
 done
-CHAT="$MAAS/ws-models/granite4-tiny/v1/chat/completions"
+CHAT="$MAAS/ws-models/qwen2-5-1-5b-instruct/v1/chat/completions"
 # 驗證 bronze 層級配額限制（300 tokens/分鐘）
 printf 'bronze: '
 for i in $(seq 1 12); do
   curl -s -o /dev/null -w '%{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-bronze)" -H 'Content-Type: application/json' \
-    -d '{"model": "granite4-tiny", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
+    -d '{"model": "qwen2-5-1-5b-instruct", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
 done; echo
 # 驗證 gold 層級（20000 tokens/分鐘，不會被限速）
 printf 'gold: '
 for i in $(seq 1 12); do
   curl -s -o /dev/null -w '%{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-gold)" -H 'Content-Type: application/json' \
-    -d '{"model": "granite4-tiny", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
+    -d '{"model": "qwen2-5-1-5b-instruct", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
 done; echo</code></pre>
 </div>
 </div>
@@ -636,13 +630,13 @@ done; echo</code></pre>
 </div>
 </details>
 <div class="paragraph">
-<p>繼續至 <a href="d3-module-03-lab-nemoguardrail.html" class="xref page">Lab 3-C：NemoGuardrail 運行時防護</a>。</p>
+<p>繼續至 <a href="d3-module-05-lab-llmd-optional.html" class="xref page">【選修】llm-d 分散式推理</a>，或 <a href="90-cleanup.html" class="xref page">環境清理</a>。</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d3-module-01-lab-gpu-sharing.html" class="query-params-link">Lab 3-A：GPU 共享策略（115 分鐘）</a></span>
-  <span class="next"><a href="d3-module-03-lab-nemoguardrail.html" class="query-params-link">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a></span>
+  <span class="prev"><a href="d3-module-03-lab-nemoguardrail.html" class="query-params-link">Lab 3-C：NemoGuardrail 運行時防護</a></span>
+  <span class="next"><a href="d3-module-05-lab-llmd-optional.html" class="query-params-link">llm-d 分散式推理【選修】</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

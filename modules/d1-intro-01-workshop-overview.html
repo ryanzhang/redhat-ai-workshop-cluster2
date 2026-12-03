@@ -6,7 +6,7 @@
     <title>Red Hat AI 培訓工作坊 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d1-intro-01-workshop-overview.html">
     <link rel="prev" href="index.html">
-    <link rel="next" href="d1-module-01-modelops-pipeline.html">
+    <link rel="next" href="d1-module-01-lab-garak.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -142,7 +136,7 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>本工作坊以欣興電子現有 AI 平台為基礎，透過演示與引導式演示，深入了解 Red Hat OpenShift AI 在模型安全評估、治理記錄、GPU 資源管理與模型服務化等關鍵環節的設計理念。</p>
+<p>本工作坊以欣興電子現有 AI 平台為基礎，透過演示與引導式演示，了解 Red Hat OpenShift AI 在模型評估、治理記錄、GPU 資源管理與模型服務化上的設計。</p>
 </div>
 </div>
 </div>
@@ -165,18 +159,18 @@
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">第一天</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">AI 治理全景與概念鋪墊</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">講解 + 演示（ModelOps Pipeline、AI 安全與 OpenShell 沙箱）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">EvalHub：安全、性能與質量基線</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">引導式演示（garak、GuideLLM、lm-eval）</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">第二天</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">模型安全評估與治理記錄</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">引導式演示（EvalHub garak / GuideLLM / Model Registry）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">引導式演示（Model Registry）</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">第三天</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">模型服務與資源管理</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">引導式演示（GPU 共享、MaaS、NemoGuardrail）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">引導式演示（GPU 共享、Kueue、NemoGuardrail、MaaS；llm-d 為選修）</p></td>
 </tr>
 </tbody>
 </table>
@@ -191,22 +185,22 @@
 <div class="ulist">
 <ul>
 <li>
-<p>理解 ModelOps Pipeline 的完整流程：模型申請、合規掃描、Sandbox 隔離測試、GPU 規劃、人工審批門、性能基線、注冊到目錄。</p>
+<p>透過 EvalHub 對同一個 <code>Qwen2.5 1.5B Instruct</code> 執行 garak 安全評估、GuideLLM 性能基線與 lm-eval 質量基線。</p>
 </li>
 <li>
-<p>透過 EvalHub 執行 garak 安全評估、GuideLLM 性能基線與 lm-eval 質量基線。</p>
+<p>在 Model Registry 中讀出這三條證據，並說明它們各自能證明什麼。</p>
 </li>
 <li>
-<p>理解 Model Registry 作為治理證據中心的設計邏輯。</p>
+<p>說明 GPU Time-slicing 與 DRA 的差別，並用 DRA 申請、拒絕和共享一塊 GPU。</p>
 </li>
 <li>
-<p>配置 GPU Time-slicing 與 DRA 動態資源調度。</p>
+<p>在日曆上預約 GPU，並看到 Kueue 把被借用的 GPU 收回來。</p>
 </li>
 <li>
-<p>搭建 MaaS（Models-as-a-Service），以 API key 鑑權和用量管控的方式對外提供模型服務。</p>
+<p>在模型前面加上 NemoGuardrail，攔截輸入並校正輸出。</p>
 </li>
 <li>
-<p>配置 NemoGuardrail 運行時防護，觀察護欄攔截效果。</p>
+<p>搭建 MaaS，以 API key 和訂閱層級對外提供同一個模型。</p>
 </li>
 </ul>
 </div>
@@ -215,17 +209,8 @@
 <div class="sect1">
 <h2 id="_環境說明"><a class="anchor" href="#_環境說明"></a>環境說明</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-本工作坊使用兩套環境。<strong>第一天</strong>使用包含 ACS、ACM 與 ModelOps 元件的獨立叢集；<strong>第二天與第三天</strong>使用 Red Hat OpenShift AI 叢集。講師將在每天開始時提供對應的環境存取資訊。
-</td>
-</tr>
-</table>
+<div class="paragraph">
+<p>三天使用同一套 Red Hat OpenShift AI 叢集。講師在每天開始時提供控制台網址、使用者名稱和密碼。</p>
 </div>
 <div class="sect2">
 <h3 id="_所需條件"><a class="anchor" href="#_所需條件"></a>所需條件</h3>
@@ -248,7 +233,7 @@
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">使用自己筆電終端（可選）</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">與叢集版本匹配的 <code>oc</code>（可從控制台下載：<strong>?</strong> → <strong>命令列工具</strong>），以及 <code>curl</code> 和 <code>jq</code>；透過使用者選單中的*複製登入命令*進行登入。</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">與叢集版本匹配的 <code>oc</code>（可從控制台下載：<strong>?</strong> → <strong>命令列工具</strong>），以及 <code>curl</code>、<code>jq</code> 和 <code>helm</code>；透過使用者選單中的*複製登入命令*進行登入。</p></td>
 </tr>
 </tbody>
 </table>
@@ -258,10 +243,16 @@
 <div class="ulist">
 <ul>
 <li>
-<p>一個專用的 OpenShift 5.0 叢集，已安裝 OpenShift AI 3.5，含一個帶 NVIDIA L4 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。</p>
+<p>一個專用的 OpenShift 5.0 叢集，已安裝 OpenShift AI 3.5.4，含一個帶 NVIDIA L40S 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。</p>
 </li>
 <li>
-<p>您的使用者，在本叢集中具有叢集管理員權限。</p>
+<p>第一天開始時，專案 <code>ws-models</code> 裡已經有一個 Ready 的 <code>LLMInferenceService/qwen2-5-1-5b-instruct</code>（單副本，使用這塊 L40S）。學員不在實驗裡從頭建立它。第一天最後一步會刪除它，把 GPU 讓出來。</p>
+</li>
+<li>
+<p>第三天的 Kueue 使用 CPU worker 上預先裝好的假 GPU、GPU Booking 和 Kueue，以及兩個預先建好的使用者 <code>user1</code>、<code>user2</code>。這條路徑不改真實的 L40S 節點。</p>
+</li>
+<li>
+<p>您的使用者，在本叢集中具有叢集管理員權限。Kueue 會暫時改登入上述兩個使用者，結束時要登回這個管理員。</p>
 </li>
 </ul>
 </div>
@@ -291,7 +282,7 @@
 </div>
 </div>
 <div class="sect1">
-<h2 id="_存取資訊第二天_第三天_rhoai_叢集"><a class="anchor" href="#_存取資訊第二天_第三天_rhoai_叢集"></a>存取資訊（第二天 / 第三天 RHOAI 叢集）</h2>
+<h2 id="_存取資訊"><a class="anchor" href="#_存取資訊"></a>存取資訊</h2>
 <div class="sectionbody">
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -314,27 +305,23 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code><a href="https://rh-ai.apps.cluster.example.com" class="bare">https://rh-ai.apps.cluster.example.com</a></code></p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">模型</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Qwen2.5 1.5B Instruct</code>（<code>qwen2-5-1-5b-instruct</code>）</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GPU 測試專案（Lab 3-A）</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>ws-gpu-lab</code></p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">模型專案（Lab 3-B 及之後）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">模型專案</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>ws-models</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kueue 使用者</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>user1</code>（借用公共池）、<code>user2</code>（持有預約）</p></td>
 </tr>
 </tbody>
 </table>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-第一天的叢集存取資訊（ACS/ACM/ModelOps 環境）由講師於當天開始時另行提供。
-</td>
-</tr>
-</table>
-</div>
 </div>
 </div>
 <div class="sect1">
@@ -350,7 +337,7 @@
 </div>
 <nav class="pagination">
   <span class="prev"><a href="index.html" class="query-params-link">Red Hat AI 培訓工作坊</a></span>
-  <span class="next"><a href="d1-module-01-modelops-pipeline.html" class="query-params-link">ModelOps Pipeline 實作跟隨</a></span>
+  <span class="next"><a href="d1-module-01-lab-garak.html" class="query-params-link">garak 安全評估</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

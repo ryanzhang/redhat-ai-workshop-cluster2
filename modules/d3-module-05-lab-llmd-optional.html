@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>【選修】llm-d 分散式推理 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-04-lab-llmd-optional.html">
-    <link rel="prev" href="d3-module-03-lab-nemoguardrail.html">
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-05-lab-llmd-optional.html">
+    <link rel="prev" href="d3-module-04-lab-maas.html">
     <link rel="next" href="90-cleanup.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,7 +127,7 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第三天：模型服務與資源管理</li>
-    <li><a href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a></li>
+    <li><a href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a></li>
   </ul>
 </nav>
 </div>
@@ -150,7 +144,7 @@
 </td>
 <td class="content">
 <div class="paragraph">
-<p>本模組為選修內容，與 GPU 資源最佳化高度相關。建議 Day 3 核心 Lab（Lab 3-A、3-B、3-C）完成後進行。如時間允許，本 Lab 展示 llm-d 如何將多個 vLLM 副本轉變為感知 KV Cache 的統一服務。</p>
+<p>本模組為選修內容。Lab 3-A、Kueue 、Lab 3-C 和 Lab 3-B 完成後再進行。它在已經運行的單副本 <code>LLMInferenceService</code> 上加上調度器和第二個副本。</p>
 </div>
 </td>
 </tr>
@@ -189,7 +183,7 @@
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過單個 <code>ResourceClaim</code> 共享一塊 L4 GPU，每個副本被調整為占用 GPU 顯存的一半。</p>
+<p>EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過護欄實驗建立的 <code>shared-l40s</code> 共享一塊 L40S。<code>--gpu-memory-utilization=0.40 --max-model-len=8192 --enable-prefix-caching</code> 把每個副本的顯存目標降下來，這樣第二個副本才起得來。具體占多少顯存，以這次啟動日誌為準。</p>
 </div>
 <div class="admonitionblock note">
 <table>
@@ -211,10 +205,10 @@
 <div class="ulist">
 <ul>
 <li>
-<p>釋放被獨占 claim 持有的 GPU，並通過共享 claim 將其分配給兩個副本。</p>
+<p>在現有的單副本 <code>LLMInferenceService</code> 上加上 llm-d 調度器和第二個副本。</p>
 </li>
 <li>
-<p>部署帶有 llm-d 調度器的 <code>LLMInferenceService</code>，並建立其路由的 Gateway。</p>
+<p>建立這個調度器使用的 Gateway。</p>
 </li>
 <li>
 <p>通過 vLLM 自身的指標，證明 EPP 將同一 prompt 系列保留在已緩存其前綴的副本上。</p>
@@ -224,34 +218,35 @@
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_1釋放_gpu"><a class="anchor" href="#_練習_1釋放_gpu"></a>練習 1：釋放 GPU</h2>
+<h2 id="_練習_1確認單副本還在"><a class="anchor" href="#_練習_1確認單副本還在"></a>練習 1：確認單副本還在</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Day 3 的 InferenceService 通過獨占 claim 持有 GPU，兩個新副本在此期間無法啟動。刪除它並觀察 claim 隨之消失：</p>
+<p>護欄實驗留下的 <code>LLMInferenceService</code> 正用 <code>shared-l40s</code> 占用 L40S。不要刪除它。第二個副本會掛到同一個 ResourceClaim 上。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc delete isvc granite4-tiny -n ws-models --ignore-not-found --wait=true
-oc get resourceclaims -n ws-models
-until [ -z "$(oc get resourceclaims -n ws-models -o name | grep granite4-tiny-predictor-)" ]; do sleep 3; done
-oc get resourceclaims -n ws-models</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models -o jsonpath='replicas {.spec.replicas} ready {.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+oc get resourceclaim shared-l40s -n ws-models</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>inferenceservice.serving.kserve.io "granite4-tiny" deleted</code>；第二次列出時，predictor 的 claim 已消失，GPU 已釋放。</p>
+<p>預期結果：<code>replicas 1 ready True</code>，並且 <code>shared-l40s</code> 存在。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_2在調度器後部署兩個副本"><a class="anchor" href="#_練習_2在調度器後部署兩個副本"></a>練習 2：在調度器後部署兩個副本</h2>
+<h2 id="_練習_2在調度器後改成兩個副本"><a class="anchor" href="#_練習_2在調度器後改成兩個副本"></a>練習 2：在調度器後改成兩個副本</h2>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -n ws-models -f - &lt;&lt;'EOF'
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">URI=$(oc get configmap workshop-model -n ws-models -o jsonpath='{.data.uri}')
+echo "model uri: $URI"
+[ -n "$URI" ]
+oc apply -n ws-models -f - &lt;&lt;EOF
 apiVersion: resource.k8s.io/v1
 kind: ResourceClaim
 metadata:
-  name: shared-l4
+  name: shared-l40s
 spec:
   devices:
     requests:
@@ -262,12 +257,12 @@ spec:
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
-  name: granite4-tiny
+  name: qwen2-5-1-5b-instruct
 spec:
   replicas: 2
   model:
-    uri: oci://registry.redhat.io/rhai/modelcar-granite-4-0-h-tiny-fp8-dynamic:3.0
-    name: granite4-tiny
+    uri: $URI
+    name: qwen2-5-1-5b-instruct
   router:
     gateway: {}
     route: {}
@@ -276,12 +271,12 @@ spec:
     tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
     resourceClaims:
     - name: gpu
-      resourceClaimName: shared-l4
+      resourceClaimName: shared-l40s
     containers:
     - name: main
       env:
       - name: VLLM_ADDITIONAL_ARGS
-        value: "--gpu-memory-utilization=0.40 --kv-cache-memory-bytes=3G --max-model-len=8192 --enforce-eager --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser=granite4"
+        value: "--gpu-memory-utilization=0.40 --max-model-len=8192 --enable-prefix-caching"
       resources:
         requests: {cpu: "1", memory: 8Gi}
         limits: {cpu: "3", memory: 12Gi}
@@ -290,7 +285,7 @@ EOF</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：CR 已建立。router 可能報告錯誤，這是預期行為：KServe 找不到尚不存在的 Gateway，下一個練習將建立它。</p>
+<p>預期結果：印出非空的 <code>model uri:</code>，對象被更新。router 可能報告錯誤，這是預期行為：KServe 找不到尚不存在的 Gateway，下一個練習將建立它。</p>
 </div>
 </div>
 </div>
@@ -345,13 +340,13 @@ spec:
   to: {kind: Service, name: openshift-ai-inference-data-science-gateway-class}
 EOF
 oc wait gateway/openshift-ai-inference -n openshift-ingress --for=condition=Programmed --timeout=180s
-oc wait llminferenceservice/granite4-tiny -n ws-models --for=condition=Ready --timeout=900s
-oc get llminferenceservice granite4-tiny -n ws-models -o jsonpath='{.status.url}{"\n"}'
+oc wait llminferenceservice/qwen2-5-1-5b-instruct -n ws-models --for=condition=Ready --timeout=900s
+oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models -o jsonpath='{.status.url}{"\n"}'
 oc get pods,inferencepool,httproute -n ws-models</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：Gateway 和 LLMInferenceService 均 <code>condition met</code>；項目中現在有兩個 <code>granite4-tiny-kserve-…</code> Pod、一個調度器 Pod、InferencePool 和 HTTPRoute。</p>
+<p>預期結果：Gateway 和 LLMInferenceService 均 <code>condition met</code>；項目中現在有兩個 <code>qwen2-5-1-5b-instruct-kserve-…</code> Pod、一個調度器 Pod、InferencePool 和 HTTPRoute。</p>
 </div>
 </div>
 </div>
@@ -360,7 +355,7 @@ oc get pods,inferencepool,httproute -n ws-models</code></pre>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get deploy granite4-tiny-kserve-router-scheduler -n ws-models \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get deploy qwen2-5-1-5b-instruct-kserve-router-scheduler -n ws-models \
   -o jsonpath='{.spec.template.spec.containers[0].args[1]}' | sed -n '/schedulingProfiles/,$p'</code></pre>
 </div>
 </div>
@@ -379,7 +374,7 @@ oc get pods,inferencepool,httproute -n ws-models</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } &gt; ~/ingress-ca.crt
 export CURL_CA_BUNDLE=~/ingress-ca.crt
-URL=$(oc get llminferenceservice granite4-tiny -n ws-models -o jsonpath='{.status.url}')
+URL=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models -o jsonpath='{.status.url}')
 T="Authorization: Bearer $(oc whoami -t)"
 counters() {
   for p in $(oc get pods -n ws-models -l kserve.io/component=workload -o jsonpath='{.items[*].metadata.name}'); do
@@ -391,7 +386,7 @@ counters() {
 echo "BEFORE"; counters
 for family in alpha beta; do
   policy="You are the $family support assistant. $(printf 'Follow the policy carefully. %.0s' $(seq 1 300))"
-  body=$(jq -n --arg p "$policy" '{model: "granite4-tiny", max_tokens: 20,
+  body=$(jq -n --arg p "$policy" '{model: "qwen2-5-1-5b-instruct", max_tokens: 20,
     messages: [{role: "system", content: $p}, {role: "user", content: "Summarise the policy in one sentence."}]}')
   for i in 1 2 3 4 5; do
     curl -s -o /dev/null -w "$family#$i %{http_code}  " -H "$T" -H 'Content-Type: application/json' "$URL/v1/chat/completions" -d "$body"
@@ -401,7 +396,7 @@ echo "AFTER"; counters</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：10 個 <code>200</code> 響應。在 BEFORE 和 AFTER 之間，每個副本的 <code>requests</code> 恰好增加 5，每個副本的 <code>prefix_cache_hits</code> 增加約 4,096 個 token：每組的第一個請求未命中緩存，後續四個復用其已緩存的前綴。調度器將每組請求保持在同一個副本上。</p>
+<p>預期結果：10 個 <code>200</code> 響應。同一組的 5 個請求落在同一個副本上，該副本的 <code>prefix_cache_hits</code> 上升。不要把某一次的命中 token 數寫成固定值。</p>
 </div>
 <div class="paragraph">
 <p>簡而言之：llm-d 將一組伺服器變成了一個感知緩存的統一服務。</p>
@@ -417,7 +412,7 @@ echo "AFTER"; counters</code></pre>
 oc delete pod "$VICTIM" -n ws-models --wait=false
 for i in $(seq 1 10); do
   curl -s -o /dev/null -w '%{http_code} ' -H "$T" -H 'Content-Type: application/json' "$URL/v1/chat/completions" \
-    -d '{"model": "granite4-tiny", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 5}'
+    -d '{"model": "qwen2-5-1-5b-instruct", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 5}'
   sleep 1
 done; echo
 until [ "$(oc get pods -n ws-models -l kserve.io/component=workload --no-headers | grep -v Terminating | grep -c ' 2/2 ')" = 2 ]; do sleep 10; done
@@ -426,7 +421,7 @@ oc get pod "$VICTIM" -n ws-models -o name 2&gt;/dev/null || echo "$VICTIM is gon
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：在一個副本消失期間收到 10 個 <code>200</code> 響應；EPP 只將請求路由到就緒的 Pod。兩到三分鐘後，兩個工作負載 Pod 恢復為 <code>2/2 Running</code> 狀態。資源池已恢復。</p>
+<p>預期結果：在一個副本消失期間收到 10 個 <code>200</code> 響應；EPP 只將請求路由到就緒的 Pod。兩個工作負載 Pod 恢復為 <code>2/2 Running</code> 狀態。資源池已恢復。</p>
 </div>
 </div>
 </div>
@@ -442,7 +437,7 @@ oc get pod "$VICTIM" -n ws-models -o name 2&gt;/dev/null || echo "$VICTIM is gon
 <p>有什麼證據表明調度器是按前綴路由，而不是隨機路由？</p>
 </li>
 <li>
-<p>為什麼兩個副本在此處需要 <code>--gpu-memory-utilization</code> 和 <code>--kv-cache-memory-bytes</code>？</p>
+<p>為什麼兩個副本需要降低 <code>--gpu-memory-utilization</code>？</p>
 </li>
 </ul>
 </div>
@@ -455,10 +450,10 @@ oc get pod "$VICTIM" -n ws-models -o name 2&gt;/dev/null || echo "$VICTIM is gon
 <p>vLLM Deployment（Pod）、EPP Deployment（<code>…-router-scheduler</code>）、InferencePool（路由的目標 Pod 集合）和 HTTPRoute（閘道上的路徑），以及閘道上的 AuthPolicy。</p>
 </li>
 <li>
-<p>每組的 5 個請求全部落在同一個副本上（每個副本 <code>requests</code> +5），且該副本的 <code>prefix_cache_hits</code> 增加了約 4,096 個 token：一次冷未命中，四次熱命中。</p>
+<p>同一組請求落在同一個副本上，而且該副本的 <code>prefix_cache_hits</code> 上升。這說明調度器在利用前綴緩存，而不是把 10 個請求隨機拆開。</p>
 </li>
 <li>
-<p>它們共享一塊 GPU。如果不降低利用率目標，第二個副本會在 vLLM 啟動時的空閒顯存檢查中失敗；如果不設置固定的 KV cache 大小，第一個副本會佔用第二個副本所需的顯存。</p>
+<p>它們共享一塊 L40S。若不降低利用率目標，第二個副本會在 vLLM 的空閒顯存檢查裡起不來。</p>
 </li>
 </ul>
 </div>
@@ -470,7 +465,7 @@ oc get pod "$VICTIM" -n ws-models -o name 2&gt;/dev/null || echo "$VICTIM is gon
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d3-module-03-lab-nemoguardrail.html" class="query-params-link">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a></span>
+  <span class="prev"><a href="d3-module-04-lab-maas.html" class="query-params-link">Lab 3-B：MaaS — 模型即服務</a></span>
   <span class="next"><a href="90-cleanup.html" class="query-params-link">環境清理</a></span>
 </nav>
 </article>

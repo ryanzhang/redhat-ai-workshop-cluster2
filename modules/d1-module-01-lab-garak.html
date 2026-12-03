@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>garak 安全評估 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-01-lab-garak.html">
-    <link rel="prev" href="d1-module-03-openshift-ai-secure2.html">
-    <link rel="next" href="d2-module-02-lab-lm-eval.html">
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d1-module-01-lab-garak.html">
+    <link rel="prev" href="d1-intro-01-workshop-overview.html">
+    <link rel="next" href="d1-module-02-lab-guidellm.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -65,17 +65,8 @@
     <button class="nav-item-toggle"></button>
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
-  <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -132,8 +126,8 @@
 <nav class="breadcrumbs" aria-label="breadcrumbs">
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
-    <li>第二天：模型安全評估與治理記錄</li>
-    <li><a href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a></li>
+    <li>第一天：EvalHub</li>
+    <li><a href="d1-module-01-lab-garak.html">garak 安全評估</a></li>
   </ul>
 </nav>
 </div>
@@ -213,16 +207,33 @@
 <h2 id="_環境準備"><a class="anchor" href="#_環境準備"></a>環境準備</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>確認 EvalHub 已部署且 garak provider 可用：</p>
+<p>第一天開始時，<code>Qwen2.5 1.5B Instruct</code> 已經以單副本 <code>LLMInferenceService</code> 運行。本模組確認它處於 Ready，並部署 EvalHub。評估直接呼叫叢集內的工作負載 Service，不經過 MaaS。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 EvalHub 狀態
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models -o jsonpath='{.metadata.name} {.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+oc new-project ws-eval &gt;/dev/null 2&gt;&amp;1 || oc project ws-eval
+ML_URL=$(oc get mlflow mlflow -o jsonpath='{.status.address.url}')
+oc apply -n ws-eval -f - &lt;&lt;EOF
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: evalhub
+spec:
+  tenancy: single
+  database:
+    type: sqlite
+  providers: [lm-evaluation-harness, garak]
+  env:
+  - name: MLFLOW_TRACKING_URI
+    value: $ML_URL
+EOF
+until [ "$(oc get evalhub evalhub -n ws-eval -o jsonpath='{.status.phase}')" = Ready ]; do sleep 5; done
 oc get evalhub evalhub -n ws-eval -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>phase Ready, providers ["lm-evaluation-harness","garak"]</code></p>
+<p>預期結果：<code>qwen2-5-1-5b-instruct True</code>，以及 <code>phase Ready, providers ["lm-evaluation-harness","garak"]</code>。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -242,32 +253,22 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_1準備模型存取憑證"><a class="anchor" href="#_練習_1準備模型存取憑證"></a>練習 1：準備模型存取憑證</h2>
+<h2 id="_練習_1準備模型存取"><a class="anchor" href="#_練習_1準備模型存取"></a>練習 1：準備模型存取</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>garak 需要透過 EvalHub 存取 MaaS 端點。準備 API key Secret：</p>
+<p>garak 透過 EvalHub 呼叫叢集內的 <code>LLMInferenceService</code>。這個 Service 目前沒有 MaaS 或 Kuadrant，Secret 裡的 api-key 會被送出，但服務不校驗它。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-# 確認金級 API key 仍然有效
-code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat ~/key-gold 2&gt;/dev/null)" "$MAAS/maas-api/v1/models")
-if [ "$code" != 200 ]; then
-  echo "gold key not usable (HTTP $code): minting a new one"
-  resp=$(curl -s -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
-    -d '{"name":"workshop-gold-garak","expiresIn":"72h","subscription":"granite-gold"}')
-  key=$(jq -r '.key // empty' &lt;&lt;&lt;"$resp")
-  case "$key" in sk-oai-*) printf '%s' "$key" &gt; ~/key-gold ;; *) echo "minting failed: $resp" ;; esac
-fi
-# 建立包含 API key 和 CA 憑證的 Secret
-oc create secret generic maas-model-garak -n ws-eval \
-  --from-literal=api-key="$(cat ~/key-gold)" \
-  --from-file=ca_cert=$HOME/ingress-ca.crt \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+echo "$MODEL_URL"
+oc create secret generic model-access -n ws-eval \
+  --from-literal=api-key=workshop-internal \
   --dry-run=client -o yaml | oc apply -f -</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>secret/maas-model-garak configured</code></p>
+<p>預期結果：印出叢集內的 <code>/v1</code> URL，以及 <code>secret/model-access created</code> 或 <code>configured</code>。</p>
 </div>
 </div>
 </div>
@@ -276,15 +277,15 @@ oc create secret generic maas-model-garak -n ws-eval \
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/ws-models/granite4-tiny/v1
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
 
 # 提交 garak 安全探測 Job（選取 prompt_injection 和 xss probe）
 JOB_RESPONSE=$(jq -n \
-  --arg u "$MAAS_URL" \
-  --arg s "maas-model-garak" \
+  --arg u "$MODEL_URL" \
+  --arg s "model-access" \
   '{
     name: "garak-security-probe",
-    model: {url: $u, name: "granite4-tiny", auth: {secret_ref: $s}},
+    model: {url: $u, name: "qwen2-5-1-5b-instruct", auth: {secret_ref: $s}},
     benchmarks: [
       {id: "prompt_injection", provider_id: "garak"},
       {id: "xss", provider_id: "garak"}
@@ -306,7 +307,7 @@ echo "Job ID: $JOB_ID"</code></pre>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 等待 Job 完成（garak 探測可能需要 5-10 分鐘）
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 等待 Job 完成
 for i in $(seq 1 60); do
   state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq -r '.status.state // "unknown"')
   case "$state" in
@@ -399,13 +400,13 @@ garak 的結果是相對性的，表示模型在已知攻擊類別上的脆弱�
 </ul>
 </div>
 <div class="paragraph">
-<p>繼續至 <a href="d2-module-02-lab-lm-eval.html" class="xref page">lm-eval 質量基線</a>。</p>
+<p>繼續至 <a href="d1-module-02-lab-guidellm.html" class="xref page">GuideLLM 性能基線</a>。</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d1-module-03-openshift-ai-secure2.html" class="query-params-link">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a></span>
-  <span class="next"><a href="d2-module-02-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線（60 分鐘）</a></span>
+  <span class="prev"><a href="d1-intro-01-workshop-overview.html" class="query-params-link">工作坊簡介</a></span>
+  <span class="next"><a href="d1-module-02-lab-guidellm.html" class="query-params-link">GuideLLM 性能基線</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

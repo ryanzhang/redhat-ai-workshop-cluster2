@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>OpenShift AI 安全—Agent 沙箱（OpenShell 專題） :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d1-module-03-openshift-ai-secure2.html">
-    <link rel="prev" href="d1-module-02-openshift-ai-secure1.html">
-    <link rel="next" href="d2-module-01-lab-garak.html">
+    <title>GuideLLM 性能基線 :: Red Hat AI 培訓工作坊</title>
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d1-module-02-lab-guidellm.html">
+    <link rel="prev" href="d1-module-01-lab-garak.html">
+    <link rel="next" href="d1-module-03-lab-lm-eval.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -132,14 +126,14 @@
 <nav class="breadcrumbs" aria-label="breadcrumbs">
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
-    <li>第一天：AI 治理全景與概念</li>
-    <li><a href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a></li>
+    <li>第一天：EvalHub</li>
+    <li><a href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a></li>
   </ul>
 </nav>
 </div>
   <div class="content">
 <article class="doc">
-<h1 class="page">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</h1>
+<h1 class="page">GuideLLM 性能基線</h1>
 <div id="preamble">
 <div class="sectionbody">
 <div class="admonitionblock warning">
@@ -150,7 +144,7 @@
 </td>
 <td class="content">
 <div class="paragraph">
-<p>本模組內容骨架已建立，具體技術細節待 OpenShell 資料確認後補充。當前內容為概念框架與觀察引導。</p>
+<p>本模組骨架已建立，具體命令待 GuideLLM EvalHub 整合細節確認後補充。</p>
 </div>
 </td>
 </tr>
@@ -162,75 +156,59 @@
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>OpenShell 以 OpenShift RBAC、OPA Gatekeeper 與 Kata Containers 為安全基礎，為 AI Agent 構建多層沙箱防護：</p>
+<p>GuideLLM 是一個 LLM 推理性能基準測試工具，專注於測量以下關鍵指標：</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p><strong>RBAC</strong> — 嚴格限制 Agent ServiceAccount 的 API 存取範圍</p>
-</li>
-<li>
-<p><strong>OPA Gatekeeper</strong> — 在准入控制層阻止不合規的 Agent 部署</p>
-</li>
-<li>
-<p><strong>Kata Containers</strong> — 為 Agent 運行時提供 VM 級別的隔離邊界</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>AI Agent 在執行任務時可能調用工具、訪問文件系統、發起網路請求。如果 Agent 在無隔離的環境中運行，一次惡意 prompt injection 就可能：</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>讀取敏感文件或環境變數（包含 API 密鑰）</p>
-</li>
-<li>
-<p>向外部服務發送數據</p>
-</li>
-<li>
-<p>修改系統配置或代碼</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>OpenShell 通過在隔離沙箱環境中運行 AI Agent，並配合 OpenShift 的安全策略，限制 Agent 的副作用範圍。</p>
-</div>
-<div class="sect2">
-<h3 id="_openshell_架構概覽待補充"><a class="anchor" href="#_openshell_架構概覽待補充"></a>OpenShell 架構概覽（待補充）</h3>
-<div class="admonitionblock note">
-<table>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
 <tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>OpenShell 技術細節（NVIDIA OpenShell 及相關組件）的詳細架構說明，待講師提供資料後補充。</p>
-</div>
-</td>
+<th class="tableblock halign-left valign-top">指標</th>
+<th class="tableblock halign-left valign-top">全稱</th>
+<th class="tableblock halign-left valign-top">業務意義</th>
 </tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TTFT</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Time to First Token（首個 Token 時間）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">用戶感知到的響應延遲；影響互動體驗</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TPS</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tokens Per Second（吞吐量）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">系統能同時服務多少用戶</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU 利用率</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU Utilization</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">判斷 GPU 資源是否充分利用；是否需要更多 GPU</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">並發請求數</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Concurrent Requests</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">在保證 TTFT SLA 前提下的最大并发</p></td>
+</tr>
+</tbody>
 </table>
-</div>
 <div class="paragraph">
-<p>核心設計原則：</p>
+<p>性能基線的作用：</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p><strong>最小權限</strong>：Agent 只擁有完成任務所需的最小資源訪問權限</p>
+<p><strong>GPU 採購決策依據</strong>：每新增一個模型需要幾塊 GPU？</p>
 </li>
 <li>
-<p><strong>副作用管控</strong>：Agent 的文件系統操作、網路訪問均受到限制</p>
+<p><strong>SLA 設定</strong>：P95 TTFT 在多少 token/s 吞吐量下能保持在 500ms 以內？</p>
 </li>
 <li>
-<p><strong>可審計性</strong>：所有 Agent 操作記錄可供事後審計</p>
-</li>
-<li>
-<p><strong>故障隔離</strong>：Sandbox 環境崩潰不影響生產系統</p>
+<p><strong>模型更新前後對比</strong>：新版本模型性能是否退化？</p>
 </li>
 </ul>
-</div>
 </div>
 </div>
 </div>
@@ -243,152 +221,148 @@
 <div class="ulist">
 <ul>
 <li>
-<p>說明 OpenShell 如何以 RBAC、OPA Gatekeeper 和 Kata Containers 為基礎構建 AI Agent 沙箱</p>
+<p>通過 EvalHub 提交 GuideLLM 性能測試任務</p>
 </li>
 <li>
-<p>描述 Prompt Injection 攻擊的典型路徑，以及沙箱策略如何限制其副作用</p>
+<p>解讀 TTFT（首 Token 時間）、吞吐量、GPU 利用率等指標的業務含義</p>
 </li>
 <li>
-<p>比較有無沙箱保護的 AI Agent 在相同惡意 prompt 下的行為差異</p>
+<p>說明性能基線數據在 GPU 容量規劃和 SLA 設定中的應用</p>
 </li>
 </ul>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_1在隔離_sandbox_中啟動_ai_agent"><a class="anchor" href="#_練習_1在隔離_sandbox_中啟動_ai_agent"></a>練習 1：在隔離 Sandbox 中啟動 AI Agent</h2>
+<h2 id="_練習_1提交_guidellm_性能測試任務"><a class="anchor" href="#_練習_1提交_guidellm_性能測試任務"></a>練習 1：提交 GuideLLM 性能測試任務</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
 <div class="paragraph">
-<p>講師將演示啟動一個在 OpenShell Sandbox 中運行的 AI Agent。具體命令與配置待資料確認後補充。</p>
+<p>確認 EvalHub 已部署且 GuideLLM provider 可用：</p>
 </div>
-</td>
-</tr>
-</table>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 終端重啟後，重新取得 EvalHub 位址。模型 URL 是叢集內的 LLMInferenceService。
+EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
+MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+
+# TODO: 確認 GuideLLM 在 EvalHub 中的 provider_id 和 benchmark_id
+JOB_RESPONSE=$(jq -n \
+  --arg u "$MODEL_URL" \
+  --arg s "model-access" \
+  '{
+    name: "guidellm-performance-baseline",
+    model: {url: $u, name: "qwen2-5-1-5b-instruct", auth: {secret_ref: $s}},
+    benchmarks: [
+      {
+        id: "&lt;guidellm-benchmark-id&gt;",
+        provider_id: "&lt;guidellm-provider-id&gt;",
+        parameters: {
+          num_requests: 100,
+          concurrency: [1, 4, 8],
+          max_tokens: 256
+        }
+      }
+    ]
+  }' | curl -s "${H[@]}" -H "Content-Type: application/json" \
+    -X POST "$EH/api/v1/evaluations/jobs" -d @-)
+
+JOB_ID=$(echo "$JOB_RESPONSE" | jq -r '.resource.id // empty')
+echo "Job ID: $JOB_ID"</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_2等待並查看性能基線結果"><a class="anchor" href="#_練習_2等待並查看性能基線結果"></a>練習 2：等待並查看性能基線結果</h2>
+<div class="sectionbody">
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 等待 Job 完成
+for i in $(seq 1 40); do
+  state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq -r '.status.state // "unknown"')
+  case "$state" in
+    completed|failed|cancelled) break ;;
+    *) echo "Job state: $state ($(date +%H:%M:%S))"; sleep 15 ;;
+  esac
+done
+
+# 查看性能指標
+curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
+  state: .status.state,
+  metrics: .results.benchmarks[0].metrics
+}'</code></pre>
+</div>
 </div>
 <div class="paragraph">
-<p>關鍵觀察點：</p>
+<p>預期結果：各並發級別下的 TTFT（P50、P95）、吞吐量（tokens/s）和 GPU 利用率。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_解讀結果與討論"><a class="anchor" href="#_解讀結果與討論"></a>解讀結果與討論</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>性能基線結果的解讀：</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p>Sandbox 命名空間中的 Pod 配置（SecurityContext、NetworkPolicy）</p>
+<p><strong>TTFT P95 &lt; 500ms 在並发=4 時</strong> → 此 GPU 配置可支撐 4 個並發用戶的交互體驗</p>
 </li>
 <li>
-<p>Agent 可訪問的資源範圍</p>
+<p><strong>吞吐量隨並發線性增長</strong> → GPU 未達瓶頸，可繼續增加並發</p>
 </li>
 <li>
-<p>嘗試越權訪問時的錯誤響應</p>
+<p><strong>GPU 利用率 &gt; 80%</strong> → 資源充分利用；若想增加吞吐量需要更多 GPU</p>
 </li>
 </ul>
 </div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_練習_2prompt_injection_防護演示"><a class="anchor" href="#_練習_2prompt_injection_防護演示"></a>練習 2：Prompt Injection 防護演示</h2>
-<div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
 <div class="paragraph">
-<p>講師將演示一個試圖通過 prompt injection 讓 Agent 訪問敏感資源的場景，並展示沙箱策略如何阻止越權行為。</p>
-</div>
-</td>
-</tr>
-</table>
-</div>
-<div class="paragraph">
-<p>關鍵觀察點：</p>
+<p>討論問題：</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p>惡意 prompt 嘗試訪問 <code>/etc/passwd</code> 或環境變數時的行為</p>
+<p>你們目前知道每個模型的 TTFT 是多少嗎？</p>
 </li>
 <li>
-<p>Sandbox NetworkPolicy 阻止對外發送數據的效果</p>
+<p>有沒有基準性能數據用於 GPU 採購決策？</p>
 </li>
 <li>
-<p>安全策略生效的日誌記錄</p>
+<p>性能基線應該多久重測一次？（模型更新後？GPU 環境變化後？）</p>
 </li>
 </ul>
 </div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_練習_3對比有無沙箱的行為差異"><a class="anchor" href="#_練習_3對比有無沙箱的行為差異"></a>練習 3：對比有無沙箱的行為差異</h2>
-<div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
 <div class="paragraph">
-<p>講師將對比同一 AI Agent 在有沙箱保護與無保護環境下，對相同惡意 prompt 的不同響應。</p>
-</div>
-</td>
-</tr>
-</table>
+<p>繼續至 <a href="d1-module-03-lab-lm-eval.html" class="xref page">lm-eval 質量基線</a>。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
 <h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>完成本模組後，確認您能回答以下問題：</p>
+</div>
 <div class="ulist">
 <ul>
 <li>
-<p>如果 Agent 被 prompt injection 控制並嘗試讀取 <code>/etc/passwd</code>，沙箱的哪個層面會阻止它？</p>
+<p>TTFT 和吞吐量哪個指標對互動式聊天場景更重要？對批量推理場景呢？</p>
 </li>
 <li>
-<p>NetworkPolicy 在 Agent 沙箱中負責控制什麼？RBAC 負責控制什麼？</p>
+<p>如果 GPU 利用率持續在 20% 以下，說明什麼問題？如何優化？</p>
 </li>
 <li>
-<p>Kata Containers 在 Agent 場景下解決了標準容器哪個層面的安全問題？</p>
+<p>GuideLLM 的性能基線數據應該記錄到哪裡，以便後續 GPU 採購決策時可以參考？</p>
 </li>
 </ul>
 </div>
 </div>
 </div>
-<div class="sect1">
-<h2 id="_第一天學習成果"><a class="anchor" href="#_第一天學習成果"></a>第一天學習成果</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>完成第一天後，您應能夠說明：</p>
-</div>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p><strong>AI 治理 Pipeline 的完整概念圖</strong>：模型從申請到注冊的各個關卡</p>
-</li>
-<li>
-<p><strong>ModelOps Pipeline 的實踐認知</strong>：每個自動化階段的輸入輸出</p>
-</li>
-<li>
-<p><strong>OpenShift 容器安全策略</strong>：PSA、NetworkPolicy、SCC 的分工與配合</p>
-</li>
-<li>
-<p><strong>OpenShell Agent 沙箱技術的工作機制</strong>：隔離邊界、副作用管控、審計能力</p>
-</li>
-</ol>
-</div>
-</div>
-</div>
 <nav class="pagination">
-  <span class="prev"><a href="d1-module-02-openshift-ai-secure1.html" class="query-params-link">OpenShift AI 安全—容器安全</a></span>
-  <span class="next"><a href="d2-module-01-lab-garak.html" class="query-params-link">garak 安全評估（40 分鐘）</a></span>
+  <span class="prev"><a href="d1-module-01-lab-garak.html" class="query-params-link">garak 安全評估</a></span>
+  <span class="next"><a href="d1-module-03-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>環境清理 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/90-cleanup.html">
-    <link rel="prev" href="d3-module-04-lab-llmd-optional.html">
+    <link rel="prev" href="d3-module-05-lab-llmd-optional.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,16 +47,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -65,16 +65,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -83,16 +74,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -176,7 +170,7 @@ oc get networkpolicy -n ws-models --ignore-not-found</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc delete project ws-agent ws-eval ws-guard --ignore-not-found --wait=true
-oc delete networkpolicy granite4-tiny-ingress -n ws-models --ignore-not-found
+oc delete networkpolicy qwen2-5-1-5b-instruct-ingress -n ws-models --ignore-not-found
 oc delete mlflows.mlflow.opendatahub.io mlflow --ignore-not-found --wait=true
 oc patch datasciencecluster default-dsc --type merge -p '{"spec":{"components":{"mlflowoperator":{"managementState":"Removed"}}}}'
 oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
@@ -189,7 +183,7 @@ oc get project ws-agent ws-eval ws-guard --ignore-not-found</code></pre>
 <p>預期結果：專案、NetworkPolicy 和追蹤伺服器均已刪除。</p>
 </div>
 <div class="paragraph">
-<p>如果您完成了第二天（MaaS）的內容，先按相反順序刪除其組件：</p>
+<p>如果您完成了第三天的 MaaS，先按相反順序刪除其組件：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -202,10 +196,10 @@ oc get datasciencecluster default-dsc -o jsonpath='aigateway: {.spec.components.
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc delete job maas-client -n ws-models --ignore-not-found
-oc delete maasmodelref granite4-tiny -n ws-models --ignore-not-found
-oc delete maassubscription granite-gold granite-bronze -n models-as-a-service --ignore-not-found
-oc delete maasauthpolicy granite-access -n models-as-a-service --ignore-not-found
-oc delete llminferenceservice granite4-tiny -n ws-models --ignore-not-found --wait=true
+oc delete maasmodelref qwen2-5-1-5b-instruct -n ws-models --ignore-not-found
+oc delete maassubscription qwen-gold qwen-bronze -n models-as-a-service --ignore-not-found
+oc delete maasauthpolicy qwen-access -n models-as-a-service --ignore-not-found
+oc delete llminferenceservice qwen2-5-1-5b-instruct -n ws-models --ignore-not-found --wait=true
 oc delete maastenantconfigs.maas.opendatahub.io --all -n models-as-a-service --ignore-not-found --wait=true
 oc delete aitenants.maas.opendatahub.io --all -n ai-tenants --ignore-not-found --wait=true
 oc delete deploy maas-api -n redhat-ai-gateway-infra --ignore-not-found --wait=true
@@ -214,7 +208,10 @@ oc patch datasciencecluster default-dsc --type merge \
 oc wait --for=delete deploy/maas-controller -n redhat-ods-applications --timeout=300s &amp;&amp;
   oc annotate configs.maas.opendatahub.io default maas.opendatahub.io/default-aitenant-bootstrapped-
 oc delete namespace models-as-a-service redhat-ai-gateway-infra ai-tenants --ignore-not-found --wait=true
-oc delete resourceclaim shared-l4 -n ws-models --ignore-not-found
+oc delete resourceclaim shared-l40s -n ws-models --ignore-not-found
+oc delete configmap workshop-model -n ws-models --ignore-not-found
+oc delete deployment gpu-fake-gpu -n user-user1 --ignore-not-found
+oc delete deployment gpu-fake-gpu -n user-user2 --ignore-not-found
 oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
   -p '{"spec":{"dashboardConfig":{"modelAsService":false,"observabilityDashboard":false}}}'
 oc delete telemetrypolicy maas-telemetry -n openshift-ingress --ignore-not-found
@@ -234,7 +231,7 @@ oc get gateway -n openshift-ingress</code></pre>
 <p>預期結果：每個對象報告 <code>deleted</code>（若不存在則跳過），最後一條命令僅列出 <code>data-science-gateway</code>（OpenShift AI 自有的）。</p>
 </div>
 <div class="paragraph">
-<p>然後刪除第一天（RHOAI 叢集）的資源，先刪除模型伺服器和注冊表，最後刪除 GPU 棧：</p>
+<p>然後刪除模型專案、GPU 測試專案和注冊表，最後刪除 GPU 棧：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -298,7 +295,7 @@ done</code></pre>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d3-module-04-lab-llmd-optional.html" class="query-params-link">llm-d 分散式推理【選修】</a></span>
+  <span class="prev"><a href="d3-module-05-lab-llmd-optional.html" class="query-params-link">llm-d 分散式推理【選修】</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

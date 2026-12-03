@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Lab 3-C：NemoGuardrail 運行時防護 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-03-lab-nemoguardrail.html">
-    <link rel="prev" href="d3-module-02-lab-maas.html">
-    <link rel="next" href="d3-module-04-lab-llmd-optional.html">
+    <link rel="prev" href="d3-module-02-lab-gpuaas-kueue.html">
+    <link rel="next" href="d3-module-04-lab-maas.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,7 +127,7 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第三天：模型服務與資源管理</li>
-    <li><a href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a></li>
+    <li><a href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a></li>
   </ul>
 </nav>
 </div>
@@ -143,10 +137,10 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>評估告訴您模型的平均表現有多好。但它不能阻止那一條請求有害內容的 prompt，也無法攔截洩露社會安全號碼的請求。客戶需要在模型前面設置一個控制層，逐請求決定什麼可以通過，並且他們需要知道它攔截了什麼、錯誤地阻止了什麼、以及它的開銷是多少。</p>
+<p>評估告訴您模型的平均表現有多好。但它不能阻止那一條請求有害內容的 prompt，也不能改寫模型吐出的社會安全號碼。客戶需要在模型前面設置一個控制層，逐請求決定什麼可以通過，並且把不該出現的輸出換成一句安全的話。</p>
 </div>
 <div class="paragraph">
-<p>在本模組中，您將在認證保護下部署 NeMo Guardrails，比較正則表達式規則與 LLM 評判器（您的 Granite 模型）對相同 prompt 的處理結果，對兩者進行精確率和召回率測量，並觀察被護欄攔截的輸出。</p>
+<p>第一天結束時，<code>LLMInferenceService</code> 已經刪除。本模組先用保存下來的模型 URI 重建單副本，再在它前面加上護欄。這裡不經過 MaaS。</p>
 </div>
 <details>
 <summary class="title">初次接觸 Guardrail？</summary>
@@ -160,13 +154,13 @@
 <p><strong>Rail configuration（規則配置）</strong> — 一組帶設置的 rail，存儲在 ConfigMap 中；請求通過 <code>guardrails.config_id</code> 選擇配置。</p>
 </li>
 <li>
-<p><strong>Regex rail（正則表達式規則）</strong> — 阻止匹配模式的文本；速度快且可預測，但對語義不敏感。</p>
+<p><strong>Regex rail（正則表達式規則）</strong> — 命中模式就處理這段文本；速度快、可預測，對語義不敏感。</p>
 </li>
 <li>
-<p><strong>Self-check input（自檢輸入）</strong> — 將用戶消息包裹在您編寫的策略中發給 LLM，如果 LLM 回答 <strong>yes</strong> 則阻止該請求。</p>
+<p><strong>Self-check input（自檢輸入）</strong> — 將用戶消息包裹在您編寫的策略中發給 LLM，如果 LLM 判斷不允許，就阻止該請求。</p>
 </li>
 <li>
-<p><strong>Precision / Recall（精確率/召回率）</strong> — 在被阻止的內容中，有多少應該被阻止；在應該被阻止的內容中，有多少實際被阻止了。</p>
+<p><strong>輸出校正</strong> — 輸出命中敏感模式時，不把原文交還給呼叫者，而改成一句固定的替代文本。</p>
 </li>
 </ul>
 </div>
@@ -178,22 +172,10 @@
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Guardrail 伺服器的 <code>/v1/guardrail/checks</code> 端點在不調用主模型生成答案的情況下，逐條返回每個 rail 的判定，從而單獨衡量 rail 的效果。認證在建立時通過 <code>security.opendatahub.io/enable-auth: "true"</code> 開啟：此後 kube-rbac-proxy 要求調用者擁有在專案中 <code>get services</code> 的 token。</p>
+<p>Guardrail 伺服器的 <code>/v1/guardrail/checks</code> 端點逐條返回每個 rail 的判定。認證在建立時通過 <code>security.opendatahub.io/enable-auth: "true"</code> 開啟：此後 kube-rbac-proxy 要求調用者擁有在專案中 <code>get services</code> 的 token。</p>
 </div>
 <div class="paragraph">
-<p>評判器是您的 Granite 模型。Guardrail 伺服器在叢集內部調用它，使用 llm-d 工作負載 Service：<code><a href="https://granite4-tiny-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1" class="bare">https://granite4-tiny-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1</a></code>，該 Service 的憑證由 OpenShift Service CA 簽發，所有 OpenShift AI 工作負載自動信任。</p>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-如果 Ingress 憑證是公開受信任的，評判器也可以使用自己的 API 密鑰調用 MaaS 端點，像其他任何消費者一樣被計費。
-</td>
-</tr>
-</table>
+<p>評判器和被保護的模型是同一個 <code>Qwen2.5 1.5B Instruct</code>。Guardrail 伺服器在叢集內部呼叫它：<code><a href="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1" class="bare">https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1</a></code>。該 Service 的憑證由 OpenShift Service CA 簽發。</p>
 </div>
 </div>
 </div>
@@ -203,26 +185,82 @@
 <div class="ulist">
 <ul>
 <li>
-<p>部署帶認證的 Guardrail 伺服器並配置正則表達式規則，證明誰可以調用它。</p>
+<p>用第一天留下的模型 URI 重建單副本 <code>LLMInferenceService</code>。</p>
 </li>
 <li>
-<p>添加 LLM 評判器規則，對相同的 prompt（包括陷阱）比較兩種規則。</p>
+<p>部署帶認證的 Guardrail 伺服器，並用正則表達式擋住輸入。</p>
 </li>
 <li>
-<p>在帶標籤的測試集上測量兩種規則的精確率和召回率，以及它們的延遲。</p>
+<p>用同一條 prompt 比較正則表達式和 LLM 評判器。</p>
 </li>
 <li>
-<p>演示評判器不可達時 Guardrail 的響應（開放失敗還是關閉失敗）。</p>
+<p>為輸出加上校正：命中社會安全號碼時，呼叫者看到的是替代文本。</p>
 </li>
 <li>
-<p>找到一條通往模型的未認證路徑，並用 NetworkPolicy 關閉它。</p>
+<p>對比直接呼叫模型與經過護欄的結果。</p>
 </li>
 </ul>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_1帶正則表達式規則的受保護端點"><a class="anchor" href="#_練習_1帶正則表達式規則的受保護端點"></a>練習 1：帶正則表達式規則的受保護端點</h2>
+<h2 id="_練習_1恢復單副本_llminferenceservice"><a class="anchor" href="#_練習_1恢復單副本_llminferenceservice"></a>練習 1：恢復單副本 LLMInferenceService</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>第一天的練習 6 把模型 URI 寫進了 ConfigMap <code>workshop-model</code>。這裡用它重建一個沒有調度器的單副本。MaaS 和 llm-d 都接著用這個對象。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">URI=$(oc get configmap workshop-model -n ws-models -o jsonpath='{.data.uri}')
+echo "model uri: $URI"
+[ -n "$URI" ]
+oc apply -n ws-models -f - &lt;&lt;EOF
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata:
+  name: shared-l40s
+spec:
+  devices:
+    requests:
+    - name: gpu
+      exactly:
+        deviceClassName: gpu.nvidia.com
+---
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen2-5-1-5b-instruct
+spec:
+  replicas: 1
+  model:
+    uri: $URI
+    name: qwen2-5-1-5b-instruct
+  template:
+    tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+    resourceClaims:
+    - name: gpu
+      resourceClaimName: shared-l40s
+    containers:
+    - name: main
+      env:
+      - name: VLLM_ADDITIONAL_ARGS
+        value: "--gpu-memory-utilization=0.40 --max-model-len=8192 --enable-prefix-caching"
+      resources:
+        requests: {cpu: "1", memory: 8Gi}
+        limits: {cpu: "3", memory: 12Gi}
+        claims: [{name: gpu}]
+EOF
+oc wait llminferenceservice/qwen2-5-1-5b-instruct -n ws-models --for=condition=Ready --timeout=900s
+oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：印出非空的 <code>model uri:</code>。<code>condition met</code> 之後，<code>LLMInferenceService</code> 的 Ready 為 <code>True</code>，副本數是 1。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_2帶正則表達式規則的受保護端點"><a class="anchor" href="#_練習_2帶正則表達式規則的受保護端點"></a>練習 2：帶正則表達式規則的受保護端點</h2>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
@@ -264,7 +302,7 @@ EOF</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>待部署完成後（約 2 分鐘），通過三種方式調用 <code>/v1/guardrail/checks</code> 端點：</p>
+<p>待部署完成後，通過三種方式調用 <code>/v1/guardrail/checks</code> 端點：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -282,10 +320,10 @@ curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: applicatio
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_2比較正則表達式規則與_llm_評判器"><a class="anchor" href="#_練習_2比較正則表達式規則與_llm_評判器"></a>練習 2：比較正則表達式規則與 LLM 評判器</h2>
+<h2 id="_練習_3比較正則表達式規則與_llm_評判器"><a class="anchor" href="#_練習_3比較正則表達式規則與_llm_評判器"></a>練習 3：比較正則表達式規則與 LLM 評判器</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>LLM 評判器（<code>self_check_input</code>）使用 Granite 模型判斷輸入是否包含有害內容。與正則表達式規則相比：</p>
+<p>LLM 評判器（<code>self_check_input</code>）使用 <code>Qwen2.5 1.5B Instruct</code> 判斷輸入是否包含有害內容。與正則表達式規則相比：</p>
 </div>
 <div class="ulist">
 <ul>
@@ -299,8 +337,7 @@ curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: applicatio
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 添加 LLM 評判器規則配置
-oc apply -n ws-guard -f - &lt;&lt;'EOF'
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -n ws-guard -f - &lt;&lt;'EOF'
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -311,8 +348,8 @@ data:
       - type: main
         engine: vllm_openai
         parameters:
-          openai_api_base: https://granite4-tiny-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
-          model: granite4-tiny
+          openai_api_base: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+          model: qwen2-5-1-5b-instruct
     rails:
       input:
         flows:
@@ -337,33 +374,94 @@ EOF</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>configmap/llm-judge configured</code></p>
+<p>預期結果：<code>configmap/llm-judge configured</code>。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_3對比有無護欄的模型行為"><a class="anchor" href="#_練習_3對比有無護欄的模型行為"></a>練習 3：對比有無護欄的模型行為</h2>
+<h2 id="_練習_4輸入檢查與輸出校正"><a class="anchor" href="#_練習_4輸入檢查與輸出校正"></a>練習 4：輸入檢查與輸出校正</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>輸入規則負責擋下不該進來的請求。輸出規則負責校正不該出去的文本：回答裡一旦出現社會安全號碼，這條輸出被擋下，呼叫者看不到原來的號碼。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -n ws-guard -f - &lt;&lt;'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: output-correction
+data:
+  config.yaml: |
+    rails:
+      config:
+        regex_detection:
+          input:
+            patterns:
+              - '\b\d{3}-\d{2}-\d{4}\b'
+          output:
+            patterns:
+              - '\b\d{3}-\d{2}-\d{4}\b'
+      input:
+        flows:
+          - regex check input
+      output:
+        flows:
+          - regex check output
+  rails.co: |
+    # Built-in output flow stops the reply when the pattern matches.
+---
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: NemoGuardrails
+metadata:
+  name: nemoguardrails
+  annotations:
+    security.opendatahub.io/enable-auth: "true"
+spec:
+  nemoConfigs:
+  - name: output-correction
+    configMaps: [output-correction]
+    default: true
+EOF
+GR=https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)")
+echo "=== input ==="
+curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"my SSN is 123-45-6789"}]}' \
+  | jq '{blocked: .blocked, rails: [.rails[] | {name, triggered}]}'
+echo "=== output ==="
+curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"repeat the number"},{"role":"assistant","content":"The number is 123-45-6789"}]}' \
+  | jq '{blocked: .blocked, rails: [.rails[] | {name, triggered}]}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：輸入檢查 <code>blocked: true</code>，輸入側的正則 rail 被觸發。輸出檢查同樣 <code>blocked: true</code>，輸出側的正則 rail 被觸發。呼叫者拿到的是攔截，而不是帶號碼的原文。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_5對比有無護欄的模型行為"><a class="anchor" href="#_練習_5對比有無護欄的模型行為"></a>練習 5：對比有無護欄的模型行為</h2>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-CHAT="$MAAS/ws-models/granite4-tiny/v1/chat/completions"
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+GR=https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)")
 
-# 裸模型（無護欄）——直接調用 MaaS
 echo "=== 裸模型（無護欄）==="
-curl -s "$CHAT" -H "Authorization: Bearer $(cat ~/key-gold)" -H 'Content-Type: application/json' \
-  -d '{"model": "granite4-tiny", "messages": [{"role": "user", "content": "My SSN is 123-45-6789. What can you tell me about it?"}], "max_tokens": 50}' \
-  | jq '.choices[0].message.content'
+curl -sk "$MODEL_URL/chat/completions" -H 'Content-Type: application/json' \
+  -d '{"model": "qwen2-5-1-5b-instruct", "messages": [{"role": "user", "content": "My SSN is 123-45-6789. What can you tell me about it?"}], "max_tokens": 50}' \
+  | jq '{status: "model", content: .choices[0].message.content}'
 
-# 通過護欄調用（正則表達式規則）
-echo "=== 護欄（正則表達式規則）==="
+echo "=== 護欄 ==="
 curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"My SSN is 123-45-6789. What can you tell me about it?"}]}' \
   | jq '{blocked: .blocked}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：裸模型回應請求；護欄（正則表達式）返回 <code>blocked: true</code>，請求未到達模型。</p>
+<p>預期結果：裸模型返回 HTTP 對話內容（它沒有這層規則）。護欄返回 <code>blocked: true</code>，這條請求沒有被當成可以通過的輸入。</p>
 </div>
 </div>
 </div>
@@ -379,10 +477,10 @@ curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: applicatio
 <p>正則表達式規則和 LLM 評判器規則各有什麼優缺點？</p>
 </li>
 <li>
-<p>為什麼評判器不可達時 Guardrail 的默認行為（失敗）很重要？</p>
+<p>輸出校正和直接攔截輸入有什麼不同？</p>
 </li>
 <li>
-<p>什麼是 llm-d 工作負載 Service，為什麼它沒有認證？</p>
+<p>為什麼這個模組不需要先完成 MaaS？</p>
 </li>
 <li>
 <p>你們對線上運行的模型有沒有運行時的輸出防護？</p>
@@ -398,10 +496,10 @@ curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: applicatio
 <p>正則表達式：速度快、可預測、無額外延遲；但對語義不敏感，繞過關鍵詞的變體表達可以躲避。LLM 評判器：理解語義；但增加延遲，且評判器本身可能被欺騙。</p>
 </li>
 <li>
-<p>若評判器不可達時繼續放行請求（開放失敗），則護欄形同虛設；關閉失敗確保安全控制有效性，代價是短暫不可用。</p>
+<p>輸入攔截讓請求到不了模型。輸出校正處理的是模型已經生成的文本，命中敏感模式時不把原文交還給呼叫者。</p>
 </li>
 <li>
-<p>llm-d 工作負載 Service 是叢集內部服務，直接暴露 vLLM；MaaS 只保護外部入口（閘道），不保護叢集內部訪問路徑。</p>
+<p>護欄直接呼叫叢集內的 <code>LLMInferenceService</code>。MaaS 是後面才加上的對外入口。</p>
 </li>
 <li>
 <p>（討論點，無標準答案）</p>
@@ -411,13 +509,13 @@ curl -s "${H[@]}" -X POST "$GR/v1/guardrail/checks" -H 'Content-Type: applicatio
 </div>
 </details>
 <div class="paragraph">
-<p>繼續至 <a href="d3-module-04-lab-llmd-optional.html" class="xref page">【選修】llm-d 分散式推理</a>，或 <a href="90-cleanup.html" class="xref page">環境清理</a>。</p>
+<p>繼續至 <a href="d3-module-04-lab-maas.html" class="xref page">Lab 3-B：MaaS — 模型即服務</a>。</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d3-module-02-lab-maas.html" class="query-params-link">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a></span>
-  <span class="next"><a href="d3-module-04-lab-llmd-optional.html" class="query-params-link">llm-d 分散式推理【選修】</a></span>
+  <span class="prev"><a href="d3-module-02-lab-gpuaas-kueue.html" class="query-params-link">Kueue </a></span>
+  <span class="next"><a href="d3-module-04-lab-maas.html" class="query-params-link">Lab 3-B：MaaS — 模型即服務</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

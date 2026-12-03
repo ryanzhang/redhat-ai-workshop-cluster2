@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>lm-eval 質量基線 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-02-lab-lm-eval.html">
-    <link rel="prev" href="d2-module-01-lab-garak.html">
-    <link rel="next" href="d2-module-03-lab-guidellm.html">
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d1-module-03-lab-lm-eval.html">
+    <link rel="prev" href="d1-module-02-lab-guidellm.html">
+    <link rel="next" href="d2-module-01-lab-model-registry.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -132,8 +126,8 @@
 <nav class="breadcrumbs" aria-label="breadcrumbs">
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
-    <li>第二天：模型安全評估與治理記錄</li>
-    <li><a href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a></li>
+    <li>第一天：EvalHub</li>
+    <li><a href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a></li>
   </ul>
 </nav>
 </div>
@@ -142,25 +136,11 @@
 <h1 class="page">lm-eval 質量基線</h1>
 <div id="preamble">
 <div class="sectionbody">
-<div class="admonitionblock tip">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-tip" title="Tip"></i>
-</td>
-<td class="content">
 <div class="paragraph">
-<p>本 Lab 為可選（60 分鐘）。如上午時間允許，建議在 garak 安全評估完成後進行。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。</p>
-</div>
-</td>
-</tr>
-</table>
+<p>每位客戶最終都會問：<em>這個模型對我們有多好？我們怎麼知道它何時變差？</em> 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。</p>
 </div>
 <div class="paragraph">
-<p>在第一天，模型自信地給出了關於 Kubernetes 的錯誤答案。每位客戶最終都會問：<em>這個模型對我們有多好？我們怎麼知道它何時變差？</em> 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。</p>
-</div>
-<div class="paragraph">
-<p>在本模組中，您將部署 EvalHub（OpenShift AI 的評估服務），了解它可以執行哪些評估，通過 API 密鑰對您的 MaaS 模型執行標準基準測試，並解讀分數的含義與局限。</p>
+<p>在本模組中，您將確認 EvalHub 已就緒，對叢集內的 <code>LLMInferenceService</code> 執行標準基準，並從 Dashboard 再跑一次。本模組結束時刪除這個推理服務，把 L40S 讓給第三天。</p>
 </div>
 <details>
 <summary class="title">初次接觸模型評估？</summary>
@@ -192,10 +172,7 @@
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>EvalHub 是每個 namespace 中的一個 <code>EvalHub</code> 資源。您以 JSON 格式將評估作為 Job 提交到其 REST API（每個 Job 沒有對應的 CR）。對於 Job 中的每個基準，EvalHub 啟動一個 Kubernetes Job，其適配器（此處為 LM Evaluation Harness）將基準問題發送給模型 URL 並對答案評分。Job 的 sidecar 從您在請求中指定的 Secret（<code>model.auth.secret_ref</code>）中注入模型憑證：MaaS 使用 <code>api-key</code>，以及用於信任其閘道的 <code>ca_cert</code>。</p>
-</div>
-<div class="paragraph">
-<p>由於模型在 MaaS 後面，評估自己的 token 會被計入其密鑰所屬訂閱，與任何其他消費者一樣。</p>
+<p>EvalHub 是每個 namespace 中的一個 <code>EvalHub</code> 資源。您以 JSON 格式將評估作為 Job 提交到其 REST API（每個 Job 沒有對應的 CR）。對於 Job 中的每個基準，EvalHub 啟動一個 Kubernetes Job，其適配器（此處為 LM Evaluation Harness）將基準問題發送給模型 URL 並對答案評分。Job 的 sidecar 從您在請求中指定的 Secret（<code>model.auth.secret_ref</code>）讀取 <code>api-key</code>。現在的目標是叢集內的 <code>LLMInferenceService</code>，前面還沒有 MaaS 閘道。</p>
 </div>
 <div class="paragraph">
 <p>Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參數作為 MLflow run 記錄。</p>
@@ -208,19 +185,22 @@
 <div class="ulist">
 <ul>
 <li>
-<p>部署 EvalHub，通過其 API 和 Dashboard 探索可用的 provider 和基準。</p>
+<p>確認 EvalHub 已部署，通過其 API 和 Dashboard 探索可用的 provider 和基準。</p>
 </li>
 <li>
-<p>使用存儲在 Secret 中的 API 密鑰對 MaaS 發布的模型執行基準測試。</p>
+<p>對叢集內的 <code>LLMInferenceService</code> 執行基準測試。</p>
 </li>
 <li>
 <p>解讀分數及其標準誤差，並說明分數不能證明什麼。</p>
 </li>
 <li>
-<p>演示錯誤密鑰會導致評估明顯失敗，而非靜默失敗。</p>
+<p>看到錯誤密鑰仍然得到 200：這個端點還沒有 MaaS / Kuadrant。</p>
 </li>
 <li>
-<p>從 Dashboard 執行相同評估，並在 MLflow 中比較兩次 run。</p>
+<p>從 Dashboard 執行相同評估。</p>
+</li>
+<li>
+<p>刪除 <code>LLMInferenceService</code>，並確認它的 ResourceClaim 已經消失。</p>
 </li>
 </ul>
 </div>
@@ -290,10 +270,10 @@ oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --ty
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：約 20 秒內，<code>deployment "evalhub" successfully rolled out</code>，<code>phase Ready, providers ["lm-evaluation-harness","garak"]</code>，兩個 ServiceAccount，以及 <code>odh-dashboard-config patched</code>。</p>
+<p>預期結果：<code>deployment "evalhub" successfully rolled out</code>，<code>phase Ready, providers ["lm-evaluation-harness","garak"]</code>，兩個 ServiceAccount，以及 <code>odh-dashboard-config patched</code>。</p>
 </div>
 <div class="paragraph">
-<p>打補丁約一分鐘後，OpenShift AI Dashboard 顯示 <strong>Develop &amp; train</strong> → <strong>Evaluations</strong>（標注 <strong>Tech Preview</strong>）。</p>
+<p>OpenShift AI Dashboard 顯示 <strong>Develop &amp; train</strong> → <strong>Evaluations</strong>（標注 <strong>Tech Preview</strong>）。</p>
 </div>
 </div>
 </div>
@@ -318,27 +298,20 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_3評估_maas_模型"><a class="anchor" href="#_練習_3評估_maas_模型"></a>練習 3：評估 MaaS 模型</h2>
+<h2 id="_練習_3評估叢集內的模型"><a class="anchor" href="#_練習_3評估叢集內的模型"></a>練習 3：評估叢集內的模型</h2>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat ~/key-gold 2&gt;/dev/null)" "$MAAS/maas-api/v1/models")
-if [ "$code" != 200 ]; then
-  echo "gold key not usable (HTTP $code): minting a new one"
-  resp=$(curl -s -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
-    -d '{"name":"workshop-gold-m8","expiresIn":"72h","subscription":"granite-gold"}')
-  key=$(jq -r '.key // empty' &lt;&lt;&lt;"$resp")
-  case "$key" in sk-oai-*) printf '%s' "$key" &gt; ~/key-gold ;; *) echo "minting failed: $resp" ;; esac
-fi
-oc create secret generic maas-model -n ws-eval --from-literal=api-key="$(cat ~/key-gold)" \
-  --from-file=ca_cert=$HOME/ingress-ca.crt --dry-run=client -o yaml | oc apply -f -
-MAAS_URL=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')/ws-models/granite4-tiny/v1
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
+MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+oc create secret generic model-access -n ws-eval --from-literal=api-key=workshop-internal \
+  --dry-run=client -o yaml | oc apply -f -
 submit() {
-  jq -n --arg n "$1" --arg u "$MAAS_URL" --arg s "$2" '{name: $n,
-    model: {url: $u, name: "granite4-tiny", auth: {secret_ref: $s}}, experiment: {name: "granite-evals"},
+  jq -n --arg n "$1" --arg u "$MODEL_URL" --arg s "$2" '{name: $n,
+    model: {url: $u, name: "qwen2-5-1-5b-instruct", auth: {secret_ref: $s}}, experiment: {name: "qwen-evals"},
     benchmarks: [{id: "arc_easy", provider_id: "lm_evaluation_harness",
-      parameters: {num_examples: 50, num_few_shot: 0, tokenizer: "ibm-granite/granite-4.0-h-tiny"}}]}' |
+      parameters: {num_examples: 50, num_few_shot: 0, tokenizer: "Qwen/Qwen2.5-1.5B-Instruct"}}]}' |
   curl -s "${H[@]}" -H 'Content-Type: application/json' -X POST "$EH/api/v1/evaluations/jobs" -d @- &gt; ~/eval-submit.json
   jq -er '.resource.id // empty' ~/eval-submit.json || { echo "submission refused: $(cat ~/eval-submit.json)" &gt;&amp;2; return 1; }
 }
@@ -354,69 +327,64 @@ await() {
   done
   curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$1" | jq '{state: .status.state, error: .status.benchmarks[0].error_message.message,
     metrics: .results.benchmarks[0].metrics, test: .results.test, mlflow_experiment: .resource.mlflow_experiment_id}'
-}
-Q=https://$(oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}')/api/v1/query
-gold_tokens() { curl -s -G -H "Authorization: Bearer $(oc whoami -t)" "$Q" \
-  --data-urlencode 'query=sum(authorized_hits{subscription="granite-gold"})' | jq -r '.data.result[0].value[1] // "0"'; }</code></pre>
+}</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>secret/maas-model created</code>。代碼塊定義了 <code>submit</code>、<code>await</code> 和 <code>gold_tokens</code> 函數，供本模組後續使用。</p>
+<p>預期結果：<code>secret/model-access created</code> 或 <code>configured</code>。代碼塊定義了 <code>submit</code> 和 <code>await</code>。</p>
 </div>
 <div class="paragraph">
 <p>現在提交 Job 並等待結果：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">GOLD_BEFORE=$(gold_tokens); echo "gold tokens before: $GOLD_BEFORE"
-JOB=$(submit granite-arc-easy maas-model) &amp;&amp; echo "job $JOB"
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">JOB=$(submit qwen-arc-easy model-access) &amp;&amp; echo "job $JOB"
 oc get jobs -n ws-eval
 await "$JOB"</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：金訂閱的當前 token 數、一個 Job ID；約兩分鐘後顯示 <code>"state": "completed"</code>、<code>"acc": 0.56</code>、<code>"acc_stderr": 0.0709…</code>，<code>test</code> 塊 <code>{"score": 0.56, "threshold": 0.5, "pass": true}</code>。</p>
+<p>預期結果：一個 Job ID；Job 結束時 <code>state</code> 為 <code>completed</code>，<code>metrics</code> 裡有 <code>acc</code> 和 <code>acc_stderr</code>，<code>test</code> 裡有 <code>score</code>、<code>threshold</code> 和 <code>pass</code>。不要把某一次的分數當成這個模型的固定成績。</p>
 </div>
 <div class="paragraph">
-<p>數字的含義：模型在 50 道簡單科學題中答對約 56%，標準誤差約 7 個百分點。<code>test</code> 判斷將分數與預設門檻 0.5 比較；這是您為自己的用例設置的門檻，不是質量認證。</p>
+<p><code>test</code> 把分數和預設門檻 0.5 比較。這是您為自己的用例設置的門檻，不是質量認證。50 道題的標準誤差很大，所以一次 <code>pass: true</code> 只說明這次樣本過了這道門檻。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_4錯誤密鑰負控實驗"><a class="anchor" href="#_練習_4錯誤密鑰負控實驗"></a>練習 4：錯誤密鑰（負控實驗）</h2>
+<h2 id="_練習_4錯誤密鑰可選負控"><a class="anchor" href="#_練習_4錯誤密鑰可選負控"></a>練習 4：錯誤密鑰（可選負控）</h2>
 <div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+本練習可以跳過。這個端點還沒有 MaaS / Kuadrant，錯誤密鑰不會被拒絕。這是預期結果，用來說明「有一把鑰匙」和「有人在檢查這把鑰匙」不是同一件事。
+</td>
+</tr>
+</table>
+</div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc create secret generic maas-model-bad -n ws-eval --from-literal=api-key=sk-oai-not-a-real-key \
-  --from-file=ca_cert=$HOME/ingress-ca.crt --dry-run=client -o yaml | oc apply -f -
-BAD=$(submit granite-arc-easy-badkey maas-model-bad) &amp;&amp; await "$BAD"</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+curl -sk -o /dev/null -w 'bad key: %{http_code}\n' "$MODEL_URL/models" \
+  -H 'Authorization: Bearer sk-oai-not-a-real-key'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>"state": "failed"</code>，<code>"error": "Model endpoint returned HTTP 403: …"</code>，且沒有指標。MaaS 對未知密鑰返回 403。評估明顯失敗，而非輸出一個分數。</p>
+<p>預期結果：<code>bad key: 200</code>。服務沒有檢查這把鑰匙。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_5評估本身也是_maas_的消費者"><a class="anchor" href="#_練習_5評估本身也是_maas_的消費者"></a>練習 5：評估本身也是 MaaS 的消費者</h2>
+<h2 id="_練習_5從_dashboard_執行相同評估"><a class="anchor" href="#_練習_5從_dashboard_執行相同評估"></a>練習 5：從 Dashboard 執行相同評估</h2>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">for i in $(seq 1 12); do [ "$(gold_tokens)" != "$GOLD_BEFORE" ] &amp;&amp; break; sleep 15; done
-echo "gold tokens: before $GOLD_BEFORE, now $(gold_tokens), charged by the evaluation: $(( $(gold_tokens | cut -d. -f1) - ${GOLD_BEFORE%%.*} ))"</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>預期結果：<code>gold tokens: before …, now …, charged by the evaluation: …</code>，大約消耗 6,000 個 token。</p>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_練習_6從_dashboard_執行相同評估"><a class="anchor" href="#_練習_6從_dashboard_執行相同評估"></a>練習 6：從 Dashboard 執行相同評估</h2>
-<div class="sectionbody">
-<div class="listingblock execute">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">echo "Endpoint URL: $MAAS_URL"</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+echo "Endpoint URL: $MODEL_URL"</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -428,16 +396,16 @@ echo "gold tokens: before $GOLD_BEFORE, now $(gold_tokens), charged by the evalu
 <p>點擊 <strong>Start evaluation run</strong> → <strong>Benchmark</strong>，在 <strong>Basic science Q&amp;A</strong> 卡片上點擊 <strong>Select benchmark</strong>。</p>
 </li>
 <li>
-<p><strong>Evaluation name</strong>：<code>granite-arc-easy-gui</code>。<strong>MLflow Experiment</strong>：<code>granite-evals</code>。</p>
+<p><strong>Evaluation name</strong>：<code>qwen-arc-easy-gui</code>。<strong>MLflow Experiment</strong>：<code>qwen-evals</code>。</p>
 </li>
 <li>
-<p><strong>Source</strong>：<code>Model</code>。<strong>Model</strong>：<code>Other (External endpoint)</code>。填入 Endpoint URL 和密鑰。</p>
+<p><strong>Source</strong>：<code>Model</code>。<strong>Model</strong>：<code>Other (External endpoint)</code>。填入上面的 Endpoint URL，密鑰填 <code>workshop-internal</code>。</p>
 </li>
 <li>
 <p>點擊 <strong>Validate connection</strong>。預期結果：<strong>Connection established successfully</strong>。</p>
 </li>
 <li>
-<p><strong>Benchmark threshold</strong>：<code>50</code>。<strong>Benchmark parameters</strong>：<code>{"num_examples": 50, "num_few_shot": 0, "tokenizer": "ibm-granite/granite-4.0-h-tiny"}</code>。</p>
+<p><strong>Benchmark threshold</strong>：<code>50</code>。<strong>Benchmark parameters</strong>：<code>{"num_examples": 50, "num_few_shot": 0, "tokenizer": "Qwen/Qwen2.5-1.5B-Instruct"}</code>。</p>
 </li>
 <li>
 <p>點擊 <strong>Start evaluation run</strong>。</p>
@@ -446,13 +414,37 @@ echo "gold tokens: before $GOLD_BEFORE, now $(gold_tokens), charged by the evalu
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">GUI_JOB=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | select(.name == "granite-arc-easy-gui") | .resource.id' | head -1)
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">GUI_JOB=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | select(.name == "qwen-arc-easy-gui") | .resource.id' | head -1)
 await "$GUI_JOB"
 curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \(.status.state)  acc=\(.results.benchmarks[0].metrics.acc // "-")"'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：約兩分鐘後 <code>"state": "completed"</code>，指標與練習 3 相同；每個 Job 一行摘要。</p>
+<p>預期結果：<code>state</code> 為 <code>completed</code>，摘要裡能看到 <code>acc</code>。頁面上的按鈕文字若與上述標籤不一致，以控制台上實際看到的為準。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_6拆除_llminferenceservice"><a class="anchor" href="#_練習_6拆除_llminferenceservice"></a>練習 6：拆除 LLMInferenceService</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>把模型 URI 留在 ConfigMap 裡，第三天的護欄實驗要用它重建同一個模型。然後刪除推理服務，並等到它占用的 ResourceClaim 消失。Model Registry、EvalHub 和 MLflow 都保留。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">URI=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models -o jsonpath='{.spec.model.uri}')
+echo "model uri: $URI"
+[ -n "$URI" ]
+oc create configmap workshop-model -n ws-models --from-literal=uri="$URI" \
+  --dry-run=client -o yaml | oc apply -f -
+oc delete llminferenceservice qwen2-5-1-5b-instruct -n ws-models --wait=true
+until [ -z "$(oc get resourceclaims -n ws-models -o name 2&gt;/dev/null | grep qwen2-5-1-5b-instruct || true)" ]; do sleep 3; done
+oc get llminferenceservice -n ws-models
+oc get resourceclaims -n ws-models</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：先印出非空的 <code>model uri:</code>。<code>llminferenceservice.serving.kserve.io "qwen2-5-1-5b-instruct" deleted</code>。最後兩條列出命令裡不再有 <code>qwen2-5-1-5b-instruct</code>。</p>
 </div>
 </div>
 </div>
@@ -468,13 +460,13 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \
 <p>如何向 EvalHub 提交評估，實際執行的是什麼？</p>
 </li>
 <li>
-<p>評估如何向模型認證，憑證存放在哪裡？</p>
+<p>評估如何找到模型，憑證存放在哪裡？</p>
 </li>
 <li>
-<p>50 道題上 <code>acc 0.56 ± 0.07</code> 允許您聲明什麼，不允許聲明什麼？</p>
+<p>一次 <code>arc_easy</code> 的 <code>acc</code> 和 <code>acc_stderr</code> 允許您聲明什麼，不允許聲明什麼？</p>
 </li>
 <li>
-<p>為什麼錯誤密鑰導致 Job 失敗是有價值的？</p>
+<p>為什麼錯誤密鑰仍然得到 200？</p>
 </li>
 </ul>
 </div>
@@ -487,26 +479,26 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs" | jq -r '.items[] | "\(.name)  \
 <p>以 JSON 格式 POST 到 <code>/api/v1/evaluations/jobs</code>（帶 token 和 <code>X-Tenant</code> 請求頭）；EvalHub 為每個基準啟動一個 Kubernetes Job，其中 provider 的適配器查詢模型並評分。</p>
 </li>
 <li>
-<p>Job 的 sidecar 讀取 <code>model.auth.secret_ref</code> 中指定的 Secret：<code>api-key</code> 用於 <code>Authorization</code> 請求頭，<code>ca_cert</code> 用於驗證閘道。</p>
+<p>Job 讀取 Secret <code>model-access</code> 裡的 <code>api-key</code>，並呼叫叢集內的 <code>LLMInferenceService</code> 工作負載 Service。這個 Service 目前不檢查該密鑰。</p>
 </li>
 <li>
-<p>在此樣本上，模型能正確回答約一半至三分之二的簡單科學題。不能證明它對您的領域準確、安全，或比標準誤差範圍內分數更高的其他模型更好。</p>
+<p>分數描述的是這 50 道題上的這一次結果，而且帶有標準誤差。不能證明模型對您的領域準確、安全，或穩定地優於另一個落在誤差範圍內的模型。</p>
 </li>
 <li>
-<p>靜默回退會為其他內容生成分數，或根本不生成分數，而沒有人注意到；失敗的 Job 是可見且可告警的。</p>
+<p>因為前面還沒有 MaaS / Kuadrant。密鑰要到第三天的 MaaS 才開始被檢查。</p>
 </li>
 </ul>
 </div>
 </div>
 </details>
 <div class="paragraph">
-<p>繼續至 <a href="d2-module-03-lab-guidellm.html" class="xref page">GuideLLM 性能基線</a>。</p>
+<p>繼續至 <a href="d2-module-01-lab-model-registry.html" class="xref page">Model Registry 治理記錄</a>。</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d2-module-01-lab-garak.html" class="query-params-link">garak 安全評估（40 分鐘）</a></span>
-  <span class="next"><a href="d2-module-03-lab-guidellm.html" class="query-params-link">GuideLLM 性能基線（40 分鐘）</a></span>
+  <span class="prev"><a href="d1-module-02-lab-guidellm.html" class="query-params-link">GuideLLM 性能基線</a></span>
+  <span class="next"><a href="d2-module-01-lab-model-registry.html" class="query-params-link">Model Registry 治理記錄</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

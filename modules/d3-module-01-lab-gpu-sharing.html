@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Lab 3-A：GPU 共享策略 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-01-lab-gpu-sharing.html">
-    <link rel="prev" href="d2-module-04-lab-model-registry.html">
-    <link rel="next" href="d3-module-02-lab-maas.html">
+    <link rel="prev" href="d2-module-01-lab-model-registry.html">
+    <link rel="next" href="d3-module-02-lab-gpuaas-kueue.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,16 +48,16 @@
   </li>
   <li class="nav-item" data-depth="0">
     <button class="nav-item-toggle"></button>
-    <span class="nav-text">第一天：AI 治理全景與概念</span>
+    <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-modelops-pipeline.html">ModelOps Pipeline 實作跟隨</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-02-openshift-ai-secure1.html">OpenShift AI 安全—容器安全</a>
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-openshift-ai-secure2.html">OpenShift AI 安全—Agent 沙箱（OpenShell 專題）</a>
+    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -66,16 +66,7 @@
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-garak.html">garak 安全評估（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-03-lab-guidellm.html">GuideLLM 性能基線（40 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-04-lab-model-registry.html">Model Registry 治理記錄（60 分鐘）</a>
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
 </ul>
   </li>
@@ -84,16 +75,19 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -133,7 +127,7 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第三天：模型服務與資源管理</li>
-    <li><a href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a></li>
+    <li><a href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a></li>
   </ul>
 </nav>
 </div>
@@ -228,7 +222,7 @@ Time-slicing 和 DRA 兩種策略不能在同一節點同時使用（<code>Clust
 <div class="ulist">
 <ul>
 <li>
-<p>配置 GPU Time-slicing，將一張 GPU 分時分配給多個工作負載，並觀察利用率指標的變化</p>
+<p>說明 Time-slicing 為什麼不能和本叢集上的 DRA 同時用在這塊 L40S 上</p>
 </li>
 <li>
 <p>解釋 DRA（Dynamic Resource Allocation）相比設備插件（device plugin）在 GPU 調度上的核心差異</p>
@@ -253,88 +247,24 @@ Time-slicing 和 DRA 兩種策略不能在同一節點同時使用（<code>Clust
 </div>
 </div>
 <div class="sect2">
-<h3 id="_練習_1配置_gpu_time_slicing"><a class="anchor" href="#_練習_1配置_gpu_time_slicing"></a>練習 1：配置 GPU Time-slicing</h3>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">apiVersion: nvidia.com/v1
-kind: ClusterPolicy
-metadata:
-  name: gpu-cluster-policy
-spec:
-  devicePlugin:
-    config:
-      name: time-slicing-config
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: time-slicing-config
-  namespace: nvidia-gpu-operator
-data:
-  any: |
-    version: v1
-    flags:
-      migStrategy: none
-    sharing:
-      timeSlicing:
-        renameByDefault: false
-        failRequestsGreaterThanOne: false
-        resources:
-          - name: nvidia.com/gpu
-            replicas: 4    <i class="conum" data-value="1"></i><b>(1)</b></code></pre>
-</div>
-</div>
-<div class="colist arabic">
+<h3 id="_對照time_slicing_長什麼樣"><a class="anchor" href="#_對照time_slicing_長什麼樣"></a>對照：Time-slicing 長什麼樣</h3>
+<div class="admonitionblock important">
 <table>
 <tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td><strong>replicas</strong> — 每塊物理 GPU 分割為 4 個虛擬 GPU；節點將聲明 <code>nvidia.com/gpu: 4</code>。</td>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+不要在這台 L40S 上建立 <code>ClusterPolicy</code>。<code>GPUCluster</code> 已由 Argo CD 裝好，兩種棧不能同時管理同一個 GPU 節點。下面的 YAML 只用來對照，不要執行。
+</td>
 </tr>
 </table>
 </div>
-<div class="listingblock execute">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看 Time-slicing 配置後節點上的 GPU 資源
-oc get nodes -o json | jq -r '.items[] | select(.status.allocatable."nvidia.com/gpu" != null) | "\(.metadata.name): \(.status.allocatable."nvidia.com/gpu") virtual GPUs"'</code></pre>
-</div>
+<div class="paragraph">
+<p>Time-slicing 在 <code>ClusterPolicy</code> 裡把每塊物理 GPU 報成多個 <code>nvidia.com/gpu</code>。例如 <code>replicas: 4</code> 時，節點會聲明 4 個虛擬 GPU。Pod 用 <code>resources.limits: nvidia.com/gpu: 1</code> 來申請。這些 Pod 看到的是同一塊卡：沒有顯存隔離，算力按時間片輪流使用。一個 Pod 占滿顯存，其餘 Pod 會失敗。</p>
 </div>
 <div class="paragraph">
-<p>預期結果：GPU 節點聲明 <code>nvidia.com/gpu: 4</code>（Time-slicing 配置的副本數）。</p>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_觀察_time_slicing_行為"><a class="anchor" href="#_觀察_time_slicing_行為"></a>觀察 Time-slicing 行為</h3>
-<div class="listingblock execute">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 啟動 4 個 Pod 分別申請 1 個虛擬 GPU
-for i in 1 2 3 4; do
-  oc apply -n ws-gpu-lab -f - &lt;&lt;EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: ts-pod-$i
-spec:
-  restartPolicy: Never
-  tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
-  containers:
-  - name: smi
-    image: nvcr.io/nvidia/cuda:12.9.1-base-ubi9@sha256:7fb9c7fbf0091231c63ba9f15c5e2176c36ee0904c5478c5a46426a591d7add1
-    command: ["nvidia-smi", "-L"]
-    resources:
-      limits:
-        nvidia.com/gpu: "1"
-EOF
-done
-oc wait -n ws-gpu-lab pod/ts-pod-1 pod/ts-pod-2 pod/ts-pod-3 pod/ts-pod-4 \
-  --for=condition=Ready --timeout=300s
-for i in 1 2 3 4; do echo "=== ts-pod-$i ==="; oc logs -n ws-gpu-lab ts-pod-$i; done</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>預期結果：所有 4 個 Pod 都成功啟動，且都顯示相同的 GPU UUID（同一塊物理 GPU）。</p>
-</div>
-<div class="paragraph">
-<p>關鍵觀察點：Time-slicing 沒有顯存隔離——所有 4 個 Pod 都看到完整的顯存容量，並共享算力時間片。</p>
+<p>本叢集的動手部分從 DRA 開始。DRA 在 API 裡記錄「哪幾個 Pod 共享哪一塊 GPU」，而不是在節點上悄悄把一塊卡拆成多個整數。</p>
 </div>
 </div>
 <div class="sect2">
@@ -415,7 +345,7 @@ for i in 1 2 3 4; do echo "=== ts-pod-$i ==="; oc logs -n ws-gpu-lab ts-pod-$i; 
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-<code>GPUCluster</code> API 在 GPU Operator 26.7.2 中為 <code>v1alpha1</code>，OpenShift AI 3.5 通過設備插件和硬體配置文件記錄 GPU 訪問。
+<code>GPUCluster</code> API 在 GPU Operator 26.7.2 中為 <code>v1alpha1</code>，OpenShift AI 3.5.4 通過設備插件和硬體配置文件記錄 GPU 訪問。
 </td>
 </tr>
 </table>
@@ -479,11 +409,11 @@ oc get nvidiadriver gpu-driver -n nvidia-gpu-operator -o jsonpath='state: {.stat
 # 確認驅動 Pod 已 Ready，並通過 nvidia-smi 驗證 GPU
 DRIVER_POD=$(oc get pods -n nvidia-gpu-operator -o name | grep nvidia-gpu-driver | head -1)
 oc exec -n nvidia-gpu-operator "$DRIVER_POD" -c nvidia-driver-ctr -- \
-  nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv</code></pre>
+  nvidia-smi --query-gpu=name --format=csv</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>state: ready</code>；<code>nvidia-smi</code> 打印：<code>NVIDIA L4, 23034 MiB, 595.91.07</code>。</p>
+<p>預期結果：<code>state: ready</code>；<code>nvidia-smi</code> 的 name 欄是 <code>NVIDIA L40S</code>。</p>
 </div>
 </div>
 </div>
@@ -527,7 +457,7 @@ oc get resourceslices -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{range
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：三個 DeviceClass；GPU 節點的 ResourceSlice 列出一個設備：<code>gpu-0: NVIDIA L4, Ada Lovelace, memory 23034Mi, driver 595.91.7, CUDA 8.9.0</code>。調度器現在知道該設備_是什麼_，而不僅僅是存在一個設備。</p>
+<p>預期結果：三個 DeviceClass；GPU 節點的 ResourceSlice 列出一個設備，其 <code>productName</code> 是 <code>NVIDIA L40S</code>。調度器現在知道該設備_是什麼_，而不僅僅是存在一個設備。</p>
 </div>
 </div>
 </div>
@@ -535,7 +465,7 @@ oc get resourceslices -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{range
 <h2 id="_練習_6通過屬性申請_gpu"><a class="anchor" href="#_練習_6通過屬性申請_gpu"></a>練習 6：通過屬性申請 GPU</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>建立一個用於 GPU 測試的 Project、一個申請 <code>gpu.nvidia.com</code> 類別中產品名為 <code>NVIDIA L4</code> 的設備的 <code>ResourceClaimTemplate</code>，以及一個使用它的 Pod。</p>
+<p>建立一個用於 GPU 測試的 Project、一個申請 <code>gpu.nvidia.com</code> 類別中產品名為 <code>NVIDIA L40S</code> 的設備的 <code>ResourceClaimTemplate</code>，以及一個使用它的 Pod。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -554,7 +484,7 @@ spec:
           deviceClassName: gpu.nvidia.com
           selectors:
           - cel:
-              expression: device.attributes['gpu.nvidia.com'].productName == 'NVIDIA L4'
+              expression: device.attributes['gpu.nvidia.com'].productName == 'NVIDIA L40S'
 EOF
 for p in smi-a smi-b; do
 oc apply -n ws-gpu-lab -f - &lt;&lt;EOF
@@ -585,7 +515,7 @@ oc get resourceclaims -n ws-gpu-lab \
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>smi-a</code> 變為 Ready 並打印 <code>GPU 0: NVIDIA L4 (UUID: GPU-…)</code>。存在兩個申請，<code>smi-a-gpu-…</code> 分配到設備 <code>gpu-0</code> 並為 <code>smi-a</code> 保留；<code>smi-b-gpu-…</code> 沒有設備。</p>
+<p>預期結果：<code>smi-a</code> 變為 Ready 並打印 <code>GPU 0: NVIDIA L40S (UUID: GPU-…)</code>。存在兩個申請，<code>smi-a-gpu-…</code> 分配到設備 <code>gpu-0</code> 並為 <code>smi-a</code> 保留；<code>smi-b-gpu-…</code> 沒有設備。</p>
 </div>
 </div>
 </div>
@@ -650,7 +580,7 @@ oc get events -n ws-gpu-lab --field-selector involvedObject.name=smi-h100,reason
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：即使 GPU 已釋放，<code>smi-h100</code> 仍保持 <code>Pending</code> 狀態——唯一 GPU 的 <code>productName</code> 是 <code>NVIDIA L4</code>，選擇器無法匹配任何設備。</p>
+<p>預期結果：即使 GPU 已釋放，<code>smi-h100</code> 仍保持 <code>Pending</code> 狀態——唯一 GPU 的 <code>productName</code> 是 <code>NVIDIA L40S</code>，選擇器無法匹配任何設備。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -671,7 +601,7 @@ oc get events -n ws-gpu-lab --field-selector involvedObject.name=smi-h100,reason
 apiVersion: resource.k8s.io/v1
 kind: ResourceClaim
 metadata:
-  name: shared-l4
+  name: shared-l40s
 spec:
   devices:
     requests:
@@ -691,7 +621,7 @@ spec:
   securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
   resourceClaims:
   - name: gpu
-    resourceClaimName: shared-l4
+    resourceClaimName: shared-l40s
   containers:
   - name: smi
     image: nvcr.io/nvidia/cuda:12.9.1-base-ubi9@sha256:7fb9c7fbf0091231c63ba9f15c5e2176c36ee0904c5478c5a46426a591d7add1
@@ -703,11 +633,11 @@ EOF
 done
 oc wait -n ws-gpu-lab --for=condition=Ready pod/share-a pod/share-b --timeout=300s
 oc logs -n ws-gpu-lab share-a; oc logs -n ws-gpu-lab share-b
-oc get resourceclaim shared-l4 -n ws-gpu-lab -o jsonpath='device: {.status.allocation.devices.results[0].device}{"\n"}reserved for: {.status.reservedFor[*].name}{"\n"}'</code></pre>
+oc get resourceclaim shared-l40s -n ws-gpu-lab -o jsonpath='device: {.status.allocation.devices.results[0].device}{"\n"}reserved for: {.status.reservedFor[*].name}{"\n"}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：兩個 Pod 均 Ready，打印相同內容 <code>GPU 0: NVIDIA L4 (UUID: GPU-…)</code>，UUID 完全相同；申請分配到 <code>gpu-0</code>，並為 <code>share-a share-b</code> 保留。共享是申請的屬性，在 API 中可見，而非隱藏的節點設置。</p>
+<p>預期結果：兩個 Pod 均 Ready，打印相同內容 <code>GPU 0: NVIDIA L40S (UUID: GPU-…)</code>，UUID 完全相同；申請分配到 <code>gpu-0</code>，並為 <code>share-a share-b</code> 保留。共享是申請的屬性，在 API 中可見，而非隱藏的節點設置。</p>
 </div>
 <div class="paragraph">
 <p>簡而言之：模板 = 每個 Pod 獨占一個設備；獨立申請 = 命名該申請的所有 Pod 共享同一設備。</p>
@@ -715,7 +645,7 @@ oc get resourceclaim shared-l4 -n ws-gpu-lab -o jsonpath='device: {.status.alloc
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc delete pod share-a share-b -n ws-gpu-lab --wait=true
-oc get resourceclaim shared-l4 -n ws-gpu-lab -o jsonpath='reserved for: [{.status.reservedFor[*].name}] device: [{.status.allocation.devices.results[0].device}]{"\n"}'</code></pre>
+oc get resourceclaim shared-l40s -n ws-gpu-lab -o jsonpath='reserved for: [{.status.reservedFor[*].name}] device: [{.status.allocation.devices.results[0].device}]{"\n"}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -757,7 +687,7 @@ oc get resourceclaim shared-l4 -n ws-gpu-lab -o jsonpath='reserved for: [{.statu
 <p>申請（Claim）。引用同一獨立 <code>ResourceClaim</code> 的 Pod 共享其設備；引用 <code>ResourceClaimTemplate</code> 的 Pod 各自獲得獨立申請和獨立設備。</p>
 </li>
 <li>
-<p>其申請的 CEL 選擇器要求 H100，而唯一設備的 <code>productName</code> 是 <code>NVIDIA L4</code>，所以沒有設備匹配。</p>
+<p>其申請的 CEL 選擇器要求 H100，而唯一設備的 <code>productName</code> 是 <code>NVIDIA L40S</code>，所以沒有設備匹配。</p>
 </li>
 <li>
 <p>Time-slicing 在節點層面配置，節點聲明虛擬 GPU 數量，無顯存隔離；DRA 在 Kubernetes API 層面，調度器分配並記錄具體設備，可按屬性選擇，共享範圍在 API 中顯式指定。</p>
@@ -767,13 +697,13 @@ oc get resourceclaim shared-l4 -n ws-gpu-lab -o jsonpath='reserved for: [{.statu
 </div>
 </details>
 <div class="paragraph">
-<p>繼續至 <a href="d3-module-02-lab-maas.html" class="xref page">Lab 3-B：MaaS — 模型即服務</a>。</p>
+<p>繼續至 <a href="d3-module-02-lab-gpuaas-kueue.html" class="xref page">Kueue </a>。</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d2-module-04-lab-model-registry.html" class="query-params-link">Model Registry 治理記錄（60 分鐘）</a></span>
-  <span class="next"><a href="d3-module-02-lab-maas.html" class="query-params-link">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a></span>
+  <span class="prev"><a href="d2-module-01-lab-model-registry.html" class="query-params-link">Model Registry 治理記錄</a></span>
+  <span class="next"><a href="d3-module-02-lab-gpuaas-kueue.html" class="query-params-link">Kueue </a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
