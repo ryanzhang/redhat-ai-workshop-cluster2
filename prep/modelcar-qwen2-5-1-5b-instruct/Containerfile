@@ -1,0 +1,15 @@
+# OpenShift AI ModelCar for Qwen2.5-1.5B-Instruct.
+# Weights are downloaded on the host into ./models before this build, so a
+# rebuild does not fetch them again.
+#
+# Spec (OpenShift AI "Storing a model in an OCI image"):
+# - ubi-micro, not scratch: KServe uses the image shell to check /models
+# - model files at /models
+# - OpenShift runs a random UID in the root group, so files must be
+#   root-owned and readable by any user
+FROM registry.access.redhat.com/ubi9/ubi-micro:latest
+
+COPY --chown=0:0 models /models
+RUN chmod -R a=rX /models
+
+USER 65534

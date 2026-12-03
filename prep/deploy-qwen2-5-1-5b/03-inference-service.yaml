@@ -1,0 +1,33 @@
+# Standard OpenShift AI vLLM serving: InferenceService + ServingRuntime/vllm-qwen.
+# Do not set spec.predictor.model.args here. KServe replaces the runtime args
+# with that list, and the runtime already passes --model=/mnt/models and --port=8080.
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: qwen2-5-1-5b-instruct
+  namespace: ws-model-onboarding
+  annotations:
+    openshift.io/display-name: "Qwen2.5-1.5B-Instruct"
+    serving.kserve.io/deploymentMode: RawDeployment
+spec:
+  predictor:
+    deploymentStrategy:
+      type: Recreate
+    model:
+      runtime: vllm-qwen
+      modelFormat:
+        name: vLLM
+      storageUri: "oci://quay.io/rh-demos/modelcar-qwen2-5-1-5b-instruct:1.0"
+      resources:
+        requests:
+          cpu: "2"
+          memory: 6Gi
+          nvidia.com/gpu: "1"
+        limits:
+          cpu: "4"
+          memory: 8Gi
+          nvidia.com/gpu: "1"
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
