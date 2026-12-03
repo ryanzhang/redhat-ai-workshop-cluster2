@@ -424,174 +424,95 @@ for i in 1 2 3 4; do echo "=== ts-pod-$i ==="; oc logs -n ws-gpu-lab ts-pod-$i; 
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_2讓叢集識別_gpu"><a class="anchor" href="#_練習_2讓叢集識別_gpu"></a>練習 2：讓叢集識別 GPU</h2>
+<h2 id="_練習_2驗證_nfd_已識別_gpu_節點"><a class="anchor" href="#_練習_2驗證_nfd_已識別_gpu_節點"></a>練習 2：驗證 NFD 已識別 GPU 節點</h2>
 <div class="sectionbody">
-<div class="paragraph">
-<p>Node Feature Discovery 已安裝，但只有在建立實例後才開始掃描節點。<code>NodeFeatureDiscovery</code> CR 在每個節點上啟動一個 worker，讀取 PCI 總線並為節點打上設備類別和廠商標籤。NVIDIA 的 PCI 廠商 ID 是 <code>10de</code>。</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">kind: NodeFeatureDiscovery
-spec:
-  workerConfig:
-    configData: |
-      sources:
-        pci:
-          deviceClassWhitelist: ["0200", "03", "12"]   <i class="conum" data-value="1"></i><b>(1)</b>
-          deviceLabelFields: ["vendor"]                 <i class="conum" data-value="2"></i><b>(2)</b></code></pre>
-</div>
-</div>
-<div class="colist arabic">
+<div class="admonitionblock note">
 <table>
 <tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td><strong>deviceClassWhitelist</strong> — 要上報的 PCI 類別：網路控制器（<code>0200</code>）、顯示控制器（<code>03</code>，包含 GPU）和處理加速器（<code>12</code>）。</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td><strong>deviceLabelFields</strong> — 按廠商 ID 打標籤，生成 <code>feature.node.kubernetes.io/pci-&lt;vendor&gt;.present=true</code>。</td>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+NFD（Node Feature Discovery）和 <code>NodeFeatureDiscovery</code> CR 已由 ArgoCD 預配置。本練習確認環境已就緒。
+</td>
 </tr>
 </table>
 </div>
+<div class="paragraph">
+<p><code>NodeFeatureDiscovery</code> CR 在每個節點上啟動一個 worker，讀取 PCI 總線並為節點打上設備標籤。NVIDIA 的 PCI 廠商 ID 是 <code>10de</code>。</p>
+</div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -f - &lt;&lt;'EOF'
-apiVersion: nfd.openshift.io/v1
-kind: NodeFeatureDiscovery
-metadata:
-  name: nfd-instance
-  namespace: openshift-nfd
-spec:
-  operand:
-    imagePullPolicy: IfNotPresent
-    servicePort: 12000
-  workerConfig:
-    configData: |
-      core:
-        sleepInterval: 60s
-      sources:
-        pci:
-          deviceClassWhitelist: ["0200", "03", "12"]
-          deviceLabelFields: ["vendor"]
-EOF
-for i in $(seq 1 30); do
-  n=$(oc get nodes -l feature.node.kubernetes.io/pci-10de.present=true -o name)
-  [ -n "$n" ] &amp;&amp; break; echo "waiting for NFD labels..."; sleep 10
-done
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 NFD 實例已運行
+oc get nodefeatureddiscovery nfd-instance -n openshift-nfd -o jsonpath='{.metadata.name}{"\n"}'
+
+# 確認 GPU 節點已被 NFD 標記（NVIDIA PCI 廠商 10de）
 oc get nodes -l feature.node.kubernetes.io/pci-10de.present=true \
   -o custom-columns=NODE:.metadata.name,INSTANCE:.metadata.labels.node\.kubernetes\.io/instance-type</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：經過幾行 <code>waiting for NFD labels&#8230;&#8203;</code> 後，列出一個節點，即帶 GPU 的節點。</p>
+<p>預期結果：列出一個帶 GPU 的節點，標籤 <code>feature.node.kubernetes.io/pci-10de.present=true</code> 已存在。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_3加載_nvidia_驅動"><a class="anchor" href="#_練習_3加載_nvidia_驅動"></a>練習 3：加載 NVIDIA 驅動</h2>
+<h2 id="_練習_3驗證_nvidia_驅動已加載"><a class="anchor" href="#_練習_3驗證_nvidia_驅動已加載"></a>練習 3：驗證 NVIDIA 驅動已加載</h2>
 <div class="sectionbody">
-<div class="admonitionblock important">
+<div class="admonitionblock note">
 <table>
 <tr>
 <td class="icon">
-<i class="fa icon-important" title="Important"></i>
+<i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-只有在 <code>GPUCluster</code> 或 <code>ClusterPolicy</code> 存在後，GPU Operator 才會為 GPU 節點打標籤，驅動也只在已打標籤的節點上運行。因此下面的代碼塊同時建立 <code>GPUCluster</code>；沒有它，<code>NVIDIADriver</code> 會報告 <code>ready</code>，但實際上沒有運行任何驅動。
+<code>NVIDIADriver</code> CR 已由 ArgoCD 預配置。本練習確認內核驅動已成功加載。
 </td>
 </tr>
 </table>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -f - &lt;&lt;'EOF'
-apiVersion: nvidia.com/v1alpha1
-kind: NVIDIADriver
-metadata:
-  name: gpu-driver
-spec:
-  driverType: gpu
-  repository: nvcr.io/nvidia
-  image: driver
-  version: "sha256:e243d778bd83de47668e7629d78f673317a130fedc99941be12aad7fc6bdfa85"
-  nodeSelector:
-    feature.node.kubernetes.io/pci-10de.present: "true"
-  tolerations:
-  - key: nvidia.com/gpu
-    operator: Exists
-    effect: NoSchedule
-EOF
-oc apply -f - &lt;&lt;'EOF'
-apiVersion: nvidia.com/v1alpha1
-kind: GPUCluster
-metadata:
-  name: gpu-cluster
-spec:
-  draDriver:
-    computeDomains:
-      enabled: false
-  daemonsets:
-    tolerations:
-    - key: nvidia.com/gpu
-      operator: Exists
-      effect: NoSchedule
-  dcgmExporter:
-    enabled: true
-EOF</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>驅動容器需要幾分鐘來啟動並加載內核模組。等待 CR 報告 <code>ready</code>：</p>
-</div>
-<div class="listingblock execute">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">for i in $(seq 1 60); do
-  s=$(oc get nvidiadriver gpu-driver -o jsonpath='{.status.state}')
-  DRIVER_POD=$(oc get pods -n nvidia-gpu-operator -o name | grep nvidia-gpu-driver | head -1)
-  r=$([ -n "$DRIVER_POD" ] &amp;&amp; oc get -n nvidia-gpu-operator "$DRIVER_POD" -o jsonpath='{.status.containerStatuses[?(@.name=="nvidia-driver-ctr")].ready}')
-  [ "$r" = true ] || s="${s:-pending}, waiting for the driver pod"
-  echo "driver state: $s"; [ "$s" = ready ] &amp;&amp; break; sleep 10
-done
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 NVIDIADriver CR 狀態
+oc get nvidiadriver gpu-driver -n nvidia-gpu-operator -o jsonpath='state: {.status.state}{"\n"}'
+
+# 確認驅動 Pod 已 Ready，並通過 nvidia-smi 驗證 GPU
+DRIVER_POD=$(oc get pods -n nvidia-gpu-operator -o name | grep nvidia-gpu-driver | head -1)
 oc exec -n nvidia-gpu-operator "$DRIVER_POD" -c nvidia-driver-ctr -- \
   nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：循環在 <code>driver state: ready</code> 時結束，<code>nvidia-smi</code> 打印：<code>NVIDIA L4, 23034 MiB, 595.91.07</code>。</p>
+<p>預期結果：<code>state: ready</code>；<code>nvidia-smi</code> 打印：<code>NVIDIA L4, 23034 MiB, 595.91.07</code>。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_4啟用_dra_驅動"><a class="anchor" href="#_練習_4啟用_dra_驅動"></a>練習 4：啟用 DRA 驅動</h2>
+<h2 id="_練習_4驗證_dra_驅動已啟用"><a class="anchor" href="#_練習_4驗證_dra_驅動已啟用"></a>練習 4：驗證 DRA 驅動已啟用</h2>
 <div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>GPUCluster</code> CR 已由 ArgoCD 預配置，DRA 驅動棧已啟動。本練習確認 DRA 組件正常運行。
+</td>
+</tr>
+</table>
+</div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -f - &lt;&lt;'EOF'
-apiVersion: nvidia.com/v1alpha1
-kind: GPUCluster
-metadata:
-  name: gpu-cluster
-spec:
-  draDriver:
-    computeDomains:
-      enabled: false
-  daemonsets:
-    tolerations:
-    - key: nvidia.com/gpu
-      operator: Exists
-      effect: NoSchedule
-  dcgmExporter:
-    enabled: true
-EOF
-for i in $(seq 1 30); do
-  s=$(oc get gpucluster gpu-cluster -o jsonpath='{.status.state}')
-  echo "gpucluster state: ${s:-pending}"; [ "$s" = ready ] &amp;&amp; break; sleep 10
-done
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 GPUCluster CR 狀態
+oc get gpucluster gpu-cluster -n nvidia-gpu-operator -o jsonpath='state: {.status.state}{"\n"}'
+
+# 確認 DRA 相關 Pod 均為 Running（無設備插件 Pod）
 oc get pods -n nvidia-gpu-operator</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：循環在 <code>gpucluster state: ready</code> 時結束，<code>nvidia-gpu-operator</code> 中運行著 DRA 相關 Pod，全部為 <code>Running</code>。沒有設備插件 Pod：此棧從不聲明 <code>nvidia.com/gpu</code>。</p>
+<p>預期結果：<code>state: ready</code>；<code>nvidia-gpu-operator</code> 中運行著 <code>nvidia-dra-driver-kubelet-plugin</code>、<code>nvidia-dra-validator</code>、<code>nvidia-dcgm-exporter-dra</code> 等 Pod，全部為 <code>Running</code>。<strong>無</strong> <code>nvidia-device-plugin</code> Pod：DRA 棧不聲明 <code>nvidia.com/gpu</code>。</p>
 </div>
 </div>
 </div>
