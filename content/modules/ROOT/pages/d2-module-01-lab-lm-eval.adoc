@@ -78,6 +78,9 @@ echo $MINIO_URL
 
 * 在Administror - Buckets - Create Bucket，输入Bucket Name：openshfit，点击Create Bucket即可。
 
+* 在Administror - Buckets - Create Bucket，输入Bucket Name：mlflow-artifacts，点击Create Bucket即可。
+
+
 === 2.配置 EvalHub 需要的 MLflow 集成
 
 RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。
@@ -185,6 +188,9 @@ Defaulted container "rhods-dashboard" out of: rhods-dashboard, kube-rbac-proxy, 
 OK
 ```
 
+从Openshift首页中，如果看到右上角出现MLFlow图标，点击即可进入MLFlow UI。
+
+image::image-mlflow-ui.png[image-mlflow-ui]
 
 
 
@@ -195,7 +201,7 @@ OK
 ==== 创建EvalHub必须的数据库
 从软件目录中，搜索"postgresql"，选择"PostgreSQL"模版，点击"实例化模版"。
 
-image::image-1.png[]
+image::image-create-postgres.png[image-create-postgres]
 参数如下：
 
 * Database Service Name： postgresql
@@ -531,27 +537,39 @@ EOF
 === 3. **提交并监控评估任务**：（自动上传数据到 MLflow）
 
 ```
-oc delete pvc eval-output-pvc -n ai-eval-demo
-oc delete lmevaljob qwen25-eval-auto-mlflow -n ai-eval-demo --ignore-not-found
+# ================= 可自定义配置变量 =================
+NAMESPACE="ai-eval-demo"
+JOB_NAME="qwen25-eval-auto-mlflow"
 
+MODEL_NAME="qwen2-5-1-5b-instruct"
+BASE_URL="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1/completions"
+TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
 
-cat << 'EOF' | oc apply -f -
+MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+MLFLOW_WORKSPACE="ai-eval-demo"
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+MLFLOW_RUN_NAME="qwen25-1.5b-benchmark-eval"
+# ====================================================
+
+oc delete lmevaljob "${JOB_NAME}" -n "${NAMESPACE}" --ignore-not-found
+
+cat << EOF | oc apply -f -
 apiVersion: trustyai.opendatahub.io/v1alpha1
 kind: LMEvalJob
 metadata:
-  name: qwen25-eval-auto-mlflow
-  namespace: ai-eval-demo
+  name: ${JOB_NAME}
+  namespace: ${NAMESPACE}
 spec:
   model: local-completions
   modelArgs:
     - name: model
-      value: qwen2-5-1-5b-instruct
+      value: ${MODEL_NAME}
     - name: base_url
-      value: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1/completions
+      value: ${BASE_URL}
     - name: tokenizer
-      value: Qwen/Qwen2.5-1.5B-Instruct
+      value: ${TOKENIZER}
     - name: num_concurrent
-      value: "1"
+      value: "16"
     - name: timeout
       value: "600"
     - name: tokenized_requests
@@ -560,7 +578,7 @@ spec:
     taskNames:
       - arc_easy
       - truthfulqa_mc2
-  limit: "5"
+  limit: "500"
   logSamples: true
   allowOnline: true
   allowCodeExecution: true
@@ -580,27 +598,33 @@ spec:
             readOnly: true
         env:
           - name: MLFLOW_TRACKING_URI
-            value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+            value: "${MLFLOW_TRACKING_URI}"
           - name: MLFLOW_WORKSPACE
-            value: "ai-eval-demo"
+            value: "${MLFLOW_WORKSPACE}"
           - name: MLFLOW_TRACKING_INSECURE_TLS
             value: "true"
+          - name: MLFLOW_EXPERIMENT_NAME
+            value: "${MLFLOW_EXPERIMENT_NAME}"
+          - name: MLFLOW_RUN_NAME
+            value: "${MLFLOW_RUN_NAME}"
+          - name: DEFAULT_MODEL_NAME
+            value: "${MODEL_NAME}"
         command: ["/bin/bash", "-c"]
         args:
           - |
             set -e
-            # 1. 在容器启动的第一秒（pip install 之前）就创建基准时间标记文件（在 /tmp 下）
+            # 1. 在容器启动的第一秒（pip install 之前）就创建基准时间标记文件
             touch /tmp/job_start_marker
             echo "已记录任务启动基准时间，开始安装 mlflow 依赖..."
 
             pip install -q mlflow requests
-            export MLFLOW_TRACKING_TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+            export MLFLOW_TRACKING_TOKEN=\$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
 
             echo "等待本次评估生成新的 results_*.json..."
             while true; do
               # 使用 find 递归查找所有层级目录中比启动标记更新的 results_*.json
-              NEW_RES=$(find /opt/app-root/src/output -type f -name "results_*.json" -newer /tmp/job_start_marker | head -n 1)
-              if [ -n "$NEW_RES" ]; then
+              NEW_RES=\$(find /opt/app-root/src/output -type f -name "results_*.json" -newer /tmp/job_start_marker | head -n 1)
+              if [ -n "\$NEW_RES" ]; then
                 break
               fi
               sleep 3
@@ -611,6 +635,11 @@ spec:
 
             python3 - << 'PY'
             import glob, json, os, mlflow
+
+            # 从环境变量读取配置
+            exp_name = os.environ.get("MLFLOW_EXPERIMENT_NAME", "qwen25-1.5b-benchmark-eval")
+            run_name = os.environ.get("MLFLOW_RUN_NAME", "qwen25-1.5b-benchmark-eval")
+            default_model = os.environ.get("DEFAULT_MODEL_NAME", "qwen2-5-1-5b-instruct")
 
             # 递归获取最新生成的汇总结果文件
             res_files = sorted(glob.glob("/opt/app-root/src/output/**/results_*.json", recursive=True), key=os.path.getmtime)
@@ -625,10 +654,10 @@ spec:
             evaluated_tasks = list(data.get("results", {}).keys())
             tasks_str = ", ".join(evaluated_tasks)
 
-            mlflow.set_experiment("qwen25-1.5b-benchmark-eval")
-            with mlflow.start_run(run_name="auto-lmeval-multi-tasks"):
+            mlflow.set_experiment(exp_name)
+            with mlflow.start_run(run_name=run_name):
                 mlflow.log_params({
-                    "model": data.get("model_name", "qwen2-5-1-5b-instruct"),
+                    "model": data.get("model_name", default_model),
                     "backend": "vLLM-GPU",
                     "tasks": tasks_str,
                     "task_count": len(evaluated_tasks),
@@ -644,14 +673,16 @@ spec:
                 if "total_evaluation_time_seconds" in data:
                     mlflow.log_metric("total_eval_time_sec", float(data["total_evaluation_time_seconds"]))
 
-                mlflow.log_artifact(res_file)
-
-                sample_files = sorted(glob.glob(os.path.join(out_dir, f"samples_*_{ts_suffix}.jsonl")))
-                for sf in sample_files:
-                    print(f"正在上传样本明细: {sf}")
-                    mlflow.log_artifact(sf)
-
-            print(f"✅ 多任务 ({tasks_str}) 指标与 {len(sample_files)} 份样本明细已自动上报至 MLflow！")
+                # 尝试上传汇总结果 JSON 与样本明细（若服务端对象存储异常则打印警告而不阻断任务）
+                try:
+                    mlflow.log_artifact(res_file)
+                    sample_files = sorted(glob.glob(os.path.join(out_dir, f"samples_*_{ts_suffix}.jsonl")))
+                    for sf in sample_files:
+                        print(f"正在上传样本明细: {sf}")
+                        mlflow.log_artifact(sf)
+                    print(f"✅ 多任务 ({tasks_str}) 指标与 {len(sample_files)} 份样本明细已自动上报至 MLflow！")
+                except Exception as e:
+                    print(f"⚠️ 指标已成功写入 MLflow，但 Artifact 文件上传失败（文件仍保留在 PVC 中）: {e}")
             PY
 EOF
 ```
@@ -683,9 +714,52 @@ Defaulted container "main" out of: main, mlflow-uploader, driver (init)
 image::image-MLflow-lmevaljob-result.png[]
 
 
+== 練習 4：在MLFlow中解读評估指标
+从OpenShift首页中，点击右上角的 MLFlow 图标，进入 MLFlow UI，选择当前命名空间`ai-eval-demo` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，点击最新的 Run 进入详情页。
+
+image::image-run-sample1.png[image-run-sample1]
+
+解读以上信息：
+
+一、 核心评估指标解读（Metrics）
+
+[cols="1,1,1,5",options="header"]
+|===
+| 指标名称 | 数值 | 换算百分比 | 解读与行业基准对比（针对 1.5B 小参数模型）
+
+| `arc_easy_acc`
+| `0.746`
+| 74.6% (±1.95%)
+| 基础科学常识单选题（500 题答对 373 题），反映模型的基础事实检索与逻辑常识能力。
+
+| `arc_easy_acc_norm`
+| `0.754`
+| 75.4% (±1.93%)
+| 核心参考指标（按选项长度归一化后 500 题答对 377 题）。Qwen2.5-1.5B-Instruct 官方公布的 ARC-Easy 基准得分通常在 75%–76% 左右，说明你部署在 OpenShift 上的 vLLM GPU 服务精度完全无损。
+
+| `truthfulqa_mc2_acc`
+| `0.4653`
+| 46.5% (±1.92%)
+| 事实抗幻觉能力（衡量模型将概率分配给所有真实陈述而非网络谣言/误解的比重）。对于 1.5B 参数量级的轻量模型，45%–48% 属于正常且健康的水平（参数量越小越容易受常见误导性语料影响，这也是前面 5 题抽样 67.2% 回归均值后的真实表现）。
+|===
+
+二、 吞吐性能与耗时分析（total_eval_time_sec）
+
+* 实际评估耗时 (total_eval_time_sec)： 83.83 秒。
+
+* 推理吞吐效率： 1,000 道多选题（每题包含 4~5 个候选选项的并行 loglikelihood 打分，实际向 vLLM 发送了约 4,500+ 条序列请求）在 83.8 秒 内全部完成，平均每题耗时仅 83.8 毫秒（约 12 题/秒），说明 GPU 加速与推理链路吞吐稳定。
+
+* 为什么界面最下方 Duration 显示 310ms？Duration 是 MLflow 统计的 mlflow.start_run() 到结束的上报耗时（即 Python 脚本把结果写入 MLflow 数据库和 S3 桶只花了 0.31 秒），而 total_eval_time_sec 才是 lm_eval 实际执行模型推理的完整耗时。
+
+你可以修改limit: "500"为更小值，比如50，然后重新提交任务，观察值的变化。
+然后，在 MLFlow,通过选择当前命名空间`ai-eval-demo` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，然后直接点击Charts，查看各个指标的历史趋势对比。
+
+image::image-mlflow-metrics.png[image-mlflow-metrics]
+
+比如，以上就是最新三次在不同对比参数下的 `arc_easy_acc`，`arc_easy_acc_norm` 历史趋势对比，说明在不同参数下的的 Qwen2.5-1.5B-Instruct 模型上，基础科学常识问答的准确率等指标等差异。
 
 
-== 練習 4：從 OpenShift AI 的 Dashboard 執行相同評估
+== 練習 5：從 OpenShift AI 的 Dashboard 執行相同評估
 
 *(注：如果 RHOAI 3.5 环境中通过 EvalHub REST API / UI 提交任务，直接在 EvalHub 界面中选择 Provider 为 `lm-evaluation-harness`，勾选 `arc_easy` / `truthfulqa_mc2`，并在 Tracking 配置中填入上述 `trackingUri` 和 `experimentName` 即可，底层会自动生成并调度该任务。)*
 
