@@ -7,6 +7,7 @@ metadata:
   name: qwen2-5-1-5b-instruct
   namespace: ws-model-onboarding
   annotations:
+    networking.kserve.io/visibility: exposed
     openshift.io/display-name: "Qwen2.5-1.5B-Instruct"
     serving.kserve.io/deploymentMode: RawDeployment
 spec:
