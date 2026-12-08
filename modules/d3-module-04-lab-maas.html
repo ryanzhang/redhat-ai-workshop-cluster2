@@ -274,6 +274,14 @@ oc get deploy maas-api -n redhat-ai-gateway-infra</code></pre>
 <div class="sect1">
 <h2 id="_練習_2發布模型並設置訂閱層級"><a class="anchor" href="#_練習_2發布模型並設置訂閱層級"></a>練習 2：發布模型並設置訂閱層級</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>本練習分三步：先用一條命令把模型發布到 MaaS 並授權訪問，再在 OpenShift AI 控制台中建立 gold 和 bronze 兩個訂閱層級，最後確認所有資源均已就緒。</p>
+</div>
+<div class="sect2">
+<h3 id="_步驟_1發布模型並授權訪問"><a class="anchor" href="#_步驟_1發布模型並授權訪問"></a>步驟 1：發布模型並授權訪問</h3>
+<div class="paragraph">
+<p><code>MaaSModelRef</code> 把已經在跑的 <code>LLMInferenceService</code> 登記為 MaaS 模型；<code>MaaSAuthPolicy</code> 允許所有已登錄用戶通過閘道訪問它。</p>
+</div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -f - &lt;&lt;'EOF'
@@ -288,34 +296,6 @@ spec:
     name: qwen2-5-1-5b-instruct
 ---
 apiVersion: maas.opendatahub.io/v1alpha1
-kind: MaaSSubscription
-metadata:
-  name: qwen-gold
-  namespace: models-as-a-service
-spec:
-  owner:
-    groups: [{name: "system:authenticated:oauth"}]
-  tokenMetadata: {costCenter: field-enablement, organizationId: workshop}
-  modelRefs:
-  - name: qwen2-5-1-5b-instruct
-    namespace: ws-models
-    tokenRateLimits: [{limit: 20000, window: 1m}]
----
-apiVersion: maas.opendatahub.io/v1alpha1
-kind: MaaSSubscription
-metadata:
-  name: qwen-bronze
-  namespace: models-as-a-service
-spec:
-  owner:
-    groups: [{name: "system:authenticated:oauth"}]
-  tokenMetadata: {costCenter: field-enablement, organizationId: workshop}
-  modelRefs:
-  - name: qwen2-5-1-5b-instruct
-    namespace: ws-models
-    tokenRateLimits: [{limit: 300, window: 1m}]
----
-apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSAuthPolicy
 metadata:
   name: qwen-access
@@ -326,14 +306,102 @@ spec:
   modelRefs:
   - name: qwen2-5-1-5b-instruct
     namespace: ws-models
-EOF
-sleep 20
-oc get maasmodelref qwen2-5-1-5b-instruct -n ws-models
+EOF</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步驟_2在控制台中建立訂閱層級"><a class="anchor" href="#_步驟_2在控制台中建立訂閱層級"></a>步驟 2：在控制台中建立訂閱層級</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>在 OpenShift AI 控制台（<code><a href="https://rh-ai.apps.cluster.example.com" class="bare">https://rh-ai.apps.cluster.example.com</a></code>）左側導航欄展開 <strong>Settings</strong>，點擊 <strong>MaaS governance</strong>。</p>
+</li>
+<li>
+<p>在 <strong>Subscriptions</strong> 頁面點擊 <strong>Create subscription</strong>。</p>
+</li>
+<li>
+<p>按下表填寫 bronze 層級：</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">欄位</th>
+<th class="tableblock halign-left valign-top">填寫內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qwen-bronze</code>（資源名稱會自動生成為相同的值，無需點擊 <strong>Edit resource name</strong>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">（選填）<code>Bronze 層級：300 tokens/分鐘</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Priority</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">保持 <code>0</code>。Priority 只在用戶屬於多個訂閱、且未指定訂閱時起作用；本 Lab 的 API Key 會明確選擇訂閱。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Groups</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">選擇 <code>system:authenticated:oauth</code>（所有通過 OAuth 登錄的用戶）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Models</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">添加 <code>qwen2-5-1-5b-instruct</code>（位於 <code>ws-models</code> 命名空間）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Token rate limit</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>300</code> tokens，時間窗口 <code>1m</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="imageblock">
+<div class="content">
+<img src="_images/08-maas-create-subscription.png" alt="Create subscription 頁面" width="800">
+</div>
+<div class="title">Figure 1. Create subscription 頁面</div>
+</div>
+</li>
+<li>
+<p>點擊頁面底部的 <strong>Create</strong>。</p>
+</li>
+<li>
+<p>再次點擊 <strong>Create subscription</strong>，用同樣的方式建立 gold 層級：<strong>Name</strong> 填寫 <code>qwen-gold</code>，<strong>Token rate limit</strong> 填寫 <code>20000</code> tokens / <code>1m</code>，其餘欄位與 bronze 相同。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>完成後，<strong>Subscriptions</strong> 列表中應能看到 <code>qwen-gold</code> 和 <code>qwen-bronze</code>。</p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+如果 <strong>Models</strong> 中找不到 <code>qwen2-5-1-5b-instruct</code>，說明步驟 1 的 <code>MaaSModelRef</code> 還未就緒，請等待約 20 秒後刷新頁面。
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步驟_3確認資源已就緒"><a class="anchor" href="#_步驟_3確認資源已就緒"></a>步驟 3：確認資源已就緒</h3>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get maasmodelref qwen2-5-1-5b-instruct -n ws-models
 oc get maassubscription,maasauthpolicy -n models-as-a-service</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>預期結果：MaaSModelRef 狀態為 <code>Ready</code>；兩個訂閱和授權策略均為 <code>Active</code>。</p>
+</div>
 </div>
 </div>
 </div>
@@ -398,7 +466,7 @@ oc get maassubscription,maasauthpolicy -n models-as-a-service</code></pre>
 <div class="content">
 <img src="_images/08-maas-create-api-key.png" alt="Create API key 對話框" width="800">
 </div>
-<div class="title">Figure 1. Create API key 對話框</div>
+<div class="title">Figure 2. Create API key 對話框</div>
 </div>
 <div class="paragraph">
 <p>點擊 <strong>Create API key</strong>。Key 只會顯示這一次，請立即點擊複製按鈕，把以 <code>sk-oai-</code> 開頭的完整 Key 貼到記事本中。</p>
@@ -410,7 +478,7 @@ oc get maassubscription,maasauthpolicy -n models-as-a-service</code></pre>
 <i class="fa icon-important" title="Important"></i>
 </td>
 <td class="content">
-如果對話框頂部出現 <strong>No subscriptions available</strong>（如上圖所示），並且 <strong>Subscription</strong> 下拉列表為灰色，說明您的帳號還不屬於任何訂閱。請回到練習 2 確認 <code>qwen-gold</code> 和 <code>qwen-bronze</code> 均為 <code>Active</code>，然後刷新頁面重試。
+如果對話框頂部出現 <strong>No subscriptions available</strong> 警告，並且 <strong>Subscription</strong> 下拉列表為灰色，說明您的帳號還不屬於任何訂閱。請回到練習 2 確認 <code>qwen-gold</code> 和 <code>qwen-bronze</code> 均為 <code>Active</code>，然後刷新頁面重試。
 </td>
 </tr>
 </table>
@@ -480,6 +548,129 @@ GOLD: 200 200 200 200 200 200 200 200 200 200 200 200</pre>
 </td>
 <td class="content">
 如果 bronze 全部返回 <code>401</code>，通常是 Key 沒有完整複製；如果全部返回 <code>429</code>，請等待一分鐘讓配額窗口重置後再試。
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步驟_5選做用_maas_client_插件觀察限速"><a class="anchor" href="#_步驟_5選做用_maas_client_插件觀察限速"></a>步驟 5（選做）：用 MaaS Client 插件觀察限速</h3>
+<div class="paragraph">
+<p><code>curl</code> 只能看到一串狀態碼。如果想直觀地看到 token 用量如何撞上訂閱上限、又在窗口重置後恢復，可以使用 MaaS Client 控制台插件。</p>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+MaaS Client 是為本工作坊開發的自定義 OpenShift Console 動態插件，<strong>不是</strong> Red Hat 官方插件，也不屬於 OpenShift 或 OpenShift AI 產品，不提供官方支持。插件由講師預先安裝；如果 OpenShift 控制台左側導航欄中沒有 <strong>MaaS Client</strong>，請跳過本步驟。
+</td>
+</tr>
+</table>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>打開 OpenShift 控制台（<code><a href="https://console-openshift-console.apps.cluster.example.com" class="bare">https://console-openshift-console.apps.cluster.example.com</a></code>），在左側導航欄展開 <strong>MaaS Client</strong>，點擊 <strong>Console</strong>。</p>
+</li>
+<li>
+<p>在 <strong>Configuration</strong> 中填寫：</p>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">欄位</th>
+<th class="tableblock halign-left valign-top">填寫內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Target</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>MaaS gateway</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Endpoint</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">自動填寫，無需修改</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>API key</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">貼上 <code>workshop-bronze</code> 的 Key。Key 決定使用哪個訂閱，也就決定了限速額度；插件只在本次運行中使用它，不會保存。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Model</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">選擇 <code>qwen2-5-1-5b-instruct</code> 對應的條目（列表為空時點擊右側的刷新按鈕）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Prompt</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">點擊 <strong>Long story</strong> 示例</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Concurrent streams</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>2</code>（流數太多時，gold 層級也可能觸頂，對比就不明顯了）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Duration</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>120</code> 秒</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Max tokens</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>256</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="imageblock">
+<div class="content">
+<img src="_images/08-maas-client-console-config.png" alt="Rate limit console 配置" width="800">
+</div>
+<div class="title">Figure 3. Rate limit console 配置</div>
+</div>
+</li>
+<li>
+<p>點擊右上角的 <strong>Start</strong>。每個流會連續發送請求，直到時間結束或點擊 <strong>Stop</strong>。</p>
+</li>
+<li>
+<p>觀察結果：</p>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Rate limited (429)</strong> 計數在幾秒內開始上升。</p>
+</li>
+<li>
+<p><strong>Timeline</strong> 右圖中，藍色的 token 曲線很快觸及紅色虛線（訂閱上限 300 tokens/分鐘），左圖的請求隨即由綠色變為紅色。</p>
+</li>
+<li>
+<p>每分鐘窗口重置時，曲線回落到零，請求再次變綠，然後很快又被限速。</p>
+</li>
+<li>
+<p>頁面底部的 <strong>Rate-limited and failed requests</strong> 列出了最近的 429 響應及其 <code>retry-after</code>、<code>x-ratelimit-*</code> 響應頭。</p>
+<div class="imageblock">
+<div class="content">
+<img src="_images/08-maas-client-console-result.png" alt="Rate limit console 運行結果" width="800">
+</div>
+<div class="title">Figure 4. 運行結果示例（圖中訂閱為 1 小時窗口、50,000 tokens 上限；本 Lab 的 bronze 層級為 1 分鐘、300 tokens）</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>點擊 <strong>Reset</strong>，把 <strong>API key</strong> 換成 <code>workshop-gold</code> 的 Key，用相同的配置再運行一次。gold 層級的上限高出六十多倍，請求應保持綠色，token 曲線遠低於上限。</p>
+</li>
+</ol>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+MaaS 在請求到達時檢查配額、在請求完成時才計入 token，所以已被放行的請求仍會完成，用量可能略微超過上限，這是正常現象。
 </td>
 </tr>
 </table>
