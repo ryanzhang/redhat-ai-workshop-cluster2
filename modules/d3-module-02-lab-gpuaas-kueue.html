@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Kueue 如何把 GPU 收回來 :: Red Hat AI 培訓工作坊</title>
+    <title>Lab 3-B：GPU 資源管理（45 分鐘） :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-02-lab-gpuaas-kueue.html">
     <link rel="prev" href="d3-module-01-lab-gpu-sharing.html">
     <link rel="next" href="d3-module-03-lab-nemoguardrail.html">
@@ -133,38 +133,59 @@
 </div>
   <div class="content">
 <article class="doc">
-<h1 class="page">Kueue 如何把 GPU 收回來</h1>
+<h1 class="page">Lab 3-B：GPU 資源管理（45 分鐘）</h1>
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>客戶要的不是另一份 YAML。他們要看見：沒有預約的工作負載可以先用空閒的 GPU，有人拿出預約時，平台會把卡收回來，預約結束後，原來的工作負載自己回來。</p>
+<p>GPU 是 AI 叢集上最昂貴的資源。當多個團隊同時需要 GPU 時，誰先拿到？有人預約了，其他人怎麼辦？預約結束後，資源能自動釋放嗎？</p>
 </div>
 <div class="paragraph">
-<p>這一頁只看這一件事。假 GPU、GPU Booking 和 Kueue 已經裝在 CPU worker 上，假 GPU 的型號是 L40S。不要改真實的 L40S 節點，也不要打開 ClusterQueue 的 YAML。</p>
+<p>本 Lab 透過 Kueue 和 GPU Booking 應用，示範三件事：沒有預約的工作負載可以先用空閒的 GPU；有人預約時，平台自動把資源收回來；預約結束後，原來的工作負載自己恢復運行。</p>
 </div>
 <details>
-<summary class="title">這一頁用到的兩個使用者</summary>
+<summary class="title">本 Lab 使用三個角色</summary>
 <div class="content">
-<div class="ulist">
-<ul>
-<li>
-<p><code>user1</code> — 沒有預約，占用公共池。命名空間 <code>user-user1</code>。</p>
-</li>
-<li>
-<p><code>user2</code> — 在日曆上持有預約。命名空間 <code>user-user2</code>。</p>
-</li>
-</ul>
-</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">使用者</th>
+<th class="tableblock halign-left valign-top">身份</th>
+<th class="tableblock halign-left valign-top">操作內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{user-admin}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">叢集管理員</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">設定 GPU Profile、探索 GPU 資源</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{user-user1}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">一般使用者（借用者）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">部署未預約的工作負載，占用公共 GPU 池</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{user-user2}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">一般使用者（預約者）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">預約 GPU，建立 RHOAI Workbench，觀察搶占（Preemption）發生</p></td>
+</tr>
+</tbody>
+</table>
 </div>
 </details>
-<div class="admonitionblock important">
+<div class="admonitionblock note">
 <table>
 <tr>
 <td class="icon">
-<i class="fa icon-important" title="Important"></i>
+<i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-本模組會改登入使用者。開始前先在控制台用*複製登入命令*留好叢集管理員的登入。結束時必須登回這個管理員，否則後面的護欄和 MaaS 實驗會失敗。
+本 Lab 使用的是<strong>模擬 GPU</strong>（NVIDIA GB200 NVL），運行在 CPU 工作節點上。GPU 數量和節點數視環境而定，畫面截圖僅供參考。
 </td>
 </tr>
 </table>
@@ -174,149 +195,794 @@
 <div class="sect1">
 <h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>完成本 Lab 後，您將能夠：</p>
+</div>
 <div class="ulist">
 <ul>
 <li>
-<p>在日曆上看出公共池被占滿。</p>
+<p>以管理員身份透過 GPU Config 外掛設定 GPU Profile</p>
 </li>
 <li>
-<p>用一次預約讓 Kueue 搶佔未預約的工作負載。</p>
+<p>部署未預約的 GPU 工作負載，占用公共資源池</p>
 </li>
 <li>
-<p>取消預約後，看到未預約的工作負載自動恢復。</p>
+<p>透過日曆預約 GPU，觀察 Kueue 自動搶占未預約工作負載</p>
+</li>
+<li>
+<p>在 RHOAI 以預約的 Hardware Profile 建立 Workbench</p>
+</li>
+<li>
+<p>預約結束後，確認未預約的工作負載自動恢復</p>
 </li>
 </ul>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_1公共池是空的"><a class="anchor" href="#_練習_1公共池是空的"></a>練習 1：公共池是空的</h2>
+<h2 id="_練習_1設定_gpu_profile管理員"><a class="anchor" href="#_練習_1設定_gpu_profile管理員"></a>練習 1：設定 GPU Profile（管理員）</h2>
 <div class="sectionbody">
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
 <div class="paragraph">
-<p>以 <code>user1</code> 登入 OpenShift 控制台，打開 <strong>GPU Booking</strong> → <strong>Bookings</strong>。日曆上今天的 Full GPU 格子應該是空的。</p>
+<p><strong>目前身份：<code>{user-admin}</code></strong>（叢集管理員）<br>
+請用 <code>{user-admin}</code> 和密碼 <code>{password}</code> 登入 OpenShift Console：<code>{openshift_console_url}</code></p>
 </div>
-<div class="paragraph">
-<p>回到 Web Terminal。先執行 <code>read -s LAB_PASSWORD</code>，輸入講師提供的密碼（輸入時不會顯示）。後面的登入使用這個變數，密碼不寫進頁面。</p>
+</td>
+</tr>
+</table>
 </div>
-<div class="listingblock execute">
+<div class="sect2">
+<h3 id="_部署_nvidia_gb200_nvl_profile"><a class="anchor" href="#_部署_nvidia_gb200_nvl_profile"></a>部署 NVIDIA GB200 NVL Profile</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>在 OpenShift Console 左側選單，點選 <strong>GPU Config &gt; GPU Profiles</strong>。</p>
+</li>
+<li>
+<p>選擇 <strong>NVIDIA GB200 NVL</strong> Profile 卡片。</p>
+</li>
+<li>
+<p>在 <strong>GPU Target Node</strong> 選擇框中，選取叢集中的<strong>一個</strong>工作節點。</p>
+<div class="imageblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc login --insecure-skip-tls-verify "$(oc whoami --show-server)" -u user1 -p "$LAB_PASSWORD"
-GPU_COUNT=$(oc get nodes -o json | jq '[.items[] | select(.metadata.labels["run.ai/simulated-gpu-node-pool"]=="default") | .status.allocatable["nvidia.com/gpu"] | tonumber] | add')
-echo "fake GPUs: $GPU_COUNT"</code></pre>
+<a class="image" href="_images/gpu-node-picker.png" target="blank"><img src="_images/gpu-node-picker.png" alt="GPU 節點選擇器" width="700"></a>
 </div>
 </div>
-<div class="paragraph">
-<p>預期結果：登入成功，<code>fake GPUs:</code> 後面是一個正整數。日曆上對應數量的格子是空的。</p>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+本 Lab 範例針對單一 GPU 節點設計，只需選擇一個節點即可。
+</td>
+</tr>
+</table>
+</div>
+</li>
+<li>
+<p>點選 <strong>Deploy</strong>，將 GPU Profile 套用到叢集。</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-gpu-config-gb200.png" target="blank"><img src="_images/qs-gpu-config-gb200.png" alt="GPU Config 外掛顯示 GB200 NVL Profile 已選取" width="700"></a>
+</div>
+</div>
+</li>
+<li>
+<p>等待部署完成，狀態面板會顯示節點標記和 Operator 重啟的進度。</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-gpu-config-deployed.png" target="blank"><img src="_images/qs-gpu-config-deployed.png" alt="GPU Config 顯示部署成功" width="700"></a>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_探索_gpu_資源"><a class="anchor" href="#_探索_gpu_資源"></a>探索 GPU 資源</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>在控制台選單點選 <strong>GPU Booking &gt; Administration</strong>。</p>
+</li>
+<li>
+<p>點選 <strong>Discover GPUs</strong>，讓系統偵測剛才設定的 GPU 資源。</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-discover-gpus.png" target="blank"><img src="_images/qs-discover-gpus.png" alt="GPU Booking 管理頁面在探索 GPU 後的畫面" width="700"></a>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_確認預約頁面是空的"><a class="anchor" href="#_確認預約頁面是空的"></a>確認預約頁面是空的</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>點選 <strong>GPU Booking &gt; Bookings</strong>。</p>
+</li>
+<li>
+<p>觀察拓撲使用概覽：目前沒有任何工作負載在使用 GPU。</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-empty-bookings.png" target="blank"><img src="_images/qs-empty-bookings.png" alt="GPU Booking 顯示空的拓撲" width="700"></a>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_驗證"><a class="anchor" href="#_驗證"></a>驗證</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>GPU Profile NVIDIA GB200 NVL 部署成功</p>
+</li>
+<li>
+<p>Bookings 頁面顯示 GPU 格子全部空白</p>
+</li>
+</ul>
+</div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_2沒有預約的人占滿公共池"><a class="anchor" href="#_練習_2沒有預約的人占滿公共池"></a>練習 2：沒有預約的人占滿公共池</h2>
+<h2 id="_練習_2部署未預約的工作負載user_user1"><a class="anchor" href="#_練習_2部署未預約的工作負載user_user1"></a>練習 2：部署未預約的工作負載（{user-user1}）</h2>
 <div class="sectionbody">
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
 <div class="paragraph">
-<p>仍以 <code>user1</code> 執行。這一條命令按剛才數到的張數，把假 GPU 全部占上。</p>
+<p><strong>目前身份：<code>{user-user1}</code></strong><br>
+請在 Web Terminal 登入 OpenShift CLI：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n user-user1 \
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>看到 <code>Login successful</code> 以及可存取的專案清單，表示登入成功。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_部署工作負載"><a class="anchor" href="#_部署工作負載"></a>部署工作負載</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>以下命令透過 Helm Chart 部署一個請求 8 張 GPU 的工作負載，目標是未預約的公共資源池：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n user-{user-user1} \
   --set kind=Deployment \
   --set name=gpu-fake-gpu \
   --set replicas=1 \
-  --set gpuCount="$GPU_COUNT" \
+  --set gpuCount=8 \
   --set gpuResourceType=nvidia.com/gpu \
   --set reserved=false \
-  | oc -n user-user1 apply -f -
-oc -n user-user1 rollout status deployment/gpu-fake-gpu --timeout=180s
-oc -n user-user1 get pods</code></pre>
+  | oc -n user-{user-user1} apply -f-</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>deployment "gpu-fake-gpu" successfully rolled out</code>，Pod 為 <code>Running</code>。回到 <strong>GPU Booking</strong> → <strong>Bookings</strong>，今天的 Full GPU 格子都被 <code>user1</code> 占滿。</p>
+<p>預期輸出：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">deployment.apps/gpu-fake-gpu created</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>這個命令在本機渲染 Helm Chart，然後透過管道將 Deployment 資源套用到叢集。工作負載請求 8 張 GPU，並指定 <code>unreserved</code>（未預約）ClusterQueue，表示它可以使用公共 GPU 池，但也可能被有預約的工作負載搶占。</p>
+</div>
+</li>
+<li>
+<p>等待部署完成：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} rollout status deployment/gpu-fake-gpu --timeout=120s</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期輸出：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">deployment "gpu-fake-gpu" successfully rolled out</code></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_確認_gpu_分配狀態"><a class="anchor" href="#_確認_gpu_分配狀態"></a>確認 GPU 分配狀態</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>確認 Pod 能看到 GPU：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} exec $(oc -n user-{user-user1} get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>您應該看到 8 張 NVIDIA GB200 NVL GPU 列在 <code>nvidia-smi</code> 的輸出表格中，每一行代表一張模擬 GPU。</p>
+</div>
+</li>
+<li>
+<p>確認 Kueue 資源狀態：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc get lq,cq,workload -A</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期輸出（節略）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
+
+NAMESPACE   NAME                                             COHORT       PENDING
+            clusterqueue.kueue.x-k8s.io/unreserved           unreserved   0
+
+NAMESPACE      NAME                                                  QUEUE        ADMITTED   AGE
+{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>重點觀察：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>LocalQueue</strong> <code>unreserved</code> 在 <code>{user-user1}</code> 命名空間中有 1 個已接受的工作負載。</p>
+</li>
+<li>
+<p><strong>ClusterQueue</strong> <code>unreserved</code> 屬於 <code>unreserved</code> Cohort，可與預約佇列共享 GPU 資源。</p>
+</li>
+<li>
+<p><strong>Workload</strong> 顯示 <code>ADMITTED=True</code>，表示 Kueue 已允許此工作負載使用 GPU。</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>回到 <strong>GPU Booking &gt; Bookings</strong> 頁面，確認 8 張 GPU 都被 <code>{user-user1}</code> 占用：</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-user1-workload-running.png" target="blank"><img src="_images/qs-user1-workload-running.png" alt="GPU Booking 顯示 8 張 GPU 被 {user-user1} 占用" width="700"></a>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_驗證_2"><a class="anchor" href="#_驗證_2"></a>驗證</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Deployment <code>gpu-fake-gpu</code> 在 <code>user-{user-user1}</code> 命名空間中正常運行</p>
+</li>
+<li>
+<p><code>nvidia-smi</code> 顯示 8 張 GPU 已分配</p>
+</li>
+<li>
+<p>GPU Booking 頁面顯示 8/8 張 GPU 全部被占用</p>
+</li>
+</ul>
+</div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_3預約一張kueue_把卡收回來"><a class="anchor" href="#_練習_3預約一張kueue_把卡收回來"></a>練習 3：預約一張，Kueue 把卡收回來</h2>
+<h2 id="_練習_3預約_gpu_並建立_workbenchuser_user2"><a class="anchor" href="#_練習_3預約_gpu_並建立_workbenchuser_user2"></a>練習 3：預約 GPU 並建立 Workbench（{user-user2}）</h2>
 <div class="sectionbody">
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>目前身份：<code>{user-user2}</code></strong><br>
+請用 <code>{user-user2}</code> 和密碼 <code>{password}</code> 登入 OpenShift Console：<code>{openshift_console_url}</code></p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_建立_gpu_預約"><a class="anchor" href="#_建立_gpu_預約"></a>建立 GPU 預約</h3>
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>改用 <code>user2</code> 登入 OpenShift 控制台。</p>
+<p>在控制台選單點選 <strong>GPU Booking &gt; Bookings</strong>。</p>
 </li>
 <li>
-<p>打開 <strong>GPU Booking</strong> → <strong>Bookings</strong>，點今天的日期。</p>
+<p>往下滾動到日曆，點選<strong>今天的日期</strong>。</p>
 </li>
 <li>
-<p>在 <strong>Full GPU</strong> 那一列，對一個已被占用的格子點 <strong>Override</strong>，預約 1 張。</p>
+<p>在下方的格子中，找到 <strong>NVIDIA GB200 NVL Full GPU</strong> 那一行，所有 8 格都顯示 <code>{user-user1}</code> 占用。</p>
+</li>
+<li>
+<p>對其中一個已占用的格子點選 <strong>Override</strong>，建立一個搶占未預約工作負載的預約。</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-create-booking.png" target="blank"><img src="_images/qs-create-booking.png" alt="GPU Booking 日曆及格子列表" width="700"></a>
+</div>
+</div>
+<div class="paragraph">
+<p>確認後，格子列表會同時顯示您的預約和 <code>{user-user1}</code> 的占用情況：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-booking-confirmed.png" target="blank"><img src="_images/qs-booking-confirmed.png" alt="格子列表顯示 {user-user2} 的預約和 {user-user1} 的占用" width="700"></a>
+</div>
+</div>
 </li>
 </ol>
 </div>
-<div class="paragraph">
-<p>然後在終端改登入這個使用者，提交一個「已預約」的工作負載。</p>
 </div>
+<div class="sect2">
+<h3 id="_建立_rhoai_workbench"><a class="anchor" href="#_建立_rhoai_workbench"></a>建立 RHOAI Workbench</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>開啟 Red Hat OpenShift AI 控制台：</p>
+<div class="paragraph">
+<p><code>{openshift_ai_url}</code></p>
+</div>
+<div class="paragraph">
+<p>用 <code>{user-user2}</code> 和密碼 <code>{password}</code> 登入。</p>
+</div>
+</li>
+<li>
+<p>點選 <strong>Projects</strong>，選擇 <strong>User {user-user2} Project</strong>。</p>
+</li>
+<li>
+<p>點選 <strong>Create a workbench</strong>，填入以下資訊：</p>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Name：</strong> <code>fake-gpu-workbench</code></p>
+</li>
+<li>
+<p><strong>Image selection：</strong> Training | Jupyter | PyTorch | CUDA | Python</p>
+</li>
+<li>
+<p><strong>Hardware profile：</strong> Reserved GPU（Project-scoped）</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-workbench-create.png" target="blank"><img src="_images/qs-workbench-create.png" alt="RHOAI Workbench 建立表單，已選取 Reserved GPU Hardware Profile" width="700"></a>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>調整 <strong>Resource requests and limits</strong>，設定為 1 GPU、1 CPU、1Gi 記憶體：</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-workbench-resource-requests.png" target="blank"><img src="_images/qs-workbench-resource-requests.png" alt="RHOAI Workbench 資源請求設定" width="700"></a>
+</div>
+</div>
+</li>
+<li>
+<p>點選 <strong>Create workbench</strong>，等待狀態變為 <strong>Ready</strong>：</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-workbench-running.png" target="blank"><img src="_images/qs-workbench-running.png" alt="RHOAI Workbench 處於 Ready 狀態" width="700"></a>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_確認_kueue_狀態"><a class="anchor" href="#_確認_kueue_狀態"></a>確認 Kueue 狀態</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>在 Web Terminal 以 <code>{user-user2}</code> 登入 CLI：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc login --insecure-skip-tls-verify "$(oc whoami --show-server)" -u user2 -p "$LAB_PASSWORD"
-helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n user-user2 \
-  --set kind=Deployment \
-  --set name=gpu-fake-gpu \
-  --set replicas=1 \
-  --set gpuCount=1 \
-  --set gpuResourceType=nvidia.com/gpu \
-  --set reserved=true \
-  | oc -n user-user2 apply -f -
-oc -n user-user2 rollout status deployment/gpu-fake-gpu --timeout=180s
-oc -n user-user1 get pods
-oc -n user-user2 get pods</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>確認 Kueue 資源狀態：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc get lq,cq,workload -A</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>user-user2</code> 裡的 Pod 為 <code>Running</code>。<code>user-user1</code> 裡的 Pod 變成 <code>SchedulingGated</code>：Kueue 把它停住，把一張 GPU 讓給預約。日曆上能看到這一張屬於 <code>user2</code>。</p>
+<p>預期輸出（節略）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
+{user-user2}   localqueue.kueue.x-k8s.io/reserved         {user-user2}   0         1
+
+NAMESPACE   NAME                                             COHORT       PENDING
+            clusterqueue.kueue.x-k8s.io/unreserved           unreserved   2
+            clusterqueue.kueue.x-k8s.io/{user-user2}         unreserved   0
+
+NAMESPACE      NAME                                                          QUEUE        RESERVED IN    ADMITTED   AGE
+{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
+{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
+{user-user2}   workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     {user-user2}   True       16s</code></pre>
+</div>
 </div>
 <div class="paragraph">
-<p>日曆產生了受保護的配額。Kueue 按這個配額收回被借用的 GPU。使用者沒有去編輯隊列。</p>
+<p>這個輸出顯示搶占（Preemption）正在發生：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>{user-user1} 的工作負載</strong> 顯示 <code>ADMITTED=False</code> 或沒有接受狀態，Kueue 已將其驅逐，把 GPU 交給 <code>{user-user2}</code> 的預約。<code>unreserved</code> 佇列顯示 2 個等待中的工作負載。</p>
+</li>
+<li>
+<p><strong>{user-user2} 的工作負載</strong> 顯示 <code>ADMITTED=True</code> 且 <code>RESERVED IN={user-user2}</code>。預約應用為此預約建立了一個專屬的 ClusterQueue（<code>{user-user2}</code>），Workbench 工作負載以更高優先權在此佇列中運行。</p>
+</li>
+<li>
+<p><code>{user-user2}</code> ClusterQueue 和 <code>unreserved</code> 屬於同一個 Cohort，這就是 Kueue 的 <code>reclaimWithinCohort</code> 策略讓預約工作負載能夠從未預約工作負載手中取回資源的原因。</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_驗證_3"><a class="anchor" href="#_驗證_3"></a>驗證</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><code>{user-user2}</code> 的 GPU 預約已建立</p>
+</li>
+<li>
+<p>Workbench <code>fake-gpu-workbench</code> 在 RHOAI 中正常運行</p>
+</li>
+<li>
+<p><code>{user-user2}</code> 的 ClusterQueue 和 LocalQueue 在 Kueue 中可見</p>
+</li>
+</ul>
+</div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_4放開之後借用者自己回來"><a class="anchor" href="#_練習_4放開之後借用者自己回來"></a>練習 4：放開之後，借用者自己回來</h2>
+<h2 id="_練習_4觀察搶占preemption"><a class="anchor" href="#_練習_4觀察搶占preemption"></a>練習 4：觀察搶占（Preemption）</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>刪掉預約的工作負載，並在日曆上取消預約。未預約的 Pod 應自己回到 <code>Running</code>。</p>
+<p>當 <code>{user-user2}</code> 的預約工作負載啟動時，Kueue 會自動驅逐 <code>{user-user1}</code> 的未預約 Pod，把 GPU 釋放出來。您可以同時在 CLI 和 GPU Booking 應用中觀察這個過程。</p>
+</div>
+<div class="sect2">
+<h3 id="_user_user1確認_pod_被搶占"><a class="anchor" href="#_user_user1確認_pod_被搶占"></a>{user-user1}：確認 Pod 被搶占</h3>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>目前身份：<code>{user-user1}</code></strong><br>
+切換到 <code>{user-user1}</code> 的 CLI 環境：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc delete deployment gpu-fake-gpu -n user-user2 --wait=true</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}</code></pre>
 </div>
+</div>
+</td>
+</tr>
+</table>
 </div>
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>仍以 <code>user2</code> 留在控制台。</p>
+<p>確認 <code>{user-user1}</code> 命名空間中的 Pod 狀態：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} get pods</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期輸出：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAME                            READY   STATUS            RESTARTS   AGE
+gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>{user-user1}</code> 的 Pod 顯示 <code>SchedulingGated</code>，表示 Kueue 已將其暫停，把 GPU 交給 <code>{user-user2}</code> 的預約。Pod <strong>沒有被刪除</strong>，它處於等待狀態，GPU 一旦釋放就會自動恢復。</p>
+</div>
 </li>
 <li>
-<p>打開 <strong>GPU Booking</strong> → <strong>Bookings</strong> → <strong>My Bookings</strong>。</p>
-</li>
-<li>
-<p>點 <strong>Cancel All</strong>，再點 <strong>Confirm</strong>。</p>
+<p>在 <strong>GPU Booking &gt; Bookings</strong> 頁面確認搶占結果，<code>{user-user2}</code> 的預約（紅色）現在持有 1 張 GPU：</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-preemption-user1.png" target="blank"><img src="_images/qs-preemption-user1.png" alt="GPU Booking 顯示搶占發生：{user-user2} 的預約啟動，{user-user1} 被驅逐" width="700"></a>
+</div>
+</div>
 </li>
 </ol>
 </div>
+</div>
+<div class="sect2">
+<h3 id="_user_user2刪除_workbench觀察恢復"><a class="anchor" href="#_user_user2刪除_workbench觀察恢復"></a>{user-user2}：刪除 Workbench，觀察恢復</h3>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>目前身份：<code>{user-user2}</code></strong><br>
+回到 RHOAI 控制台。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>在 RHOAI 點選 <strong>Projects &gt; User {user-user2} Project &gt; Workbenches</strong>。</p>
+</li>
+<li>
+<p>用右側的選單（三個點）刪除 <code>fake-gpu-workbench</code>。</p>
+</li>
+<li>
+<p>Workbench 刪除後，<code>{user-user2}</code> 的工作負載釋放 GPU，<code>{user-user1}</code> 的 Pod 會自動恢復到 <code>Running</code> 狀態。</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_user_user1確認_pod_已恢復"><a class="anchor" href="#_user_user1確認_pod_已恢復"></a>{user-user1}：確認 Pod 已恢復</h3>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>目前身份：<code>{user-user1}</code></strong></p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>確認 <code>{user-user1}</code> 的 Pod 已恢復運行：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc -n user-user1 rollout status deployment/gpu-fake-gpu --timeout=180s
-oc -n user-user1 get pods
-oc delete deployment gpu-fake-gpu -n user-user1 --wait=true</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} get pods</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：取消預約後，<code>user-user1</code> 的 Pod 回到 <code>Running</code>，不需要人手重啟。最後一條命令把它刪掉，公共池重新空出來。</p>
+<p>預期輸出：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAME                            READY   STATUS    RESTARTS   AGE
+gpu-fake-gpu-54959878d8-4gknt   1/1     Running   0          2m</code></pre>
+</div>
 </div>
 <div class="paragraph">
-<p>預約釋放之後，借用者自動回來。</p>
+<p><code>{user-user2}</code> 的 Workbench 釋放 GPU 後，Kueue 自動重新接受 <code>{user-user1}</code> 的工作負載，Pod 從 <code>SchedulingGated</code> 恢復到 <code>Running</code>，不需要任何手動操作。</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_user_user2取消預約"><a class="anchor" href="#_user_user2取消預約"></a>{user-user2}：取消預約</h3>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>目前身份：<code>{user-user2}</code></strong><br>
+回到 OpenShift Console。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>點選 <strong>GPU Booking &gt; Bookings &gt; My Bookings</strong>。</p>
+</li>
+<li>
+<p>點選 <strong>Cancel All</strong>，再點 <strong>Confirm</strong>。</p>
+<div class="imageblock">
+<div class="content">
+<a class="image" href="_images/qs-cancel-booking.png" target="blank"><img src="_images/qs-cancel-booking.png" alt="GPU Booking 的 My Bookings 頁面顯示 Cancel All 按鈕" width="700"></a>
+</div>
+</div>
+</li>
+<li>
+<p>以 <code>{user-user2}</code> 在 CLI 確認 Kueue 資源已清除：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
+oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
+</div>
 </div>
 <div class="paragraph">
-<p>用控制台的*複製登入命令*登回叢集管理員，確認 <code>oc whoami</code> 不再是 <code>user2</code> 或 <code>user1</code>。</p>
+<p>預期輸出：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">No "reserved" resources found in {user-user2} namespace.</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>取消預約後，GPU Booking 應用會自動清除它建立的所有 Kueue 資源（專屬 ClusterQueue、<code>reserved</code> LocalQueue 和 HardwareProfile），確保叢集上不留下殘留的預約狀態。</p>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_驗證_4"><a class="anchor" href="#_驗證_4"></a>驗證</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><code>{user-user1}</code> 的 Pod 在 <code>{user-user2}</code> 預約啟動時顯示 <code>SchedulingGated</code></p>
+</li>
+<li>
+<p><code>{user-user2}</code> 刪除 Workbench 後，<code>{user-user1}</code> 的 Pod 自動回到 <code>Running</code></p>
+</li>
+<li>
+<p>取消預約後，<code>{user-user2}</code> 的 ClusterQueue、LocalQueue 和 HardwareProfile 全部移除</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_5清理資源"><a class="anchor" href="#_練習_5清理資源"></a>練習 5：清理資源</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_user_user1刪除工作負載"><a class="anchor" href="#_user_user1刪除工作負載"></a>{user-user1}：刪除工作負載</h3>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>目前身份：<code>{user-user1}</code></strong></p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}</code></pre>
+</div>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>刪除未預約的 Deployment：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} delete deployment gpu-fake-gpu</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期輸出：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">deployment.apps "gpu-fake-gpu" deleted</code></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_user_user2刪除儲存空間"><a class="anchor" href="#_user_user2刪除儲存空間"></a>{user-user2}：刪除儲存空間</h3>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>目前身份：<code>{user-user2}</code></strong></p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}</code></pre>
+</div>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>刪除 Workbench 使用的儲存空間（PVC）：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user2} delete pvc fake-gpu-workbench-storage</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期輸出：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">persistentvolumeclaim "fake-gpu-workbench-storage" deleted</code></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_驗證_5"><a class="anchor" href="#_驗證_5"></a>驗證</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><code>user-{user-user1}</code> 命名空間中沒有殘留的 Deployment</p>
+</li>
+<li>
+<p><code>user-{user-user2}</code> 命名空間中沒有殘留的 PVC</p>
+</li>
+<li>
+<p>GPU Booking 頁面的格子全部空白</p>
+</li>
+</ul>
+</div>
 </div>
 </div>
 </div>
@@ -326,13 +992,16 @@ oc delete deployment gpu-fake-gpu -n user-user1 --wait=true</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p>沒有預約的工作負載為什麼能先跑起來？</p>
+<p>為什麼沒有預約的工作負載能夠先拿到 GPU？</p>
 </li>
 <li>
-<p>預約生效時，誰把它停住了？</p>
+<p>預約生效時，是誰把未預約的 Pod 停住的？它被刪除了嗎？</p>
 </li>
 <li>
-<p>取消預約之後，為什麼不用手動把原來的 Pod 拉起來？</p>
+<p>取消預約之後，為什麼不需要手動重啟 <code>{user-user1}</code> 的 Pod？</p>
+</li>
+<li>
+<p>預約和未預約的 ClusterQueue 為什麼能共享 GPU 資源？</p>
 </li>
 </ul>
 </div>
@@ -342,20 +1011,23 @@ oc delete deployment gpu-fake-gpu -n user-user1 --wait=true</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p>公共池允許沒有預約的工作負載借用當下空閒的 GPU。</p>
+<p>公共 GPU 池允許未預約的工作負載借用當前空閒的 GPU，當資源充足時不會浪費。</p>
 </li>
 <li>
-<p>Kueue。日曆上的預約變成受保護的配額，Kueue 搶佔借用者，把 GPU 交給預約。</p>
+<p>是 Kueue。日曆上的預約轉換為受保護的配額，Kueue 根據 <code>reclaimWithinCohort</code> 策略搶占借用者，把 GPU 交給預約。Pod <strong>沒有被刪除</strong>，只是進入 <code>SchedulingGated</code> 狀態暫停調度。</p>
 </li>
 <li>
-<p>借用者沒有被刪掉，只是停在 <code>SchedulingGated</code>。配額還回來之後，Kueue 重新放行。</p>
+<p>借用者的 Pod 只是被暫停（<code>SchedulingGated</code>），而不是刪除。配額釋放後，Kueue 自動重新放行，Pod 恢復運行。</p>
+</li>
+<li>
+<p>預約和未預約的 ClusterQueue 屬於同一個 Cohort。Cohort 機制讓不同的佇列可以在允許的情況下借用彼此的資源，同時在優先權更高的工作負載需要時自動收回。</p>
 </li>
 </ul>
 </div>
 </div>
 </details>
 <div class="paragraph">
-<p>繼續至 <a href="d3-module-03-lab-nemoguardrail.html" class="xref page">Lab 3-C：NemoGuardrail 運行時防護</a>。</p>
+<p>繼續至 <a href="d3-module-03-lab-nemoguardrail.html" class="xref page">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>。</p>
 </div>
 </div>
 </div>
