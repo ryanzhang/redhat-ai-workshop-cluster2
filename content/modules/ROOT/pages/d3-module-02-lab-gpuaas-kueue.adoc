@@ -1,134 +1,477 @@
-= Kueue 如何把 GPU 收回來
-:navtitle: Kueue 
+= Lab 3-B：GPU 資源管理（45 分鐘）
+:navtitle: GPU 資源管理
 
-客戶要的不是另一份 YAML。他們要看見：沒有預約的工作負載可以先用空閒的 GPU，有人拿出預約時，平台會把卡收回來，預約結束後，原來的工作負載自己回來。
+GPU 是 AI 叢集上最昂貴的資源。當多個團隊同時需要 GPU 時，誰先拿到？有人預約了，其他人怎麼辦？預約結束後，資源能自動釋放嗎？
 
-這一頁只看這一件事。假 GPU、GPU Booking 和 Kueue 已經裝在 CPU worker 上，假 GPU 的型號是 L40S。不要改真實的 L40S 節點，也不要打開 ClusterQueue 的 YAML。
+本 Lab 透過 Kueue 和 GPU Booking 應用，示範三件事：沒有預約的工作負載可以先用空閒的 GPU；有人預約時，平台自動把資源收回來；預約結束後，原來的工作負載自己恢復運行。
 
-.這一頁用到的兩個使用者
+.本 Lab 使用三個角色
 [%collapsible]
 ====
-* `{gpuaas_borrow_user}` — 沒有預約，占用公共池。命名空間 `{gpuaas_borrow_namespace}`。
-* `{gpuaas_reserve_user}` — 在日曆上持有預約。命名空間 `{gpuaas_reserve_namespace}`。
+[cols="1,1,3",options="header"]
+|===
+| 使用者 | 身份 | 操作內容
+
+| `{user-admin}`
+| 叢集管理員
+| 設定 GPU Profile、探索 GPU 資源
+
+| `{user-user1}`
+| 一般使用者（借用者）
+| 部署未預約的工作負載，占用公共 GPU 池
+
+| `{user-user2}`
+| 一般使用者（預約者）
+| 預約 GPU，建立 RHOAI Workbench，觀察搶占（Preemption）發生
+|===
 ====
 
-IMPORTANT: 本模組會改登入使用者。開始前先在控制台用*複製登入命令*留好叢集管理員的登入。結束時必須登回這個管理員，否則後面的護欄和 MaaS 實驗會失敗。
+NOTE: 本 Lab 使用的是**模擬 GPU**（NVIDIA GB200 NVL），運行在 CPU 工作節點上。GPU 數量和節點數視環境而定，畫面截圖僅供參考。
 
 == 學習目標
 
-* 在日曆上看出公共池被占滿。
-* 用一次預約讓 Kueue 搶佔未預約的工作負載。
-* 取消預約後，看到未預約的工作負載自動恢復。
+完成本 Lab 後，您將能夠：
 
-== 練習 1：公共池是空的
+* 以管理員身份透過 GPU Config 外掛設定 GPU Profile
+* 部署未預約的 GPU 工作負載，占用公共資源池
+* 透過日曆預約 GPU，觀察 Kueue 自動搶占未預約工作負載
+* 在 RHOAI 以預約的 Hardware Profile 建立 Workbench
+* 預約結束後，確認未預約的工作負載自動恢復
 
-以 `{gpuaas_borrow_user}` 登入 OpenShift 控制台，打開 *GPU Booking* → *Bookings*。日曆上今天的 Full GPU 格子應該是空的。
+== 練習 1：設定 GPU Profile（管理員）
 
-回到 Web Terminal。先執行 `read -s LAB_PASSWORD`，輸入講師提供的密碼（輸入時不會顯示）。後面的登入使用這個變數，密碼不寫進頁面。
+[IMPORTANT]
+====
+**目前身份：`{user-admin}`**（叢集管理員） +
+請用 `{user-admin}` 和密碼 `{password}` 登入 OpenShift Console：`{openshift_console_url}`
+====
 
-[source,bash,role="execute",subs="attributes+"]
+=== 部署 NVIDIA GB200 NVL Profile
+
+. 在 OpenShift Console 左側選單，點選 **GPU Config > GPU Profiles**。
+
+. 選擇 **NVIDIA GB200 NVL** Profile 卡片。
+
+. 在 **GPU Target Node** 選擇框中，選取叢集中的**一個**工作節點。
++
+image::gpu-node-picker.png[GPU 節點選擇器,link=self,window=blank,width=700]
++
+NOTE: 本 Lab 範例針對單一 GPU 節點設計，只需選擇一個節點即可。
+
+. 點選 **Deploy**，將 GPU Profile 套用到叢集。
++
+image::qs-gpu-config-gb200.png[GPU Config 外掛顯示 GB200 NVL Profile 已選取,link=self,window=blank,width=700]
+
+. 等待部署完成，狀態面板會顯示節點標記和 Operator 重啟的進度。
++
+image::qs-gpu-config-deployed.png[GPU Config 顯示部署成功,link=self,window=blank,width=700]
+
+=== 探索 GPU 資源
+
+. 在控制台選單點選 **GPU Booking > Administration**。
+
+. 點選 **Discover GPUs**，讓系統偵測剛才設定的 GPU 資源。
++
+image::qs-discover-gpus.png[GPU Booking 管理頁面在探索 GPU 後的畫面,link=self,window=blank,width=700]
+
+=== 確認預約頁面是空的
+
+. 點選 **GPU Booking > Bookings**。
+
+. 觀察拓撲使用概覽：目前沒有任何工作負載在使用 GPU。
++
+image::qs-empty-bookings.png[GPU Booking 顯示空的拓撲,link=self,window=blank,width=700]
+
+=== 驗證
+
+* GPU Profile NVIDIA GB200 NVL 部署成功
+* Bookings 頁面顯示 GPU 格子全部空白
+
+== 練習 2：部署未預約的工作負載（{user-user1}）
+
+[IMPORTANT]
+====
+**目前身份：`{user-user1}`** +
+請在 Web Terminal 登入 OpenShift CLI：
+
+[source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify "$(oc whoami --show-server)" -u {gpuaas_borrow_user} -p "$LAB_PASSWORD"
-GPU_COUNT=$(oc get nodes -o json | jq '[.items[] | select(.metadata.labels["run.ai/simulated-gpu-node-pool"]=="default") | .status.allocatable["nvidia.com/gpu"] | tonumber] | add')
-echo "fake GPUs: $GPU_COUNT"
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}
 ----
 
-預期結果：登入成功，`fake GPUs:` 後面是一個正整數。日曆上對應數量的格子是空的。
+看到 `Login successful` 以及可存取的專案清單，表示登入成功。
+====
 
-// UNVERIFIED: 尚未在本叢集以學員身份觀察。
+=== 部署工作負載
 
-== 練習 2：沒有預約的人占滿公共池
-
-仍以 `{gpuaas_borrow_user}` 執行。這一條命令按剛才數到的張數，把假 GPU 全部占上。
-
-[source,bash,role="execute",subs="attributes+"]
+. 以下命令透過 Helm Chart 部署一個請求 8 張 GPU 的工作負載，目標是未預約的公共資源池：
++
+[source,console,role=execute,subs=attributes+]
 ----
-helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n {gpuaas_borrow_namespace} \
+helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n user-{user-user1} \
   --set kind=Deployment \
   --set name=gpu-fake-gpu \
   --set replicas=1 \
-  --set gpuCount="$GPU_COUNT" \
+  --set gpuCount=8 \
   --set gpuResourceType=nvidia.com/gpu \
   --set reserved=false \
-  | oc -n {gpuaas_borrow_namespace} apply -f -
-oc -n {gpuaas_borrow_namespace} rollout status deployment/gpu-fake-gpu --timeout=180s
-oc -n {gpuaas_borrow_namespace} get pods
+  | oc -n user-{user-user1} apply -f-
+----
++
+預期輸出：
++
+[source,text]
+----
+deployment.apps/gpu-fake-gpu created
+----
++
+這個命令在本機渲染 Helm Chart，然後透過管道將 Deployment 資源套用到叢集。工作負載請求 8 張 GPU，並指定 `unreserved`（未預約）ClusterQueue，表示它可以使用公共 GPU 池，但也可能被有預約的工作負載搶占。
+
+. 等待部署完成：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc -n user-{user-user1} rollout status deployment/gpu-fake-gpu --timeout=120s
+----
++
+預期輸出：
++
+[source,text]
+----
+deployment "gpu-fake-gpu" successfully rolled out
 ----
 
-預期結果：`deployment "gpu-fake-gpu" successfully rolled out`，Pod 為 `Running`。回到 *GPU Booking* → *Bookings*，今天的 Full GPU 格子都被 `{gpuaas_borrow_user}` 占滿。
+=== 確認 GPU 分配狀態
 
-// UNVERIFIED: 尚未在本叢集以學員身份觀察。
-
-== 練習 3：預約一張，Kueue 把卡收回來
-
-. 改用 `{gpuaas_reserve_user}` 登入 OpenShift 控制台。
-. 打開 *GPU Booking* → *Bookings*，點今天的日期。
-. 在 *Full GPU* 那一列，對一個已被占用的格子點 *Override*，預約 1 張。
-
-然後在終端改登入這個使用者，提交一個「已預約」的工作負載。
-
-[source,bash,role="execute",subs="attributes+"]
+. 確認 Pod 能看到 GPU：
++
+[source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify "$(oc whoami --show-server)" -u {gpuaas_reserve_user} -p "$LAB_PASSWORD"
-helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n {gpuaas_reserve_namespace} \
-  --set kind=Deployment \
-  --set name=gpu-fake-gpu \
-  --set replicas=1 \
-  --set gpuCount=1 \
-  --set gpuResourceType=nvidia.com/gpu \
-  --set reserved=true \
-  | oc -n {gpuaas_reserve_namespace} apply -f -
-oc -n {gpuaas_reserve_namespace} rollout status deployment/gpu-fake-gpu --timeout=180s
-oc -n {gpuaas_borrow_namespace} get pods
-oc -n {gpuaas_reserve_namespace} get pods
+oc -n user-{user-user1} exec $(oc -n user-{user-user1} get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi
+----
++
+您應該看到 8 張 NVIDIA GB200 NVL GPU 列在 `nvidia-smi` 的輸出表格中，每一行代表一張模擬 GPU。
+
+. 確認 Kueue 資源狀態：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc get lq,cq,workload -A
+----
++
+預期輸出（節略）：
++
+[source,text,subs="attributes"]
+----
+NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
+
+NAMESPACE   NAME                                             COHORT       PENDING
+            clusterqueue.kueue.x-k8s.io/unreserved           unreserved   0
+
+NAMESPACE      NAME                                                  QUEUE        ADMITTED   AGE
+{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s
+----
++
+重點觀察：
++
+* **LocalQueue** `unreserved` 在 `{user-user1}` 命名空間中有 1 個已接受的工作負載。
+* **ClusterQueue** `unreserved` 屬於 `unreserved` Cohort，可與預約佇列共享 GPU 資源。
+* **Workload** 顯示 `ADMITTED=True`，表示 Kueue 已允許此工作負載使用 GPU。
+
+. 回到 **GPU Booking > Bookings** 頁面，確認 8 張 GPU 都被 `{user-user1}` 占用：
++
+image::qs-user1-workload-running.png[GPU Booking 顯示 8 張 GPU 被 {user-user1} 占用,link=self,window=blank,width=700]
+
+=== 驗證
+
+* Deployment `gpu-fake-gpu` 在 `user-{user-user1}` 命名空間中正常運行
+* `nvidia-smi` 顯示 8 張 GPU 已分配
+* GPU Booking 頁面顯示 8/8 張 GPU 全部被占用
+
+== 練習 3：預約 GPU 並建立 Workbench（{user-user2}）
+
+[IMPORTANT]
+====
+**目前身份：`{user-user2}`** +
+請用 `{user-user2}` 和密碼 `{password}` 登入 OpenShift Console：`{openshift_console_url}`
+====
+
+=== 建立 GPU 預約
+
+. 在控制台選單點選 **GPU Booking > Bookings**。
+
+. 往下滾動到日曆，點選**今天的日期**。
+
+. 在下方的格子中，找到 **NVIDIA GB200 NVL Full GPU** 那一行，所有 8 格都顯示 `{user-user1}` 占用。
+
+. 對其中一個已占用的格子點選 **Override**，建立一個搶占未預約工作負載的預約。
++
+image::qs-create-booking.png[GPU Booking 日曆及格子列表,link=self,window=blank,width=700]
++
+確認後，格子列表會同時顯示您的預約和 `{user-user1}` 的占用情況：
++
+image::qs-booking-confirmed.png[格子列表顯示 {user-user2} 的預約和 {user-user1} 的占用,link=self,window=blank,width=700]
+
+=== 建立 RHOAI Workbench
+
+. 開啟 Red Hat OpenShift AI 控制台：
++
+`{openshift_ai_url}`
++
+用 `{user-user2}` 和密碼 `{password}` 登入。
+
+. 點選 **Projects**，選擇 **User {user-user2} Project**。
+
+. 點選 **Create a workbench**，填入以下資訊：
++
+* **Name：** `fake-gpu-workbench`
+* **Image selection：** Training | Jupyter | PyTorch | CUDA | Python
+* **Hardware profile：** Reserved GPU（Project-scoped）
++
+image::qs-workbench-create.png[RHOAI Workbench 建立表單，已選取 Reserved GPU Hardware Profile,link=self,window=blank,width=700]
+
+. 調整 **Resource requests and limits**，設定為 1 GPU、1 CPU、1Gi 記憶體：
++
+image::qs-workbench-resource-requests.png[RHOAI Workbench 資源請求設定,link=self,window=blank,width=700]
+
+. 點選 **Create workbench**，等待狀態變為 **Ready**：
++
+image::qs-workbench-running.png[RHOAI Workbench 處於 Ready 狀態,link=self,window=blank,width=700]
+
+=== 確認 Kueue 狀態
+
+. 在 Web Terminal 以 `{user-user2}` 登入 CLI：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
 ----
 
-預期結果：`{gpuaas_reserve_namespace}` 裡的 Pod 為 `Running`。`{gpuaas_borrow_namespace}` 裡的 Pod 變成 `SchedulingGated`：Kueue 把它停住，把一張 GPU 讓給預約。日曆上能看到這一張屬於 `{gpuaas_reserve_user}`。
-
-// UNVERIFIED: 尚未在本叢集以學員身份觀察。若預約工作負載停在 `SchedulingGated`，先確認日曆上的預約已經生效，再把該 Pod 刪掉讓它重新調度。
-
-日曆產生了受保護的配額。Kueue 按這個配額收回被借用的 GPU。使用者沒有去編輯隊列。
-
-== 練習 4：放開之後，借用者自己回來
-
-刪掉預約的工作負載，並在日曆上取消預約。未預約的 Pod 應自己回到 `Running`。
-
-[source,bash,role="execute",subs="attributes+"]
+. 確認 Kueue 資源狀態：
++
+[source,console,role=execute,subs=attributes+]
 ----
-oc delete deployment gpu-fake-gpu -n {gpuaas_reserve_namespace} --wait=true
+oc get lq,cq,workload -A
+----
++
+預期輸出（節略）：
++
+[source,text,subs="attributes"]
+----
+NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
+{user-user2}   localqueue.kueue.x-k8s.io/reserved         {user-user2}   0         1
+
+NAMESPACE   NAME                                             COHORT       PENDING
+            clusterqueue.kueue.x-k8s.io/unreserved           unreserved   2
+            clusterqueue.kueue.x-k8s.io/{user-user2}         unreserved   0
+
+NAMESPACE      NAME                                                          QUEUE        RESERVED IN    ADMITTED   AGE
+{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
+{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
+{user-user2}   workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     {user-user2}   True       16s
+----
++
+這個輸出顯示搶占（Preemption）正在發生：
++
+* **{user-user1} 的工作負載** 顯示 `ADMITTED=False` 或沒有接受狀態，Kueue 已將其驅逐，把 GPU 交給 `{user-user2}` 的預約。`unreserved` 佇列顯示 2 個等待中的工作負載。
+* **{user-user2} 的工作負載** 顯示 `ADMITTED=True` 且 `RESERVED IN={user-user2}`。預約應用為此預約建立了一個專屬的 ClusterQueue（`{user-user2}`），Workbench 工作負載以更高優先權在此佇列中運行。
+* `{user-user2}` ClusterQueue 和 `unreserved` 屬於同一個 Cohort，這就是 Kueue 的 `reclaimWithinCohort` 策略讓預約工作負載能夠從未預約工作負載手中取回資源的原因。
+
+=== 驗證
+
+* `{user-user2}` 的 GPU 預約已建立
+* Workbench `fake-gpu-workbench` 在 RHOAI 中正常運行
+* `{user-user2}` 的 ClusterQueue 和 LocalQueue 在 Kueue 中可見
+
+== 練習 4：觀察搶占（Preemption）
+
+當 `{user-user2}` 的預約工作負載啟動時，Kueue 會自動驅逐 `{user-user1}` 的未預約 Pod，把 GPU 釋放出來。您可以同時在 CLI 和 GPU Booking 應用中觀察這個過程。
+
+=== {user-user1}：確認 Pod 被搶占
+
+[IMPORTANT]
+====
+**目前身份：`{user-user1}`** +
+切換到 `{user-user1}` 的 CLI 環境：
+
+[source,console,role=execute,subs=attributes+]
+----
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}
+----
+====
+
+. 確認 `{user-user1}` 命名空間中的 Pod 狀態：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc -n user-{user-user1} get pods
+----
++
+預期輸出：
++
+[source,text]
+----
+NAME                            READY   STATUS            RESTARTS   AGE
+gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m
+----
++
+`{user-user1}` 的 Pod 顯示 `SchedulingGated`，表示 Kueue 已將其暫停，把 GPU 交給 `{user-user2}` 的預約。Pod **沒有被刪除**，它處於等待狀態，GPU 一旦釋放就會自動恢復。
+
+. 在 **GPU Booking > Bookings** 頁面確認搶占結果，`{user-user2}` 的預約（紅色）現在持有 1 張 GPU：
++
+image::qs-preemption-user1.png[GPU Booking 顯示搶占發生：{user-user2} 的預約啟動，{user-user1} 被驅逐,link=self,window=blank,width=700]
+
+=== {user-user2}：刪除 Workbench，觀察恢復
+
+[IMPORTANT]
+====
+**目前身份：`{user-user2}`** +
+回到 RHOAI 控制台。
+====
+
+. 在 RHOAI 點選 **Projects > User {user-user2} Project > Workbenches**。
+
+. 用右側的選單（三個點）刪除 `fake-gpu-workbench`。
+
+. Workbench 刪除後，`{user-user2}` 的工作負載釋放 GPU，`{user-user1}` 的 Pod 會自動恢復到 `Running` 狀態。
+
+=== {user-user1}：確認 Pod 已恢復
+
+[IMPORTANT]
+====
+**目前身份：`{user-user1}`**
+====
+
+. 確認 `{user-user1}` 的 Pod 已恢復運行：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc -n user-{user-user1} get pods
+----
++
+預期輸出：
++
+[source,text]
+----
+NAME                            READY   STATUS    RESTARTS   AGE
+gpu-fake-gpu-54959878d8-4gknt   1/1     Running   0          2m
+----
++
+`{user-user2}` 的 Workbench 釋放 GPU 後，Kueue 自動重新接受 `{user-user1}` 的工作負載，Pod 從 `SchedulingGated` 恢復到 `Running`，不需要任何手動操作。
+
+=== {user-user2}：取消預約
+
+[IMPORTANT]
+====
+**目前身份：`{user-user2}`** +
+回到 OpenShift Console。
+====
+
+. 點選 **GPU Booking > Bookings > My Bookings**。
+
+. 點選 **Cancel All**，再點 **Confirm**。
++
+image::qs-cancel-booking.png[GPU Booking 的 My Bookings 頁面顯示 Cancel All 按鈕,link=self,window=blank,width=700]
+
+. 以 `{user-user2}` 在 CLI 確認 Kueue 資源已清除：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
+oc -n user-{user-user2} get cq,lq,hardwareprofile
+----
++
+預期輸出：
++
+[source,text,subs="attributes"]
+----
+No "reserved" resources found in {user-user2} namespace.
+----
++
+取消預約後，GPU Booking 應用會自動清除它建立的所有 Kueue 資源（專屬 ClusterQueue、`reserved` LocalQueue 和 HardwareProfile），確保叢集上不留下殘留的預約狀態。
+
+=== 驗證
+
+* `{user-user1}` 的 Pod 在 `{user-user2}` 預約啟動時顯示 `SchedulingGated`
+* `{user-user2}` 刪除 Workbench 後，`{user-user1}` 的 Pod 自動回到 `Running`
+* 取消預約後，`{user-user2}` 的 ClusterQueue、LocalQueue 和 HardwareProfile 全部移除
+
+== 練習 5：清理資源
+
+=== {user-user1}：刪除工作負載
+
+[IMPORTANT]
+====
+**目前身份：`{user-user1}`**
+
+[source,console,role=execute,subs=attributes+]
+----
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}
+----
+====
+
+. 刪除未預約的 Deployment：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc -n user-{user-user1} delete deployment gpu-fake-gpu
+----
++
+預期輸出：
++
+[source,text]
+----
+deployment.apps "gpu-fake-gpu" deleted
 ----
 
-. 仍以 `{gpuaas_reserve_user}` 留在控制台。
-. 打開 *GPU Booking* → *Bookings* → *My Bookings*。
-. 點 *Cancel All*，再點 *Confirm*。
+=== {user-user2}：刪除儲存空間
 
-[source,bash,role="execute",subs="attributes+"]
+[IMPORTANT]
+====
+**目前身份：`{user-user2}`**
+
+[source,console,role=execute,subs=attributes+]
 ----
-oc -n {gpuaas_borrow_namespace} rollout status deployment/gpu-fake-gpu --timeout=180s
-oc -n {gpuaas_borrow_namespace} get pods
-oc delete deployment gpu-fake-gpu -n {gpuaas_borrow_namespace} --wait=true
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
+----
+====
+
+. 刪除 Workbench 使用的儲存空間（PVC）：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc -n user-{user-user2} delete pvc fake-gpu-workbench-storage
+----
++
+預期輸出：
++
+[source,text]
+----
+persistentvolumeclaim "fake-gpu-workbench-storage" deleted
 ----
 
-預期結果：取消預約後，`{gpuaas_borrow_namespace}` 的 Pod 回到 `Running`，不需要人手重啟。最後一條命令把它刪掉，公共池重新空出來。
+=== 驗證
 
-// UNVERIFIED: 尚未在本叢集以學員身份觀察。
-
-預約釋放之後，借用者自動回來。
-
-用控制台的*複製登入命令*登回叢集管理員，確認 `oc whoami` 不再是 `{gpuaas_reserve_user}` 或 `{gpuaas_borrow_user}`。
+* `user-{user-user1}` 命名空間中沒有殘留的 Deployment
+* `user-{user-user2}` 命名空間中沒有殘留的 PVC
+* GPU Booking 頁面的格子全部空白
 
 == 驗證檢查點
 
-* 沒有預約的工作負載為什麼能先跑起來？
-* 預約生效時，誰把它停住了？
-* 取消預約之後，為什麼不用手動把原來的 Pod 拉起來？
+* 為什麼沒有預約的工作負載能夠先拿到 GPU？
+* 預約生效時，是誰把未預約的 Pod 停住的？它被刪除了嗎？
+* 取消預約之後，為什麼不需要手動重啟 `{user-user1}` 的 Pod？
+* 預約和未預約的 ClusterQueue 為什麼能共享 GPU 資源？
 
 .參考答案
 [%collapsible]
 ====
-* 公共池允許沒有預約的工作負載借用當下空閒的 GPU。
-* Kueue。日曆上的預約變成受保護的配額，Kueue 搶佔借用者，把 GPU 交給預約。
-* 借用者沒有被刪掉，只是停在 `SchedulingGated`。配額還回來之後，Kueue 重新放行。
+* 公共 GPU 池允許未預約的工作負載借用當前空閒的 GPU，當資源充足時不會浪費。
+* 是 Kueue。日曆上的預約轉換為受保護的配額，Kueue 根據 `reclaimWithinCohort` 策略搶占借用者，把 GPU 交給預約。Pod **沒有被刪除**，只是進入 `SchedulingGated` 狀態暫停調度。
+* 借用者的 Pod 只是被暫停（`SchedulingGated`），而不是刪除。配額釋放後，Kueue 自動重新放行，Pod 恢復運行。
+* 預約和未預約的 ClusterQueue 屬於同一個 Cohort。Cohort 機制讓不同的佇列可以在允許的情況下借用彼此的資源，同時在優先權更高的工作負載需要時自動收回。
 ====
 
-繼續至 xref:d3-module-03-lab-nemoguardrail.adoc[Lab 3-C：NemoGuardrail 運行時防護]。
+繼續至 xref:d3-module-03-lab-nemoguardrail.adoc[Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）]。
