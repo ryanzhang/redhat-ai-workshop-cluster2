@@ -60,13 +60,10 @@ Model: qwen2-5-1-5b-instruct
 - llminferenceservice 不依赖MaaS
 - 驗證檢查點
 ### Lab 3-B：MaaS — 模型即服務
-- 練習 1：MaaS 數據庫（PostgreSQL）
-- 練習 2：建立 Kuadrant 實例（Authorino / Limitador）
-- 練習 3：MaaS 閘道（Gateway API）
-- 練習 4：啟用 MaaS（DataScienceCluster）
-- 練習 5：計量使用量（TelemetryPolicy）
-- 練習 6：發布模型並設置訂閱層級
-- 練習 7：生成密鑰並驗證配額
+- 練習 1：驗證 MaaS 已啟用
+- 練習 2：計量使用量（TelemetryPolicy）
+- 練習 3：發布模型並設置訂閱層級
+- 練習 4：生成密鑰並驗證配額
 - 驗證檢查點
 
 ### 【選修】llm-d 分散式推理

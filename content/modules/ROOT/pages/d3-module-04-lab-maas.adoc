@@ -4,7 +4,7 @@
 
 每個團隊各自維護一個模型端點無法規模化。最終每個團隊都要自己管 GPU 伺服器、自己分發憑據，卻無人能說清誰用了多少資源。客戶需要的是一個統一的內部服務：模型發布一次、以 API Key 消費、按層級限速並可計量。
 
-在本 Lab 中，您將構建 OpenShift AI 模型即服務（MaaS）的平台層，然後把已經在跑的 `LLMInferenceService` 發布出去，用訂閱層級驗證配額。這個服務在護欄實驗裡重建過，這裡不再建立第二個。
+OpenShift AI 模型即服務（MaaS）的平台層（數據庫、Kuadrant、MaaS 閘道）已預先配置好。在本 Lab 中，您將開啟使用量計量，然後把已經在跑的 `LLMInferenceService` 發布出去，用訂閱層級驗證配額。這個服務在護欄實驗裡重建過，這裡不再建立第二個。
 
 NOTE: OpenShift AI {rhoai_version} 發行說明將多項模型即服務能力列為 *技術預覽（Technology Preview）*，包括本 Workshop 使用的「vLLM 運行時對模型即服務的支持」以及 MaaS 可觀測性 Dashboard。
 
@@ -49,190 +49,25 @@ MaaS 閘道是一個雲負載均衡器。在 AWS 上，ingress operator 還會�
 
 == 學習目標
 
-* 為 MaaS 數據庫配置憑據，並將數據庫連接信息以 Secret 形式傳入 MaaS。
-* 建立 Kuadrant 實例，並修復閘道與 Authorino 之間的 TLS 不匹配問題。
-* 建立 MaaS 閘道，在 DataScienceCluster 中啟用 MaaS，並驗證 maas-api 可訪問且已受保護。
+* 驗證預先配置的 MaaS 平台層已就緒。
 * 開啟用戶工作負載監控，並添加 TelemetryPolicy 以進行使用量計量。
 * 發布模型並設置兩個訂閱層級，驗證配額限制（429）。
 
-== 練習 1：MaaS 數據庫
+== 練習 1：驗證 MaaS 已啟用
 
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-oc get secret postgres-creds -n redhat-ods-applications >/dev/null 2>&1 ||
-  oc create secret generic postgres-creds -n redhat-ods-applications --from-literal=POSTGRESQL_USER=maas \
-    --from-literal=POSTGRESQL_PASSWORD="$(openssl rand -hex 16)" --from-literal=POSTGRESQL_DATABASE=maas
-if ! oc get secret maas-db-config -n redhat-ods-applications >/dev/null 2>&1; then
-  PW=$(oc get secret postgres-creds -n redhat-ods-applications -o jsonpath='{.data.POSTGRESQL_PASSWORD}' | base64 -d)
-  [ -n "$PW" ] && oc create secret generic maas-db-config -n redhat-ods-applications \
-    --from-literal=DB_CONNECTION_URL="postgresql://maas:$PW@postgres.redhat-ods-applications.svc.cluster.local:5432/maas?sslmode=disable"
-  unset PW
-fi
-oc apply -n redhat-ods-applications -f - <<'EOF'
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: postgres-data
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 5Gi}}
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: postgres
-  labels: {app: postgres}
-spec:
-  replicas: 1
-  strategy: {type: Recreate}
-  selector: {matchLabels: {app: postgres}}
-  template:
-    metadata: {labels: {app: postgres}}
-    spec:
-      containers:
-      - name: postgres
-        image: {postgres_image}
-        ports: [{containerPort: 5432}]
-        envFrom: [{secretRef: {name: postgres-creds}}]
-        volumeMounts: [{name: data, mountPath: /var/lib/pgsql/data}]
-        readinessProbe:
-          exec: {command: ["pg_isready", "-U", "maas"]}
-          initialDelaySeconds: 10
-          periodSeconds: 10
-      volumes: [{name: data, persistentVolumeClaim: {claimName: postgres-data}}]
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: postgres
-spec:
-  selector: {app: postgres}
-  ports: [{port: 5432, targetPort: 5432}]
-EOF
-oc rollout status deploy/postgres -n redhat-ods-applications --timeout=300s
+oc get kuadrant -n kuadrant-system
+oc get gateway {maas_gateway} -n openshift-ingress
+oc get deploy maas-api -n redhat-ai-gateway-infra
 ----
 
-預期結果：兩個 Secret 已建立（重新執行時保持不變），以及 `deployment "postgres" successfully rolled out`。
+預期結果：Kuadrant 的 `READY` 為 `True`；閘道的 `PROGRAMMED` 為 `True`；`maas-api` 的 `READY` 為 `1/1`。
 
-== 練習 2：建立 Kuadrant 實例
+TIP: 任何一項失敗都說明平台層尚未準備好，請聯繫講師，不要繼續後面的練習。
 
-
-[source,bash,role="execute"]
-----
-oc apply -f - <<'EOF'
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: kuadrant-system
----
-apiVersion: kuadrant.io/v1beta1
-kind: Kuadrant
-metadata:
-  name: kuadrant
-  namespace: kuadrant-system
-spec:
-  observability:
-    enable: true
-EOF
-oc wait kuadrant/kuadrant -n kuadrant-system --for=condition=Ready --timeout=300s
-oc get pods -n kuadrant-system
-----
-
-預期結果：`kuadrant.kuadrant.io/kuadrant condition met`，`kuadrant-system` 中運行著 `authorino-…` Pod 和 `limitador-limitador-…` Pod。
-
-現在修復閘道到 Authorino 的 TLS 不匹配：
-
-[source,bash,role="execute",subs="attributes+"]
-----
-{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
-export CURL_CA_BUNDLE=~/ingress-ca.crt
-URL=$(oc get llminferenceservice {model_name} -n {model_namespace} -o jsonpath='{.status.url}')
-oc annotate service authorino-authorino-authorization -n kuadrant-system \
-  service.beta.openshift.io/serving-cert-secret-name=authorino-server-cert --overwrite
-until oc get secret authorino-server-cert -n kuadrant-system >/dev/null 2>&1; do sleep 3; done
-oc patch authorino authorino -n kuadrant-system --type merge \
-  -p '{"spec":{"listener":{"tls":{"enabled":true,"certSecretRef":{"name":"authorino-server-cert"}}}}}'
-oc rollout status deploy/authorino -n kuadrant-system --timeout=180s
-sleep 10
-curl -s -o /dev/null -w 'anonymous: %\{http_code}\n' "$URL/v1/models"
-curl -s -o /dev/null -w 'you:       %\{http_code}\n' -H "Authorization: Bearer $(oc whoami -t)" "$URL/v1/models"
-----
-
-預期結果：`anonymous: 401`、`you: 200`。
-
-== 練習 3：MaaS 閘道
-
-
-[source,bash,role="execute",subs="attributes+"]
-----
-DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-CERT=$(oc get ingresscontroller default -n openshift-ingress-operator -o jsonpath='{.spec.defaultCertificate.name}')
-if [ -z "$CERT" ]; then
-  oc get secret cert-manager-ingress-cert -n openshift-ingress >/dev/null 2>&1 \
-    && CERT=cert-manager-ingress-cert \
-    || CERT=router-certs-default
-fi
-echo "Using TLS secret: $CERT"
-oc apply -f - <<EOF
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: {maas_gateway}
-  namespace: openshift-ingress
-  labels:
-    kuadrant.io/gateway: "true"
-    opendatahub.io/managed: "false"
-  annotations:
-    opendatahub.io/managed: "false"
-    security.opendatahub.io/authorino-tls-bootstrap: "true"
-spec:
-  gatewayClassName: data-science-gateway-class
-  listeners:
-  - name: https
-    hostname: maas.$DOMAIN
-    port: 443
-    protocol: HTTPS
-    allowedRoutes:
-      namespaces: {from: All}
-    tls:
-      mode: Terminate
-      certificateRefs: [{group: "", kind: Secret, name: $CERT}]
-EOF
-oc wait gateway/{maas_gateway} -n openshift-ingress --for=condition=Programmed --timeout=300s
-for i in $(seq 1 30); do
-  r=$(oc get gateway {maas_gateway} -n openshift-ingress -o jsonpath='{.status.listeners[?(@.name=="https")].conditions[?(@.type=="ResolvedRefs")].status}')
-  [ "$r" = True ] && break; sleep 10
-done
-echo "listener certificate ($CERT) resolved: $r"
-oc get gateway {maas_gateway} -n openshift-ingress -o jsonpath='address: {.status.addresses[0].value}{"\n"}'
-----
-
-預期結果：`Programmed` 狀態顯示 `condition met`；`listener certificate (…) resolved: True`；地址是 AWS 負載均衡器主機名。
-
-== 練習 4：啟用 MaaS
-
-
-[source,bash,role="execute",subs="attributes+"]
-----
-oc patch datasciencecluster default-dsc --type merge \
-  -p '{"spec":{"components":{"aigateway":{"managementState":"Managed","modelsAsAService":{"managementState":"Managed"}}}}}'
-until [ "$(oc get datasciencecluster default-dsc -o jsonpath='{.status.conditions[?(@.type=="AIGatewayReady")].status}')" = True ]; do sleep 10; done
-until oc get deploy maas-api -n redhat-ai-gateway-infra >/dev/null 2>&1; do sleep 5; done
-oc get secret maas-db-config -n redhat-ods-applications -o jsonpath='{.data.DB_CONNECTION_URL}' | base64 -d |
-  oc create secret generic maas-db-config -n redhat-ai-gateway-infra --from-file=DB_CONNECTION_URL=/dev/stdin --dry-run=client -o yaml |
-  oc apply -f -
-oc rollout restart deploy/maas-api -n redhat-ai-gateway-infra
-oc rollout status deploy/maas-api -n redhat-ai-gateway-infra --timeout=300s
-oc get namespace {maas_namespace}
-MAAS=https://maas.$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-curl -s -o /dev/null -w 'maas-api anonymous: %\{http_code}\n' "$MAAS/maas-api/v1/models"
-curl -s -H "Authorization: Bearer $(oc whoami -t)" "$MAAS/maas-api/v1/models" | python3 -m json.tool 2>/dev/null
-----
-
-預期結果：`AIGatewayReady` 變為 `True`；匿名訪問返回 `401`；Token 認證返回 `{"data":[],"object":"list"}`。
-
-== 練習 5：計量使用量
+== 練習 2：計量使用量
 
 
 [source,bash,role="execute",subs="attributes+"]
@@ -273,7 +108,7 @@ oc get pods -n openshift-user-workload-monitoring
 
 預期結果：TelemetryPolicy 狀態顯示 `condition met` for `Enforced`，`openshift-user-workload-monitoring` 中運行著 Prometheus 相關 Pod。
 
-== 練習 6：發布模型並設置訂閱層級
+== 練習 3：發布模型並設置訂閱層級
 
 
 [source,bash,role="execute",subs="attributes+"]
@@ -336,11 +171,13 @@ oc get maassubscription,maasauthpolicy -n {maas_namespace}
 
 預期結果：MaaSModelRef 狀態為 `Ready`；兩個訂閱和授權策略均為 `Active`。
 
-== 練習 7：生成密鑰並驗證配額
+== 練習 4：生成密鑰並驗證配額
 
 
 [source,bash,role="execute",subs="attributes+"]
 ----
+{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
+export CURL_CA_BUNDLE=~/ingress-ca.crt
 DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}'); MAAS=https://maas.$DOMAIN
 for tier in gold bronze; do
   for try in 1 2 3; do
@@ -373,7 +210,6 @@ done; echo
 
 == 驗證檢查點
 
-* 為什麼模組 4 的端點對匿名調用者依次返回 200、500、401？
 * `maas.{cluster_domain}` 如何到達 MaaS 閘道？
 * 為什麼使用量計量需要用戶工作負載監控？
 * 你們的 AI 應用現在怎麼訪問模型？有沒有統一的 API 層和用量管控？
@@ -381,7 +217,6 @@ done; echo
 .參考答案
 [%collapsible]
 ====
-* 200：AuthPolicy 存在但沒有任何東西執行它。500：Kuadrant 實例開始執行它，但閘道到 Authorino 的 TLS 連接失敗，閘道以失敗關閉返回 500。401：Authorino 切換到 TLS 後，策略正常運行並拒絕了沒有有效 Token 的調用者。
 * 閘道的 Service 是 AWS 負載均衡器，ingress operator 為監聽器主機名發布了指向該負載均衡器的 DNS 記錄。
 * Limitador 和 Authorino 運行在 `kuadrant-system` 中；只有用戶工作負載 Prometheus 才會抓取 `openshift-*` 之外的命名空間。
 ====
