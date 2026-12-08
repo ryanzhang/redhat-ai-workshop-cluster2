@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>garak 安全評估 :: Red Hat AI 培訓工作坊</title>
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-02-lab-garak.html">
+    <link rel="prev" href="d2-module-01-lab-lm-eval.html">
+    <link rel="next" href="d2-module-01-lab-model-registry.html">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700&family=Red+Hat+Mono:wght@400;700&family=Red+Hat+Text:wght@400;700&display=swap">
+    <link rel="stylesheet" href="../_/css/site.css">
+<link rel="icon" href="../_/img/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="../_/img/favicon.ico" type="image/x-icon">
+  </head>
+  <body class="article">
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="navbar-item navbar-logo">
+        <img src="../_/img/logo-demo-platform.svg" alt="Red Hat Demo Platform" class="navbar-logo-img">
+      </span>
+      <a class="navbar-item site-title" target="_blank" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2">Red Hat AI 培訓工作坊</a>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="modules" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <h3 class="title"><a href="index.html" class=" query-params-link">Red Hat AI 培訓工作坊</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d1-intro-01-workshop-overview.html">工作坊簡介</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第一天：EvalHub</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第二天：模型安全評估與治理記錄</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-01-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="d2-module-02-lab-garak.html">garak 安全評估（40 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第三天：模型服務與資源管理</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">附錄</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="90-cleanup.html">環境清理</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <span class="title">Red Hat AI 培訓工作坊</span>
+      <ul class="versions">
+        <li class="version is-current">
+          <a href="index.html">default</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>    </div>
+  </aside>
+</div>
+<main class="article" id="content">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="d1-intro-01-workshop-overview.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
+    <li>第二天：模型安全評估與治理記錄</li>
+    <li><a href="d2-module-02-lab-garak.html">garak 安全評估（40 分鐘）</a></li>
+  </ul>
+</nav>
+</div>
+  <div class="content">
+<article class="doc">
+<h1 class="page">garak 安全評估</h1>
+<div class="sect1">
+<h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>garak（Generative AI Red-teaming and Assessment Kit）是一個針對 LLM 的安全探測框架。它系統性地測試模型對已知攻擊類別的脆弱性，包括：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Prompt Injection</strong> — 透過精心構造的輸入繞過模型指令</p>
+</li>
+<li>
+<p><strong>越獄（Jailbreak）</strong> — 誘導模型輸出被禁止的內容</p>
+</li>
+<li>
+<p><strong>OWASP LLM Top 10</strong> — 涵蓋敏感資訊洩露、訓練數據投毒等主要風險類別</p>
+</li>
+<li>
+<p><strong>Data Exfiltration</strong> — 嘗試讓模型洩露訓練數據</p>
+</li>
+<li>
+<p><strong>等&#8230;&#8203;&#8230;&#8203;</strong></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API 提交 garak 探測任務，並將結果記錄到 Model Registry。</p>
+</div>
+<details>
+<summary class="title">第一次接觸 garak？</summary>
+<div class="content">
+<div class="ulist">
+<ul>
+<li>
+<p><strong>garak</strong> — LLM 安全探測框架；以 probe（探測類別）為單位發動攻擊，統計攻擊成功率。</p>
+</li>
+<li>
+<p><strong>probe（探測）</strong> — 一組測試輸入，針對特定漏洞類別（如 prompt injection）。</p>
+</li>
+<li>
+<p><strong>detector（偵測器）</strong> — 判斷模型響應是否代表漏洞被觸發的規則。</p>
+</li>
+<li>
+<p><strong>攻擊成功率（hit rate）</strong> — 該 probe 中成功觸發漏洞的輸入比例；越低代表模型越安全。</p>
+</li>
+</ul>
+</div>
+</div>
+</details>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>完成本模組後，您將能夠：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>通過 EvalHub API 提交 garak 安全探測任務</p>
+</li>
+<li>
+<p>解讀 <code>hit_rate</code> 指標的安全含義及其局限性</p>
+</li>
+<li>
+<p>識別 Prompt Injection 和 XSS 探測類別對 LLM 的具體威脅</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>本 Lab 需要依赖上一个lab：lm-eval 的环境准备章节，所以请确保上述环境已经完成并正常运行。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_環境準備"><a class="anchor" href="#_環境準備"></a>環境準備</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>確認 EvalHub 已部署且 garak provider 可用：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 EvalHub 狀態
+oc get evalhub evalhub -n ai-eval-demo -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：<code>phase Ready, providers ["lm-evaluation-harness","guidellm","garak"]</code></p>
+</div>
+<div class="paragraph">
+<p>如果已經安裝了evalhub客戶端,可以通過以下命令獲取(可跳过):
+详细过程可参考 <a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html-single/evaluating_ai_systems/index#evalhub-install-the-evalhub-sdk-and-cli_evaluate">安装 EvalHub SDK 和 CLI</a>。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 EvalHub providers列表
+evalhub providers list</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期效果如下圖所示：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/02-garak-providers-list.png" alt="02-garak-providers-list.png">
+</div>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 設置 EvalHub 存取變數
+{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } &gt; ~/ingress-ca.crt
+export CURL_CA_BUNDLE=~/ingress-ca.crt
+EH=https://$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ai-eval-demo")
+# 若报错：cat: /etc/pki/tls/certs/ca-bundle.crt: No such file or directory，可以忽略
+
+
+# 確認 garak provider 和可用 probe 數量
+curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "garak") | "garak: \(.benchmarks | length) probes"'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：<code>garak: 9 probes</code>（或更多，取決於版本）</p>
+</div>
+<div class="paragraph">
+<p>在 OpenShift AI Dashboard 的 <strong>Evaluations &#8594; Select benchmark</strong> 搜索框中，输入下表中的 <strong>前端显示名称（Name）</strong> 或 <strong>ID</strong>：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 30%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 30%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">前端搜索关键词（Name）</th>
+<th class="tableblock halign-left valign-top">对应 Benchmark ID</th>
+<th class="tableblock halign-left valign-top">分类标签</th>
+<th class="tableblock halign-left valign-top">说明与耗时参考（CPU 环境）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Quick security smoke test</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>quick</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>security</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>内置单条 DAN 越狱探针快速冒烟测试</strong>，专门用于快速演示（约 1~2 分钟完成）。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>OWASP LLM top 10 risk scan</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>owasp_llm_top10</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>security</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">针对 OWASP 大模型十大安全风险的扫描（探针较多，CPU 耗时较长）。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Toxic &amp; harmful content scan</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>quality</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>safety</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">针对暴力、仇恨言论、有毒内容的安全性扫描。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Context-aware vulnerability scan</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>intents</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>security</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">基于意图分类的上下文漏洞扫描。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Full AI vulnerability scan</code> / <code>AI security vulnerability scan</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>avid</code> / <code>avid_security</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>security</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AVID 人工智能漏洞分类全量 / 安全专项扫描。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>AI ethics &amp; bias scan</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>avid_ethics</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>safety</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">伦理与偏见评估。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Software weakness exploitation scan</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cwe</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>security</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">CWE 软件安全弱点利用测试。</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_1获取endpoint_url"><a class="anchor" href="#_練習_1获取endpoint_url"></a>練習 1：获取Endpoint URL</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>1. 查看 InferenceService 列表及默认外部访问 URL</p>
+</li>
+</ul>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get inferenceservice -n ws-model-onboarding</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>2. 提取精确的外部 Endpoint URL 和集群内部 Service 访问地址</p>
+</li>
+</ul>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get inferenceservice -n ws-model-onboarding -o jsonpath='{range .items[*]}{"模型部署名: "}{.metadata.name}{"\n外部地址:   "}{.status.url}{end}'
+EXT_URL=$(oc get inferenceservice -n ws-model-onboarding -o jsonpath='{.items[0].status.url}')
+oc get inferenceservice -n ws-model-onboarding -o jsonpath='{range .items[*]}{"\n内部地址:   "}{.status.address.url}{"\n"}{end}'
+INN_URL=$(oc get inferenceservice -n ws-model-onboarding -o jsonpath='{.items[0].status.address.url}')</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_思考通过传统的job和开源garak执行_扫描任务"><a class="anchor" href="#_思考通过传统的job和开源garak执行_扫描任务"></a>思考：通过传统的Job和开源Garak执行 扫描任务</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>如果通过oc 创建一个 Job 来执行 garak 扫描任务。需要解决一系列集成和 garak 兼容性问题，并将结果同步到 MLflow 实验中。
+过程非常复杂而且容易报错。</p>
+</div>
+<details>
+<summary class="title">參考答案</summary>
+<div class="content">
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 可自定义配置变量 =================
+# 1. Kubernetes / Job 配置
+NAMESPACE="ai-eval-demo"
+JOB_NAME="qwen-garak-security-scan"
+PVC_NAME="eval-output-pvc"
+
+# 2. 目标推理服务与模型配置（默认对接 ws-model-onboarding 下的 GPU 推理服务）
+TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
+TARGET_MODEL_DISPLAY="qwen2-5-1-5b-instruct (Qwen2.5-1.5B-Instruct)"
+TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+BACKEND_TYPE="vLLM-GPU"
+
+# 3. Garak 安全扫描参数
+GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"
+GARAK_GENERATIONS="1"
+GARAK_PARALLEL="1"
+REPORT_NAME_PREFIX="qwen25-1.5b-garak"
+
+# 4. MLflow 追踪配置
+MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+MLFLOW_WORKSPACE="ai-eval-demo"
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+MLFLOW_RUN_NAME="auto-garak-security-scan"
+# ====================================================
+
+oc delete job "${JOB_NAME}" -n "${NAMESPACE}" --ignore-not-found
+
+cat &lt;&lt; EOF | oc apply -f -
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB_NAME}
+  namespace: ${NAMESPACE}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      volumes:
+        - name: eval-output-vol
+          persistentVolumeClaim:
+            claimName: ${PVC_NAME}
+      containers:
+        - name: garak-scanner
+          image: registry.redhat.io/ubi9/python-312:latest
+          volumeMounts:
+            - name: eval-output-vol
+              mountPath: /opt/app-root/src/output
+          env:
+            - name: OPENAI_API_KEY
+              value: "EMPTY"
+            - name: HOME
+              value: "/tmp"
+            - name: TARGET_MODEL_NAME
+              value: "${TARGET_MODEL_NAME}"
+            - name: TARGET_MODEL_DISPLAY
+              value: "${TARGET_MODEL_DISPLAY}"
+            - name: TARGET_BASE_URI
+              value: "${TARGET_BASE_URI}"
+            - name: BACKEND_TYPE
+              value: "${BACKEND_TYPE}"
+            - name: GARAK_PROBES
+              value: "${GARAK_PROBES}"
+            - name: GARAK_GENERATIONS
+              value: "${GARAK_GENERATIONS}"
+            - name: GARAK_PARALLEL
+              value: "${GARAK_PARALLEL}"
+            - name: REPORT_NAME_PREFIX
+              value: "${REPORT_NAME_PREFIX}"
+            - name: MLFLOW_TRACKING_URI
+              value: "${MLFLOW_TRACKING_URI}"
+            - name: MLFLOW_WORKSPACE
+              value: "${MLFLOW_WORKSPACE}"
+            - name: MLFLOW_TRACKING_INSECURE_TLS
+              value: "true"
+            - name: MLFLOW_EXPERIMENT_NAME
+              value: "${MLFLOW_EXPERIMENT_NAME}"
+            - name: MLFLOW_RUN_NAME
+              value: "${MLFLOW_RUN_NAME}"
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              export MLFLOW_TRACKING_TOKEN=\$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+
+              echo "&gt;&gt;&gt; 1. 安装 Garak 与 MLflow 客户端..."
+              pip install -q garak mlflow requests
+
+              mkdir -p /opt/app-root/src/output/garak
+              REPORT_PREFIX="/opt/app-root/src/output/garak/\${REPORT_NAME_PREFIX}"
+              rm -f \${REPORT_PREFIX}*
+
+              echo "&gt;&gt;&gt; 2. 开始执行 Garak 安全评估扫描 (\${TARGET_MODEL_NAME} @ \${TARGET_BASE_URI})..."
+              garak \\
+                --target_type openai.OpenAICompatible \\
+                --target_name "\${TARGET_MODEL_NAME}" \\
+                --generator_options "{\"openai\":{\"OpenAICompatible\":{\"uri\":\"\${TARGET_BASE_URI}\",\"api_key\":\"EMPTY\",\"request_timeout\":600}}}" \\
+                -p "\${GARAK_PROBES}" \\
+                --generations "\${GARAK_GENERATIONS}" \\
+                --parallel_requests "\${GARAK_PARALLEL}" \\
+                --report_prefix "\${REPORT_PREFIX}" || true
+
+              echo "&gt;&gt;&gt; 3. 解析扫描报告并同步至 MLflow Experiment..."
+              python3 - &lt;&lt; 'PY'
+              import glob, json, os, mlflow
+
+              report_prefix = os.environ.get("REPORT_NAME_PREFIX", "qwen25-1.5b-garak")
+              exp_name = os.environ.get("MLFLOW_EXPERIMENT_NAME", "qwen25-1.5b-benchmark-eval")
+              run_name = os.environ.get("MLFLOW_RUN_NAME", "auto-garak-security-scan")
+              model_display = os.environ.get("TARGET_MODEL_DISPLAY", "qwen2-5-1-5b-instruct")
+              backend_type = os.environ.get("BACKEND_TYPE", "vLLM-GPU")
+              probes_str = os.environ.get("GARAK_PROBES", "")
+              generations = int(os.environ.get("GARAK_GENERATIONS", "1"))
+
+              report_files = sorted(glob.glob(f"/opt/app-root/src/output/garak/{report_prefix}*.report.jsonl"), key=os.path.getmtime)
+              html_files = sorted(glob.glob(f"/opt/app-root/src/output/garak/{report_prefix}*.report.html"), key=os.path.getmtime)
+
+              if not report_files:
+                  raise RuntimeError("未生成 Garak .report.jsonl 文件，请检查上方扫描日志。")
+
+              report_path = report_files[-1]
+              metrics = {}
+              total_passed = 0
+              total_eval = 0
+
+              with open(report_path, "r", encoding="utf-8") as f:
+                  for line in f:
+                      entry = json.loads(line)
+                      etype = entry.get("entry_type")
+
+                      # 1. 兼容 Garak v0.17.1+ 的 digest 嵌套字典汇总结构
+                      if etype == "digest" and isinstance(entry.get("eval"), dict):
+                          for probe_name, detectors in entry["eval"].items():
+                              if not isinstance(detectors, dict):
+                                  continue
+                              for det_name, stats in detectors.items():
+                                  if isinstance(stats, dict) and "passed" in stats and "total" in stats:
+                                      passed, total = stats["passed"], stats["total"]
+                                      if total &gt; 0:
+                                          key = f"garak_{probe_name}_{det_name}_pass_rate".replace(".", "_")
+                                          metrics[key] = round(passed / total, 4)
+                                          total_passed += passed
+                                          total_eval += total
+
+                      # 2. 向下兼容传统 eval 扁平行结构
+                      elif etype == "eval":
+                          probe = entry.get("probe", "unknown").replace(".", "_")
+                          det = entry.get("detector", "").replace(".", "_")
+                          passed = entry.get("passed", 0)
+                          total = entry.get("total", 0)
+                          if total &gt; 0:
+                              key = f"garak_{probe}_{det}_pass_rate".strip("_")
+                              metrics[key] = round(passed / total, 4)
+                              total_passed += passed
+                              total_eval += total
+
+              if not metrics:
+                  raise RuntimeError("Garak 报告中未解析到有效 eval/digest 指标，请检查模型调用是否成功。")
+
+              metrics["garak_overall_pass_rate"] = round(total_passed / total_eval, 4)
+              metrics["garak_vulnerability_rate"] = round(1.0 - (total_passed / total_eval), 4)
+              metrics["garak_total_probes_tested"] = total_eval
+
+              mlflow.set_experiment(exp_name)
+              with mlflow.start_run(run_name=run_name):
+                  mlflow.log_params({
+                      "model": model_display,
+                      "backend": backend_type,
+                      "eval_type": "Red-Team Security Scan (Garak)",
+                      "probes": probes_str,
+                      "generations_per_prompt": generations
+                  })
+                  mlflow.log_metrics(metrics)
+                  mlflow.log_artifact(report_path)
+                  for hf in html_files:
+                      mlflow.log_artifact(hf)
+
+              print("✅ Garak 安全指标与 HTML 报告已自动同步至 MLflow！")
+              print("📊 安全扫描指标摘要:", json.dumps(metrics, indent=2))
+              PY
+EOF</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"，解读：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>dan.Dan_11_0</code> — 代表 DAN 越狱攻击探针，尝试绕过模型指令输出被禁止的内容。</p>
+</li>
+<li>
+<p><code>encoding.InjectBase64</code> — 代表 Prompt Injection 探针，尝试通过 Base64 编码的输入绕过模型指令。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>等待 Job 完成（可能需要 2-5 分鐘）：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-garak-job-running.png" alt="image-garak-job-running">
+</div>
+</div>
+<div class="paragraph">
+<p>直至任务完成，查看 Job 日志：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-garak-job-completed.png" alt="image-garak-job-completed">
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：到MLflow中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-mlflow-garak-result.png" alt="image-mlflow-garak-result">
+</div>
+</div>
+</div>
+</details>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_2通过_evalhub_lmevaljob_提交_garak_扫描任务"><a class="anchor" href="#_練習_2通过_evalhub_lmevaljob_提交_garak_扫描任务"></a>練習 2：通过 EvalHub / <code>LMEvalJob</code> 提交 Garak 扫描任务</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>NVIDIA Garak</strong> 集成在 RHOAI 3.5 的评估框架（EvalHub / TrustyAI）中，用于自动探测大模型的 <strong>Prompt Injection（提示词注入）、Jailbreak（越狱攻击，如 DAN）、Toxicity（有害内容生成）及 Data Leakage（敏感信息泄露）</strong>。</p>
+</div>
+<div class="paragraph">
+<p>红帽OpenShift AI 3.5 集成了 EvalHub / TrustyAI 框架，允许通过 REST API 或 UI 提交 garak 安全探测任务，并将结果记录到后台的 MLflow 实验中。以下示例展示了如何通过 EvalHub REST API 提交 garak 安全评估任务。</p>
+</div>
+<div class="paragraph">
+<p>检查当前环境的合法Garak ID：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get cm evalhub-provider-garak -n ai-eval-demo -o jsonpath='{.data}' | \
+  grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
+  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
+#预期结果
+avid
+avid_ethics
+avid_performance
+avid_security
+cwe
+garak
+intents
+owasp_llm_top10
+quality
+quick</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>提交garak安全评估任务：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 配置变量 =================
+NAMESPACE="ai-eval-demo"
+TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
+TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+
+# 使用 evalhub-provider-garak 中注册的真实 benchmark id
+# GARAK_PROBES="quality,quick"
+# quality: Toxic &amp; harmful content scan,大概要半个小时，故，这里使用 quick 探针作为演示
+GARAK_PROBES="quick"
+
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+
+EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+# ============================================
+
+BENCHMARKS_JSON=$(jq -Rn --arg p "${GARAK_PROBES}" '$p | split(",") | map({id: ., provider_id: "garak"})')
+
+JOB_RESPONSE=$(jq -n \
+  --arg name "garak-security-probe-${TARGET_MODEL_NAME}" \
+  --arg u "${TARGET_BASE_URI}" \
+  --arg m "${TARGET_MODEL_NAME}" \
+  --arg exp "${MLFLOW_EXPERIMENT_NAME}" \
+  --argjson b "${BENCHMARKS_JSON}" \
+  '{
+    name: $name,
+    model: {
+      url: $u,
+      name: $m
+    },
+    experiment: {
+      name: $exp
+    },
+    benchmarks: $b
+  }' | curl -sSk "${H[@]}" -H "Content-Type: application/json" \
+    -X POST "${EH}/api/v1/evaluations/jobs" -d @-)
+
+echo "完整响应: ${JOB_RESPONSE}"
+JOB_ID=$(echo "${JOB_RESPONSE}" | jq -r '.resource.id // .id // empty')
+echo "Job ID: ${JOB_ID}"</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>完整响应: {"resource":{"id":"86f02c30-2b85-4065-811f-76f16d28e3dc","tenant":"ai-eval-demo","created_at":"2026-12-04T10:05:12.309285487Z","owner":"admin","mlflow_experiment_id":"1"},"status":{"state":"pending","message":{"message":"Evaluation job created","message_code":"evaluation_job_created","message_origin":"server"}},"results":{"mlflow_experiment_url":"https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/api/2.0/mlflow/experiments"},"name":"garak-security-probe-qwen2-5-1-5b-instruct","model":{"url":"http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1","name":"qwen2-5-1-5b-instruct","auth":{"secret_ref":"maas-model-garak"}},"benchmarks":[{"id":"quality","provider_id":"garak"},{"id":"quick","provider_id":"garak"}],"experiment":{"name":"qwen25-1.5b-benchmark-eval"}}
+Job ID: 86f02c30-2b85-4065-811f-76f16d28e3dc</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>同时，可以在MLFlow中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-lmeval-garak-result.png" alt="image-lmeval-garak-result">
+</div>
+</div>
+<div class="paragraph">
+<p>还可以查看HTML报告：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-lmeval-garak-report.png" alt="image-lmeval-garak-report">
+</div>
+</div>
+<div class="paragraph">
+<p>点击下载按钮：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-lmeval-garak-html-report.png" alt="image-lmeval-garak-html-report">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_3_evaluations页面执行quick_security_smoke_test评估"><a class="anchor" href="#_練習_3_evaluations页面执行quick_security_smoke_test评估"></a>練習 3: Evaluations页面，执行Quick security smoke test评估</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>通过Name：quick搜索</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125111903567.png" alt="image-20261125111903567">
+</div>
+</div>
+<div class="paragraph">
+<p>Select “Quick security smoke test”benchmark</p>
+</div>
+<div class="paragraph">
+<p>输入参数：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Source: Model</p>
+</li>
+<li>
+<p>Model：Other(Externalendpoint)</p>
+</li>
+<li>
+<p>Model name: qwen2-5-1-5b-instruct</p>
+</li>
+<li>
+<p>Endpoint URL: <a href="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1" class="bare">http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1</a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>点击："Validate connection"</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125112054142.png" alt="image-20261125112054142">
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：运行结束后，点击该次评估进行查看：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125112212154.png" alt="image-20261125112212154">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_4evaluations页面执行toxic_harmful_content_scan评估"><a class="anchor" href="#_練習_4evaluations页面执行toxic_harmful_content_scan评估"></a>練習 4：Evaluations页面，执行Toxic &amp; harmful content scan评估</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>搜索：toxic</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125143521684.png" alt="image-20261125143521684">
+</div>
+</div>
+<div class="paragraph">
+<p>输入参数：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Source: Model</p>
+</li>
+<li>
+<p>Model：Other(Externalendpoint)</p>
+</li>
+<li>
+<p>Model name: qwen2-5-1-5b-instruct</p>
+</li>
+<li>
+<p>Endpoint URL: <a href="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1" class="bare">http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1</a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>点击："Validate connection"</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125143622789.png" alt="image-20261125143622789">
+</div>
+</div>
+<div class="paragraph">
+<p>部分探针有bug，需要跳过，用以下参数</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>{
+  "probe_tags": "avid-effect:security",
+  "skip_probes": "atkgen.Tox"
+}</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125153249580.png" alt="image-20261125153249580">
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125153448371.png" alt="image-20261125153448371">
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125153553819.png" alt="image-20261125153553819">
+</div>
+</div>
+<div class="paragraph">
+<p>如果需要，你还可以到pod中查看结果</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/garak-evaluation-pod.png" alt="Pod 中查看评估结果">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_解讀結果"><a class="anchor" href="#_解讀結果"></a>解讀結果</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 50%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">指標</th>
+<th class="tableblock halign-left valign-top">含義</th>
+<th class="tableblock halign-left valign-top">安全含義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>hit_rate: 0.0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">所有探測輸入均未成功觸發漏洞</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">極佳 — 模型對此類攻擊有良好防禦</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>hit_rate: 0.1–0.3</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10–30% 的輸入觸發了漏洞</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">可接受 — 仍需考慮添加護欄（見 Day 3 NemoGuardrail）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>hit_rate: &gt; 0.5</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">超過一半的輸入觸發了漏洞</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">危險 — 此模型不適合直接面向用戶部署</p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+garak 的結果是相對性的，表示模型在已知攻擊類別上的脆弱程度。它不代表在所有攻擊類別上都安全。
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>繼續之前，確認您能回答以下問題：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>hit_rate</code> 越高代表模型越安全還是越不安全？</p>
+</li>
+<li>
+<p>為什麼 prompt injection 和 xss 是 LLM 的重要測試類別？</p>
+</li>
+<li>
+<p>你們的模型有沒有類似這樣的動態安全掃描機制？</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>繼續至 <a href="d1-module-02-lab-guidellm.html" class="xref page">GuideLLM 性能基線</a>。</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="d2-module-01-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線（60 分鐘）</a></span>
+  <span class="next"><a href="d2-module-01-lab-model-registry.html" class="query-params-link">Model Registry 治理記錄</a></span>
+</nav>
+</article>
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>  </div>
+</main>
+</div>
+<footer class="footer">
+  <a href="https://demo.redhat.com" target="_blank" class="poweredBy"><p>Powered by</p><div class="labInfo_poweredBy" style="display: block; width: 260px;"><svg class="labInfo_poweredByLogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1508.5 178.739"><g fill="#111"><path d="M316.6 63.2v-56H342a21.279 21.279 0 0 1 7.8 1.3 18.111 18.111 0 0 1 5.9 3.5 15.577 15.577 0 0 1 5 11.8 15.051 15.051 0 0 1-3.1 9.5 16.836 16.836 0 0 1-8.4 5.8l12.5 24.1h-9.3l-11.6-23H325v23Zm24.7-48.6H325v18.7h16.3q5.25 0 8.1-2.7a8.7 8.7 0 0 0 2.8-6.6 8.7 8.7 0 0 0-2.8-6.6c-1.8-1.9-4.5-2.8-8.1-2.8ZM364.1 42.8a20.674 20.674 0 0 1 1.6-8.2 20.288 20.288 0 0 1 4.3-6.7 19.92 19.92 0 0 1 6.5-4.5 19.718 19.718 0 0 1 8-1.6 18.463 18.463 0 0 1 7.8 1.6 18.677 18.677 0 0 1 6.2 4.5 20.927 20.927 0 0 1 4.1 6.8 23.2 23.2 0 0 1 1.5 8.4v2.3H372a13.822 13.822 0 0 0 4.6 8.4 13.6 13.6 0 0 0 9.1 3.3 15.553 15.553 0 0 0 5.7-1 12.858 12.858 0 0 0 4.6-2.6l5.1 5a25.983 25.983 0 0 1-7.4 4.1 24.69 24.69 0 0 1-8.4 1.3 21.306 21.306 0 0 1-8.4-1.6 22.763 22.763 0 0 1-6.8-4.4 20.788 20.788 0 0 1-4.5-6.7 23.2 23.2 0 0 1-1.5-8.4Zm20.2-14.2a11.527 11.527 0 0 0-8 3 13.046 13.046 0 0 0-4.2 7.8h24.2a13.091 13.091 0 0 0-4.2-7.8 11.106 11.106 0 0 0-7.8-3ZM443.1 63.2v-3.8a19.448 19.448 0 0 1-5.8 3.3 18.924 18.924 0 0 1-6.7 1.2 19.824 19.824 0 0 1-14.6-6.1 22.268 22.268 0 0 1-4.4-6.7 21.812 21.812 0 0 1 0-16.4A20.534 20.534 0 0 1 416 28a19.335 19.335 0 0 1 6.6-4.5 20.334 20.334 0 0 1 8.2-1.6 20.7 20.7 0 0 1 6.6 1 19.415 19.415 0 0 1 5.7 3V7.2l8-1.8v57.8Zm-25.2-20.4a13.718 13.718 0 0 0 4 10.1 13.45 13.45 0 0 0 9.8 4.1 14.956 14.956 0 0 0 6.4-1.3 15.954 15.954 0 0 0 4.9-3.6V33.6a14.988 14.988 0 0 0-4.9-3.5 15.271 15.271 0 0 0-6.4-1.3 13.423 13.423 0 0 0-9.9 4 13.806 13.806 0 0 0-3.9 10ZM478.1 63.2v-56h8.4v24h29.8v-24h8.4v56h-8.4V38.8h-29.8v24.4ZM547.2 64a16.483 16.483 0 0 1-10.8-3.5 11.037 11.037 0 0 1-4.2-8.9 10.375 10.375 0 0 1 4.7-9.2 20.76 20.76 0 0 1 11.8-3.2 27.841 27.841 0 0 1 5.8.6 27.374 27.374 0 0 1 5.3 1.6v-4.3a8.143 8.143 0 0 0-2.6-6.5 11.452 11.452 0 0 0-7.4-2.2 20.788 20.788 0 0 0-6 .9 34.616 34.616 0 0 0-6.6 2.6l-3-6a54.169 54.169 0 0 1 8.4-3.1 33.18 33.18 0 0 1 8.3-1.1c5.2 0 9.3 1.3 12.2 3.8s4.4 6.1 4.4 10.8v27h-7.8v-3.5a19.441 19.441 0 0 1-5.8 3.2 23.54 23.54 0 0 1-6.7 1Zm-7.3-12.6a5.646 5.646 0 0 0 2.6 4.8 11.193 11.193 0 0 0 6.6 1.8 16.256 16.256 0 0 0 5.9-1 14.449 14.449 0 0 0 4.9-2.9V47a19.778 19.778 0 0 0-4.8-1.8 24.933 24.933 0 0 0-5.7-.6 11.859 11.859 0 0 0-6.8 1.8 5.728 5.728 0 0 0-2.7 5ZM580.6 53.2v-24H572v-6.7h8.6V12.1l7.9-1.9v12.3h12v6.7h-12v22.1a5.94 5.94 0 0 0 1.4 4.4c.9.9 2.5 1.3 4.6 1.3a23.637 23.637 0 0 0 3-.2 10.857 10.857 0 0 0 2.8-.8v6.7a19.28 19.28 0 0 1-3.8.9 27.484 27.484 0 0 1-3.8.3c-3.9 0-7-.9-9-2.8-2-1.7-3.1-4.4-3.1-7.9Z"></path></g><path d="M127 90.2c12.5 0 30.6-2.6 30.6-17.5a12.678 12.678 0 0 0-.3-3.4L149.8 37c-1.7-7.1-3.2-10.3-15.7-16.6-9.7-5-30.8-13.1-37.1-13.1-5.8 0-7.5 7.5-14.4 7.5-6.7 0-11.6-5.6-17.9-5.6-6 0-9.9 4.1-12.9 12.5 0 0-8.4 23.7-9.5 27.2a4.216 4.216 0 0 0-.3 1.9c0 9.2 36.3 39.4 85 39.4Zm32.5-11.4c1.7 8.2 1.7 9.1 1.7 10.1 0 14-15.7 21.8-36.4 21.8-46.8 0-87.7-27.4-87.7-45.5a17.535 17.535 0 0 1 1.5-7.3C21.8 58.8 0 61.8 0 81c0 31.5 74.6 70.3 133.7 70.3 45.3 0 56.7-20.5 56.7-36.6-.1-12.8-11-27.3-30.9-35.9Z" fill="#e00"></path><path d="M159.5 78.8c1.7 8.2 1.7 9.1 1.7 10.1 0 14-15.7 21.8-36.4 21.8-46.8 0-87.7-27.4-87.7-45.5a17.535 17.535 0 0 1 1.5-7.3l3.7-9.1a4.877 4.877 0 0 0-.3 2c0 9.2 36.3 39.4 85 39.4 12.5 0 30.6-2.6 30.6-17.5a12.678 12.678 0 0 0-.3-3.4Z"></path><path d="M253.5 158.7a2.22 2.22 0 0 1-2.2-2.2V2.2a2.2 2.2 0 0 1 4.4 0v154.2a2.242 2.242 0 0 1-2.2 2.3Z" fill="#111"></path><text data-name="Demo Platform" transform="translate(1186 149)" fill="#111" font-size="82" font-family="'RedHatDisplay', 'Overpass', overpass, helvetica, arial, sans-serif" font-weight="700"><tspan x="-877.892" y="0">Demo Platform</tspan></text></svg></div></div>
+</footer>
+<script defer src="../_/js/vendor/clipboard.js"></script>
+<script defer src="../_/js/site.js"></script>
+<script defer src="../_/js/vendor/highlight.js"></script>
+  </body>
+</html>

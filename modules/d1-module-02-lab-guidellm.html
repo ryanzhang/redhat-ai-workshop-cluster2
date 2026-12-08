@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>GuideLLM 性能基線 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d1-module-02-lab-guidellm.html">
-    <link rel="prev" href="d1-module-01-lab-garak.html">
-    <link rel="next" href="d1-module-03-lab-lm-eval.html">
+    <link rel="prev" href="d1-intro-01-workshop-overview.html">
+    <link rel="next" href="d2-module-01-lab-lm-eval.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,14 +50,8 @@
     <button class="nav-item-toggle"></button>
     <span class="nav-text">第一天：EvalHub</span>
 <ul class="nav-list">
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-01-lab-garak.html">garak 安全評估</a>
-  </li>
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d1-module-03-lab-lm-eval.html">lm-eval 質量基線</a>
   </li>
 </ul>
   </li>
@@ -65,6 +59,12 @@
     <button class="nav-item-toggle"></button>
     <span class="nav-text">第二天：模型安全評估與治理記錄</span>
 <ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-01-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-02-lab-garak.html">garak 安全評估（40 分鐘）</a>
+  </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
   </li>
@@ -75,16 +75,16 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略</a>
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue </a>
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護</a>
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務</a>
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
@@ -234,41 +234,184 @@
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_1提交_guidellm_性能測試任務"><a class="anchor" href="#_練習_1提交_guidellm_性能測試任務"></a>練習 1：提交 GuideLLM 性能測試任務</h2>
+<h2 id="_練習_1通过_evalhub_中的job_提交_guidellm_任务"><a class="anchor" href="#_練習_1通过_evalhub_中的job_提交_guidellm_任务"></a>練習 1：通过 EvalHub 中的Job 提交 GuideLLM 任务</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>確認 EvalHub 已部署且 GuideLLM provider 可用：</p>
+<p>EvalHub 是红帽 OpenShift AI 的评估框架，支持提交GuideLLM 任务，用于性能测试。</p>
+</div>
+<div class="paragraph">
+<p>红帽OpenShift AI 3.5 集成了 EvalHub / TrustyAI 框架，允许通过 REST API 或 UI 提交 GuildeLLM 性能测试任务，并将结果记录到后台的 MLflow 实验中。以下示例展示了如何通过 EvalHub REST API 提交 性能测试任务。</p>
+</div>
+<div class="paragraph">
+<p>检查当前环境的合法GuideLLM ID：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 終端重啟後，重新取得 EvalHub 位址。模型 URL 是叢集內的 LLMInferenceService。
-EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
-MODEL_URL=https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-models.svc.cluster.local:8000/v1
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 如果有必要，请重新登录集群
+OCP_PASSWORD="${OCP_PASSWORD:?Set OCP_PASSWORD before continuing}"
+OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
+OCP_USER="admin"
+oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true
 
-# TODO: 確認 GuideLLM 在 EvalHub 中的 provider_id 和 benchmark_id
+
+oc get cm evalhub-provider-guidellm -n ai-eval-demo -o jsonpath='{.data}' | \
+  grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
+  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
+#预期结果
+comprehensive_perf_test
+concurrent
+constant
+guidellm
+poisson
+quick_perf_test
+sweep
+throughput</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>以上任务解析：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">类别</th>
+<th class="tableblock halign-left valign-top">名称</th>
+<th class="tableblock halign-left valign-top">含义与耗时特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">基准测试套件 (Benchmark Profiles / Suites)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>quick_perf_test</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">最短（通常几分钟内完成）。专为快速冒烟/基线验证设计，样本数少、并发阶梯精简，用于快速确认端点可用性与基础延迟。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">基准测试套件 (Benchmark Profiles / Suites)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>comprehensive_perf_test</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">最长。全量性能压测套件，包含多组不同的输入/输出 Token 长度组合以及多轮并发爬坡测试，耗时远超 <code>quick_perf_test</code>。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">压测工具本体</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>guidellm</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Neural Magic 开发的 LLM 推理性能基准测试工具本身（即执行上述测试的引擎）。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">负载速率模式 (Rate / Load Types)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>sweep</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">自动从低到高探测并扫描多个并发/速率阶梯，直到找到系统饱和拐点，因此耗时较长（相当于跑多轮测试）。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">负载速率模式 (Rate / Load Types)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>concurrent / constant / poisson / throughput</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">单一负载调度模式（分别对应：固定并发数、恒定 QPS 速率、泊松分布随机到达、最大吞吐量饱和压测）。它们的耗时取决于你配置的 <code>max_seconds</code> 或 <code>max_requests</code> 参数，但作为单一阶段模式，均比 <code>sweep</code>（多阶段扫描）更短。</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>提交 GuideLLM 任务：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 配置变量 =================
+NAMESPACE="ai-eval-demo"
+TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
+TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+
+GUIDELLM_BENCHMARKS="quick_perf_test"
+
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+
+EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+# ============================================
+
+BENCHMARKS_JSON=$(jq -Rn --arg p "${GUIDELLM_BENCHMARKS}" '
+  $p | split(",") | map({
+    id: .,
+    provider_id: "guidellm",
+    parameters: {
+      rate: 2,
+      max_requests: 5,
+      max_seconds: 5
+    }
+  })
+')
+
 JOB_RESPONSE=$(jq -n \
-  --arg u "$MODEL_URL" \
-  --arg s "model-access" \
+  --arg name "guidellm-performance-baseline" \
+  --arg u "${TARGET_BASE_URI}" \
+  --arg m "${TARGET_MODEL_NAME}" \
+  --arg exp "${MLFLOW_EXPERIMENT_NAME}" \
+  --argjson b "${BENCHMARKS_JSON}" \
   '{
-    name: "guidellm-performance-baseline",
-    model: {url: $u, name: "qwen2-5-1-5b-instruct", auth: {secret_ref: $s}},
-    benchmarks: [
-      {
-        id: "&lt;guidellm-benchmark-id&gt;",
-        provider_id: "&lt;guidellm-provider-id&gt;",
-        parameters: {
-          num_requests: 100,
-          concurrency: [1, 4, 8],
-          max_tokens: 256
-        }
-      }
-    ]
-  }' | curl -s "${H[@]}" -H "Content-Type: application/json" \
-    -X POST "$EH/api/v1/evaluations/jobs" -d @-)
+    name: $name,
+    model: {
+      url: $u,
+      name: $m
+    },
+    experiment: {
+      name: $exp
+    },
+    benchmarks: $b
+  }' | curl -sSk "${H[@]}" -H "Content-Type: application/json" \
+    -X POST "${EH}/api/v1/evaluations/jobs" -d @-)
 
-JOB_ID=$(echo "$JOB_RESPONSE" | jq -r '.resource.id // empty')
-echo "Job ID: $JOB_ID"</code></pre>
+echo "${JOB_RESPONSE}" | jq .
+JOB_ID=$(echo "${JOB_RESPONSE}" | jq -r '.resource.id // .id // empty')
+echo "Job ID: ${JOB_ID}"</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>{
+  "resource": {
+    "id": "bd5bfe57-4756-4809-9255-16c98e7d000a",
+    "tenant": "ai-eval-demo",
+    "created_at": "2026-12-07T10:05:22.85300154Z",
+    "owner": "admin",
+    "mlflow_experiment_id": "1"
+  },
+  "status": {
+    "state": "pending",
+    "message": {
+      "message": "Evaluation job created",
+      "message_code": "evaluation_job_created",
+      "message_origin": "server"
+    }
+  },
+  "results": {
+    "mlflow_experiment_url": "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/api/2.0/mlflow/experiments"
+  },
+  "name": "guidellm-performance-baseline",
+  "model": {
+    "url": "http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1",
+    "name": "qwen2-5-1-5b-instruct"
+  },
+  "benchmarks": [
+    {
+      "id": "quick_perf_test",
+      "provider_id": "guidellm",
+      "parameters": {
+        "max_requests": 5,
+        "max_seconds": 5,
+        "rate": 2
+      }
+    }
+  ],
+  "experiment": {
+    "name": "qwen25-1.5b-benchmark-eval"
+  }
+}
+Job ID: bd5bfe57-4756-4809-9255-16c98e7d000a</pre>
 </div>
 </div>
 </div>
@@ -278,24 +421,59 @@ echo "Job ID: $JOB_ID"</code></pre>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 等待 Job 完成
-for i in $(seq 1 40); do
-  state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq -r '.status.state // "unknown"')
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">NAMESPACE="ai-eval-demo"
+EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+
+
+# 等待 Job 完成
+
+for i in $(seq 1 60); do
+  res=$(curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}")
+  state=$(echo "$res" | jq -r '.status.state // "unknown"')
   case "$state" in
-    completed|failed|cancelled) break ;;
-    *) echo "Job state: $state ($(date +%H:%M:%S))"; sleep 15 ;;
+    completed|failed|cancelled)
+      echo "Job finished with state: $state ($(date +%H:%M:%S))"
+      break
+      ;;
+    *)
+      echo "Job state: $state ($(date +%H:%M:%S))"
+      sleep 5
+      ;;
   esac
 done
 
-# 查看性能指標
-curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
-  state: .status.state,
-  metrics: .results.benchmarks[0].metrics
-}'</code></pre>
+# 1. 打印该 Job 的完整原始响应，确认指标实际挂载在哪个字段下
+curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}" | jq .
+
+# 2. 如果你希望直接打印成一行紧凑文本：
+curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}" | jq -r '.results.benchmarks[] | "Benchmark: \(.id) | Pass: \(.test.pass) | RPS: \(.metrics.requests_per_second) | OutTok/s: \(.metrics.output_tokens_per_second | round) | TTFT: \(.metrics.mean_ttft_ms | round)ms | ITL: \(.metrics.mean_itl_ms | round)ms"'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：各並發級別下的 TTFT（P50、P95）、吞吐量（tokens/s）和 GPU 利用率。</p>
+<p>預期結果：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Benchmark: quick_perf_test | Pass: false | RPS: 0.4 | OutTok/s: 57 | TTFT: 45ms | ITL: 17ms</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>在OpenShift AI 的Evaluation 页面可以查看结果。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-guidellm-result.png" alt="image-guidellm-result">
+</div>
+</div>
+<div class="paragraph">
+<p>如果有需要，可以直接在pod中查看</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-guidellm-pod-result.png" alt="image-guidellm-pod-result">
+</div>
 </div>
 </div>
 </div>
@@ -305,19 +483,54 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 <div class="paragraph">
 <p>性能基線結果的解讀：</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p><strong>TTFT P95 &lt; 500ms 在並发=4 時</strong> → 此 GPU 配置可支撐 4 個並發用戶的交互體驗</p>
-</li>
-<li>
-<p><strong>吞吐量隨並發線性增長</strong> → GPU 未達瓶頸，可繼續增加並發</p>
-</li>
-<li>
-<p><strong>GPU 利用率 &gt; 80%</strong> → 資源充分利用；若想增加吞吐量需要更多 GPU</p>
-</li>
-</ul>
-</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 10%;">
+<col style="width: 20%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">指标</th>
+<th class="tableblock halign-left valign-top">实测值</th>
+<th class="tableblock halign-left valign-top">行业/硬件参考表现</th>
+<th class="tableblock halign-left valign-top">真实含义解读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>TTFT</code>（首字延迟）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">45 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">极佳（&lt; 100ms 属毫秒级秒回）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">从发送请求到收到第一个 Token 仅需 0.045 秒，说明网络链路、vLLM 调度及 Prompt 预填充（Prefill）非常快。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ITL</code>（Token 间延迟）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">17 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">流畅（对应 ~58.8 tok/s）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">每生成一个新 Token 的平均间隔为 17 毫秒，阅读体验极其顺滑，无卡顿。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>OutTok/s</code>（输出吞吐）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">57 tok/s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">正常（L4 单并发下的合理水平）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">每秒钟稳定输出 57 个 Token。注意这是 1 并发（synchronous 阶段）的成绩；在并发阶段（日志显示 throughput 阶段可达 266 tok/s），显卡算力远未饱和。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>RPS</code>（每秒请求数）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4 req/s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">偏低（每 2.5 秒完成 1 个请求）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">这是导致不通过的直接原因。因为默认测试要求每次生成 128 个输出 Token（128÷57≈2.25 秒），加上首字延迟，单条请求固定耗时 ~2.3 秒，单并发下物理上限就是 1÷2.3≈0.43 req/s。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Pass</code>（通过状态）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>false</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">阈值要求：<code>RPS &gt;= 1.0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">在 evalhub-provider-guidellm 的配置中，quick_perf_test 将主指标设为 <code>requests_per_second</code>，及格阈值（threshold）硬性规定为 1.0。0.4 &lt; 1.0，因此判为不通过。</p></td>
+</tr>
+</tbody>
+</table>
 <div class="paragraph">
 <p>討論問題：</p>
 </div>
@@ -335,7 +548,7 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 </ul>
 </div>
 <div class="paragraph">
-<p>繼續至 <a href="d1-module-03-lab-lm-eval.html" class="xref page">lm-eval 質量基線</a>。</p>
+<p>繼續至 <a href="d2-module-01-lab-model-registry.html" class="xref page">Model Registry 治理記錄</a>。</p>
 </div>
 </div>
 </div>
@@ -361,8 +574,8 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d1-module-01-lab-garak.html" class="query-params-link">garak 安全評估</a></span>
-  <span class="next"><a href="d1-module-03-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線</a></span>
+  <span class="prev"><a href="d1-intro-01-workshop-overview.html" class="query-params-link">工作坊簡介</a></span>
+  <span class="next"><a href="d2-module-01-lab-lm-eval.html" class="query-params-link">lm-eval 質量基線（60 分鐘）</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

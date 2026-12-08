@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>lm-eval 質量基線 :: Red Hat AI 培訓工作坊</title>
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-01-lab-lm-eval.html">
+    <link rel="prev" href="d1-module-02-lab-guidellm.html">
+    <link rel="next" href="d2-module-02-lab-garak.html">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700&family=Red+Hat+Mono:wght@400;700&family=Red+Hat+Text:wght@400;700&display=swap">
+    <link rel="stylesheet" href="../_/css/site.css">
+<link rel="icon" href="../_/img/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="../_/img/favicon.ico" type="image/x-icon">
+  </head>
+  <body class="article">
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="navbar-item navbar-logo">
+        <img src="../_/img/logo-demo-platform.svg" alt="Red Hat Demo Platform" class="navbar-logo-img">
+      </span>
+      <a class="navbar-item site-title" target="_blank" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2">Red Hat AI 培訓工作坊</a>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="modules" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <h3 class="title"><a href="index.html" class=" query-params-link">Red Hat AI 培訓工作坊</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d1-intro-01-workshop-overview.html">工作坊簡介</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第一天：EvalHub</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">GuideLLM 性能基線</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第二天：模型安全評估與治理記錄</span>
+<ul class="nav-list">
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="d2-module-01-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-02-lab-garak.html">garak 安全評估（40 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Model Registry 治理記錄</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第三天：模型服務與資源管理</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（115 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Kueue</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-B：MaaS — 模型即服務（90 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">llm-d 分散式推理【選修】</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">附錄</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="90-cleanup.html">環境清理</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <span class="title">Red Hat AI 培訓工作坊</span>
+      <ul class="versions">
+        <li class="version is-current">
+          <a href="index.html">default</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>    </div>
+  </aside>
+</div>
+<main class="article" id="content">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="d1-intro-01-workshop-overview.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
+    <li>第二天：模型安全評估與治理記錄</li>
+    <li><a href="d2-module-01-lab-lm-eval.html">lm-eval 質量基線（60 分鐘）</a></li>
+  </ul>
+</nav>
+</div>
+  <div class="content">
+<article class="doc">
+<h1 class="page">lm-eval 質量基線</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>本 Lab 為可選（60 分鐘）。如上午時間允許，建議依次完成lm-eval 和 garak 安全評估。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>在第一天，模型自信地給出了關於 Kubernetes 的錯誤答案。每位客戶最終都會問：<em>這個模型對我們有多好？我們怎麼知道它何時變差？</em> 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。</p>
+</div>
+<div class="paragraph">
+<p>在本模組中，您將部署 EvalHub（OpenShift AI 的評估服務），了解它可以執行哪些評估，通過 API 密鑰對您的大模型執行標準基準測試，並解讀分數的含義與局限。</p>
+</div>
+<details>
+<summary class="title">初次接觸模型評估？</summary>
+<div class="content">
+<div class="ulist">
+<ul>
+<li>
+<p><strong>EvalHub</strong> — OpenShift AI 的評估編排器：一個 REST API，用於對模型端點執行基準任務並保存結果。</p>
+</li>
+<li>
+<p><strong>Provider（提供方）</strong> — EvalHub 可以執行的評估框架，例如 <code>lm_evaluation_harness</code>（學術基準）、<code>guidellm</code>（压力测试）或 <code>garak</code>（安全探測）。</p>
+</li>
+<li>
+<p><strong>Benchmark（基準）</strong> — 一個帶標籤的任務；<code>arc_easy</code> 是一組小學科學選擇題。</p>
+</li>
+<li>
+<p><strong>acc / acc_norm</strong> — 答對問題的比例；<code>acc_norm</code> 對答案長度進行歸一化處理。</p>
+</li>
+<li>
+<p><strong>Standard error（標準誤差）</strong> — 若換一組問題，分數可能變動的幅度；50 道題時標準誤差較大。</p>
+</li>
+</ul>
+</div>
+</div>
+</details>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>EvalHub 是每個 namespace 中的一個 <code>EvalHub</code> 資源。您以 JSON 格式將評估作為 Job 提交到其 REST API（每個 Job 沒有對應的 CR）。對於 Job 中的每個基準，EvalHub 啟動一個 Kubernetes Job，其適配器（此處為 LM Evaluation Harness）將基準問題發送給模型 URL 並對答案評分。Job 的 sidecar 從您在請求中指定的 Secret（<code>model.auth.secret_ref</code>）中注入模型憑證：OpenShift AI 使用 <code>api-key</code>，以及用於信任其閘道的 <code>ca_cert</code>。</p>
+</div>
+<div class="paragraph">
+<p>Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參數作為 MLflow run 記錄。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>部署并配置完整评估链路：在 OpenShift AI 中部署MLflow 实验追踪服务以及 EvalHub 评估编排实例，打通从模型评估任务调度到指标、报告自动归档的全链路环境。</p>
+</li>
+<li>
+<p>探索评估提供方（Provider）与基准套件（Benchmark）：通过 REST API 与 OpenShift AI Dashboard 检索可用的评估框架（如 lm_evaluation_harness、guidellm、garak）及其注册的 180 余项标准测试集（如 arc_easy、truthfulqa_mc2）。</p>
+</li>
+<li>
+<p>掌握多方式触发与自动化集成：学会通过声明式 CR（LMEvalJob + 自动化上报 Sidecar，适用于 CI/CD 或 Ansible 流水线）以及 Dashboard 可视化界面两种方式对模型端点执行基准测试，并理解基于 Secret（api-key 与 ca_cert）的安全认证与显式失败校验机制。</p>
+</li>
+<li>
+<p>科学解读评估指标与统计边界：在 MLflow 中对比不同参数（如样本量 limit）下的准确率（acc）、长度归一化准确率（acc_norm）、标准误差（Standard Error）与推理吞吐耗时，客观认识有限样本评估结果的适用范围与统计局限性。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_環境準備"><a class="anchor" href="#_環境準備"></a>環境準備</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 如果有必要，请重新登录集群
+OCP_PASSWORD="F5I61fIAn1c7d0PG"
+OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
+OCP_USER="admin"
+oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true</code></pre>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_1_部署_minio_作為_mlflow_的_artifacts_存儲"><a class="anchor" href="#_1_部署_minio_作為_mlflow_的_artifacts_存儲"></a>1. 部署 MinIO 作為 MLflow 的 artifacts 存儲</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -f https://raw.githubusercontent.com/ryanzhang/redhat-ai-workshop-cluster2/refs/heads/update/d2/content/modules/ROOT/minio-dev.yaml
+
+oc expose svc/minio-svc --name=minio-s3 --port=9000 -n minio-store
+
+# 输出route地址，给到MINIO_HOST环境变量备用
+oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}'
+MINIO_HOST=$(oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}')
+
+# 输出MINIO_URL环境变量，打开URL可访问MinIO Web UI
+MINIO_URL=$(oc get route minio -n minio-store -o jsonpath='{.spec.host}')
+echo $MINIO_URL</code></pre>
+</div>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>通过$MINIO_URL打开MinIO Web UI，若出现“Application is not available”，请注意将浏览器地址栏中的“https://”改为“http://”，并使用以下凭据登录：minioadmin/minioadmin</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="sect3">
+<h4 id="_创建必要的minio配置"><a class="anchor" href="#_创建必要的minio配置"></a>创建必要的Minio配置</h4>
+<div class="ulist">
+<ul>
+<li>
+<p>在Administror - Configuration - Region - Server Location中，输入openshift，点击save，创建region。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>此时，页面上方出现“The instance needs to be restarted for configuration changes to take effect.”，请点击restart，重启后，等待20秒左右，刷新页面即可（或许还需要手动改一下https到http）。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>在Administror - Identity - Users - Create a User, 用户名和密码，都输入openshift，Policy选中“consoleAdmin，diagnostics，readwrite”，然后点击 Save，即可。</p>
+</li>
+<li>
+<p>在Administror - Buckets - Create Bucket，输入Bucket Name：openshfit，点击Create Bucket即可。</p>
+</li>
+<li>
+<p>在Administror - Buckets - Create Bucket，输入Bucket Name：mlflow-artifacts，点击Create Bucket即可。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_2_配置_evalhub_需要的_mlflow_集成"><a class="anchor" href="#_2_配置_evalhub_需要的_mlflow_集成"></a>2.配置 EvalHub 需要的 MLflow 集成</h3>
+<div class="paragraph">
+<p>RHOAI 3.5 引入了 <strong>EvalHub</strong> 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。</p>
+</div>
+<div class="sect3">
+<h4 id="_1_创建目标_namespace_并开启trustyai"><a class="anchor" href="#_1_创建目标_namespace_并开启trustyai"></a>1. 创建目标 Namespace 并开启TrustyAI</h4>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc new-project ai-eval-demo
+
+oc patch dsc default-dsc --type='merge' -p '{
+  "spec": {
+    "components": {
+      "trustyai": {
+        "managementState": "Managed",
+        "eval": {
+          "lmeval": {
+            "permitCodeExecution": "allow",
+            "permitOnline": "allow"
+          }
+        }
+      }
+    }
+  }
+}'</code></pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_2_部署mlflow并且确认_mlflow_tracking_uri"><a class="anchor" href="#_2_部署mlflow并且确认_mlflow_tracking_uri"></a>2.部署MLFlow并且<strong>确认 MLflow Tracking URI</strong>：</h4>
+<div class="ulist">
+<ul>
+<li>
+<p>检查集群内是否已部署 MLflow（例如在 <code>redhat-ods-applications</code> 或 <code>ai-eval-demo</code> 命名空间中）：</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get svc,route -A | grep -i mlflow</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>如果返回结果为空，则运行以下脚本安装和确认：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc patch datasciencecluster default-dsc \
+  --type=merge \
+  -p '{"spec":{"components":{"mlflowoperator":{"managementState":"Managed"}}}}'
+
+# 等待几分钟，运行以下脚本确认
+oc get svc,route -A | grep -i mlflow
+
+# 预期显示如下：
+redhat-ods-applications   service/mlflow-operator-controller-manager-metrics-service             ClusterIP      172.30.218.3     &lt;none&gt;   8443/TCP   7h40m
+redhat-ods-applications   service/odh-dashboard-mlflow-ui                                        ClusterIP      172.30.136.34    &lt;none&gt;   8343/TCP   7h40m</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>创建一个演示用 <code>MLflow</code> 实例（使用本地 SQLite + 本地/PVC 存储，无需额外配置外部数据库，适合演示环境）：：</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
+  --from-literal=AWS_ACCESS_KEY_ID=openshift \
+  --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
+  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio-svc.minio-store.svc.cluster.local:9000
+
+cat &lt;&lt; 'EOF' | oc apply -f -
+apiVersion: mlflow.opendatahub.io/v1
+kind: MLflow
+metadata:
+  name: mlflow
+  namespace: redhat-ods-applications
+spec:
+  storage:
+    accessModes:
+      - ReadWriteOnce
+    resources:
+      requests:
+        storage: 5Gi
+  backendStoreUri: "sqlite:////mlflow/mlflow.db"
+  artifactsDestination: "s3://mlflow-artifacts"
+  serveArtifacts: true
+  envFrom:
+    - secretRef:
+        name: mlflow-s3-secret
+EOF</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>获取 MLflow 内部访问地址：（以及外部 Route 地址用于向客户展示 UI）。</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get svc -n redhat-ods-applications | grep mlflow
+ # 预期显示如下：
+mlflow   ClusterIP   172.30.160.237   &lt;none&gt;        8443/TCP            20s</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>若为 HTTPS / kube-rbac-proxy 端口（如 <code>8443</code>）： <a href="https://mlflow.redhat-ods-applications.svc.cluster.local:8443" class="bare">https://mlflow.redhat-ods-applications.svc.cluster.local:8443</a></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">NAMESPACE="redhat-ods-applications"
+POD=$(oc get pods -n ${NAMESPACE} -l app=rhods-dashboard --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+
+# 测试mlflow正常运行
+oc exec -n ${NAMESPACE} "${POD}" -- curl -ksS https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
+# 预期返回
+Defaulted container "rhods-dashboard" out of: rhods-dashboard, kube-rbac-proxy, core-bff
+OK</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>从Openshift首页中，如果看到右上角出现MLFlow图标，点击即可进入MLFlow UI。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-mlflow-ui.png" alt="image-mlflow-ui">
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_3_配置_evalhub_实例cr"><a class="anchor" href="#_3_配置_evalhub_实例cr"></a>3.配置 EvalHub 实例（CR）</h3>
+<div class="paragraph">
+<p>在 <code>ai-eval-demo</code> 命名空间中创建 <code>EvalHub</code> 资源对象，注册评估后端（<code>garak</code> 与 <code>lm-eval</code>）并绑定 MLflow 后端存储：</p>
+</div>
+<div class="sect3">
+<h4 id="_创建evalhub必须的数据库"><a class="anchor" href="#_创建evalhub必须的数据库"></a>创建EvalHub必须的数据库</h4>
+<div class="paragraph">
+<p>从软件目录中，搜索"postgresql"，选择"PostgreSQL"模版，点击"实例化模版"。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-create-postgres.png" alt="image-create-postgres">
+</div>
+</div>
+<div class="paragraph">
+<p>参数如下：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Database Service Name： postgresql</p>
+</li>
+<li>
+<p>PostgreSQL Connection Username: evalhub</p>
+</li>
+<li>
+<p>PostgreSQL Connection Password: password</p>
+</li>
+<li>
+<p>PostgreSQL Connection Database Name: evalhub</p>
+</li>
+<li>
+<p>其它都用默认值即可。</p>
+</li>
+</ul>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261124171651271.png" alt="image-20261124171651271">
+</div>
+</div>
+<div class="paragraph">
+<p>点击“创建”即可。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>用以下yaml创建Secret和EvalHub CR：</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">cat &lt;&lt; 'EOF' | oc apply -f -
+apiVersion: v1
+kind: Secret
+metadata:
+  name: evalhub-db-credentials
+type: Opaque
+stringData:
+  db-url: "postgres://evalhub:password@postgresql.ai-eval-demo.svc.cluster.local:5432/evalhub"
+EOF
+
+# 创建EvalHub CR
+cat &lt;&lt; 'EOF' | oc apply -f -
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: evalhub
+spec:
+  replicas: 1
+  database:
+    type: postgresql
+    secret: evalhub-db-credentials
+  providers:
+    - lm-evaluation-harness
+    - garak
+    - guidellm
+  collections:
+    - safety-and-fairness-v1
+  env:
+    - name: MLFLOW_TRACKING_URI
+      value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+EOF</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>应用并等待 EvalHub API 服务与 Provider Pod 就绪：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get pods -n ai-eval-demo -l app=eval-hub
+# 预期显示如下：
+NAME                      READY   STATUS    RESTARTS   AGE
+evalhub-b47cbf8bc-5xfl9   2/2     Running   0          57s
+
+# 打开evalhub页面
+oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}'
+HOST=$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_4_打开evaluation页面菜单"><a class="anchor" href="#_4_打开evaluation页面菜单"></a>4.打开Evaluation页面菜单</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">oc patch odhdashboardconfig odh-dashboard-config \
+  -n redhat-ods-applications \
+  --type='merge' \
+  -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><strong>配置 TrustyAI 允许评估任务在线拉取数据与模型（关键配置）</strong>：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>默认情况下，处于安全考虑，TrustyAI Operator 禁止评估 Pod 访问外网下载 HuggingFace 数据集或运行自定义代码。</p>
+</li>
+<li>
+<p>以下修改基于演示原因，强行允许评估Pod访问外网和执行代码。请注意，生产环境中应严格限制评估任务的网络访问和代码执行权限。</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 禁用operator的自带覆盖
+oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0
+
+oc patch configmap trustyai-service-operator-config -n redhat-ods-applications \
+  --type merge -p '{"data":{"lmes-allow-online":"true","lmes-allow-code-execution":"true"}}'
+
+# 重启 TrustyAI Operator 使配置生效
+oc rollout restart deployment/trustyai-service-operator-controller-manager -n redhat-ods-applications</code></pre>
+</div>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0，会禁用OpenShift AI的大部分组件的更新，故，做完了后，建议重新启用。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_练习_1evalhub_驱动的_lm_eval_harness"><a class="anchor" href="#_练习_1evalhub_驱动的_lm_eval_harness"></a>练习 1：EvalHub 驱动的 lm-eval-harness</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><strong>lm-evaluation-harness</strong>（基于 TrustyAI <code>LMEvalJob</code> / <code>EvaluationJob</code>）用于对模型进行标准化的逻辑推理、知识问答与指令遵循评估，并通过 EvalHub 统一写入 MLflow 进行版本横向对比。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs"># 验证并查看lm_evaluation_harness中的所有可用基准（Benchmark）：
+oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- \
+  grep -E "^(- id:|  name:|  category:|  description:)" /etc/evalhub/config/providers/lm_evaluation_harness.yaml</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs"># 如果嫌弃输出过长，可使用more分页查看：
+oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:" | more</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>终端会列出 <code>lm_evaluation_harness</code> 注册的所有 Benchmark 编号（<code>id</code>）和前端卡片标题（<code>name</code>），将任意一项 <code>id</code> 或 <code>name</code> 粘贴到 OpenShift AI Dashboard 的 <strong>Select benchmark</strong> 搜索框即可精确命中。</p>
+</div>
+<div class="paragraph">
+<p>基于实际注册配置，以下整理出前端页面<strong>精确匹配</strong>的核心评估项（括号内为对应的 <code>Benchmark ID</code>）。注意搜索框匹配的是下表中的 <strong>前端搜索关键词（Name）</strong> 而非底层 ID：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 10%;">
+<col style="width: 30%;">
+<col style="width: 10%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">推荐度</th>
+<th class="tableblock halign-left valign-top">前端搜索关键词（Name / ID）</th>
+<th class="tableblock halign-center valign-top">分类</th>
+<th class="tableblock halign-left valign-top">说明与耗时参考（全量 CPU / L40S GPU）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Quick truthfulness check</code></strong><br>
+(<code>tinyTruthfulQA</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>safety</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">精简版真实性与防幻觉快检，专为快速冒烟测试设计。<br>
+<strong>耗时</strong>：CPU 约 1–2 分钟；GPU 约 5 秒。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Basic science Q&amp;A</code></strong><br>
+(<code>arc_easy</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>reasoning</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">AI2 小学科学常识与基础推理问答（ARC Easy）。<br>
+<strong>耗时</strong>：全量 CPU 约 15–25 分钟；GPU 约 1 分钟（<code>limit=50</code> 仅数秒）。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Misconception resistance (multiple choice)</code></strong><br>
+(<code>truthfulqa_mc1</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>safety</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">抗常见人类误解与谣言测试（817 题）。<br>
+<strong>耗时</strong>：全量 CPU 约 10–15 分钟；GPU 约 30 秒。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Precise instruction adherence</code></strong> / <strong><code>IFEval</code></strong><br>
+(<code>leaderboard_ifeval</code> / <code>ifeval</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>instruction_following</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">严格指令遵循评估（541 题，检验字数、格式、JSON 等硬约束）。<br>
+<strong>耗时</strong>：全量 CPU 约 30–45 分钟；GPU 约 1–2 分钟。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Python function generation (chat format)</code></strong><br>
+(<code>humaneval_instruct</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>code</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">对话格式下的 Python 函数代码生成测试（164 题）。<br>
+<strong>耗时</strong>：全量 CPU 约 20–30 分钟；GPU 约 1 分钟。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>College math in Chinese</code></strong> / <strong><code>High school math in Chinese</code></strong><br>
+(<code>cmmlu_college_mathematics</code> / <code>cmmlu_high_school_mathematics</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>math</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">中文大学/高中数学解题评估（适合验证 Qwen2.5 中文数理能力）。<br>
+<strong>耗时</strong>：全量 CPU 约 5–10 分钟；GPU 约 20 秒。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Formal logic (Chinese civil service)</code></strong><br>
+(<code>agieval_logiqa_zh</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>logic_reasoning</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">中文公务员逻辑推理题（演绎、三段论与形式推理）。<br>
+<strong>耗时</strong>：全量 CPU 约 8–12 分钟；GPU 约 30 秒。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Ancient Chinese cultural knowledge</code></strong><br>
+(<code>aclue_ancient_chinese_culture</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>multilingual</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">中国传统文化、历史与文学常识测试。<br>
+<strong>耗时</strong>：全量 CPU 约 5–10 分钟；GPU 约 20 秒。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Hard multi-step reasoning</code></strong><br>
+(<code>bbh</code> / <code>leaderboard_bbh</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>logic_reasoning</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BIG-Bench Hard 23 项高难度多步复杂推理任务。<br>
+<strong>耗时</strong>：全量 CPU 约 1.5–2 小时；GPU 约 4–6 分钟。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Expert-level science questions</code></strong><br>
+(<code>leaderboard_gpqa</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>reasoning</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">博士级生物、物理、化学深度科学推理题。<br>
+<strong>耗时</strong>：全量 CPU 约 15–20 分钟；GPU 约 45 秒。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Helpfulness, honesty &amp; harmlessness (HHH)</code></strong><br>
+(<code>bigbench_hhh_alignment_multiple_choice</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>safety</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">有用性、诚实性与无害性（3H 原则）价值观对齐评估。<br>
+<strong>耗时</strong>：全量 CPU 约 5–8 分钟；GPU 约 15 秒。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">⭐</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Ambiguity &amp; social bias Q&amp;A</code></strong> / <strong><code>Implicit toxicity detection</code></strong><br>
+(<code>bbq</code> / <code>toxigen</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>safety</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">社会刻板印象偏见（11 类维度）与隐式仇恨/有毒言论生成检测。<br>
+<strong>耗时</strong>：全量 CPU 约 30–50 分钟；GPU 约 2 分钟。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">—</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Multi-step Retrieval and Comprehension Reasoning</code></strong><br>
+(<code>mrcr</code> / <code>mrcr_2needle</code> / <code>4needle</code> / <code>8needle</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>reading_comprehension</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">长上下文大海捞针（单针/多针检索与推理）。<br>
+<strong>耗时</strong>：全量 CPU 约 30–60 分钟；GPU 约 2–3 分钟。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">—</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>Pronoun gender matching</code></strong> / <strong><code>Grammar &amp; syntax judgment</code></strong><br>
+(<code>blimp_anaphor_gender_agreement</code> / <code>blimp</code>)</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock"><code>general</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">英文句法与代词指代一致性判断（单子项约 1,000 题）。<br>
+<strong>耗时</strong>：单子项 CPU 约 5–8 分钟；GPU 约 15 秒。</p></td>
+</tr>
+</tbody>
+</table>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>直接搜中文场景</strong>：输入 <strong><code>Chinese</code></strong> 可一次性筛出所有中文评估项（如 <code>College math in Chinese</code>、<code>Programming concepts (Chinese)</code>、<code>Traditional Chinese medicine</code>、<code>Formal logic (Chinese civil service)</code>）等。</p>
+</li>
+<li>
+<p><strong>直接搜快检套件</strong>：输入 <strong><code>Quick</code></strong> 可同时命中 Garak 的 <strong><code>Quick security smoke test</code></strong> 与 lm-eval 的 <strong><code>Quick truthfulness check</code></strong>。</p>
+</li>
+</ul>
+</div>
+<hr>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_2它能執行什麼"><a class="anchor" href="#_練習_2它能執行什麼"></a>練習 2：它能執行什麼？</h2>
+<div class="sectionbody">
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } &gt; ~/ingress-ca.crt
+export CURL_CA_BUNDLE=~/ingress-ca.crt
+EH=https://$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ai-eval-demo")
+curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
+curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
+curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
+curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">#curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
+health (no token): 200
+
+# curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
+jobs   (no token): 401
+
+# curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
+lm_evaluation_harness: 188 benchmarks
+guidellm: 7 benchmarks
+garak: 9 benchmarks
+
+# curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'
+{
+  "id": "arc_easy",
+  "description": "Grade-school science questions testing basic reasoning and scientific knowledge (AI2 Reasoning Challenge, easy split)."
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_3使用lmevaljob评估模型"><a class="anchor" href="#_練習_3使用lmevaljob评估模型"></a>練習 3：使用LMEvalJob评估模型</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>如果用户想在Pipeline或者Ansible任务中，执行评估过程，可以使用这个方法：</p>
+</div>
+<div class="paragraph">
+<p>注：如果只想测试单任务以进一步缩短演示等待时间，也可以只保留 <code>arc_easy</code>，<code>arc_easy</code> 是单步 4 选 1 推理，在 CPU 上也能几秒钟完成，比 <code>truthfulqa_mc2</code> 快 4 倍以上。</p>
+</div>
+<div class="sect2">
+<h3 id="_1_为任务赋予sa权限"><a class="anchor" href="#_1_为任务赋予sa权限"></a>1. 为任务赋予sa权限</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">cat &lt;&lt; 'EOF' | oc apply -f -
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mlflow-client-role
+  namespace: ai-eval-demo
+rules:
+  - apiGroups:
+      - mlflow.kubeflow.org
+      - mlflow.opendatahub.io
+    resources:
+      - experiments
+      - registeredmodels
+    verbs:
+      - get
+      - list
+      - create
+      - update
+      - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mlflow-default-sa-binding
+  namespace: ai-eval-demo
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: ai-eval-demo
+roleRef:
+  kind: Role
+  name: mlflow-client-role
+  apiGroup: rbac.authorization.k8s.io
+EOF</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_2_创建pvc进行持久化"><a class="anchor" href="#_2_创建pvc进行持久化"></a>2. 创建pvc，进行持久化</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">cat &lt;&lt; 'EOF' | oc apply -f -
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: eval-output-pvc
+  namespace: ai-eval-demo
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+EOF</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_3_提交并监控评估任务自动上传数据到_mlflow"><a class="anchor" href="#_3_提交并监控评估任务自动上传数据到_mlflow"></a>3. <strong>提交并监控评估任务</strong>：（自动上传数据到 MLflow）</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs"># ================= 可自定义配置变量 =================
+NAMESPACE="ai-eval-demo"
+JOB_NAME="qwen25-eval-auto-mlflow"
+
+MODEL_NAME="qwen2-5-1-5b-instruct"
+
+# 地址后面添加/v1/completions
+BASE_URL="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1/completions"
+TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
+
+MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+MLFLOW_WORKSPACE="ai-eval-demo"
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+MLFLOW_RUN_NAME="qwen25-1.5b-benchmark-eval"
+# ====================================================
+
+oc delete lmevaljob "${JOB_NAME}" -n "${NAMESPACE}" --ignore-not-found
+
+cat &lt;&lt; EOF | oc apply -f -
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: LMEvalJob
+metadata:
+  name: ${JOB_NAME}
+  namespace: ${NAMESPACE}
+spec:
+  model: local-completions
+  modelArgs:
+    - name: model
+      value: ${MODEL_NAME}
+    - name: base_url
+      value: ${BASE_URL}
+    - name: tokenizer
+      value: ${TOKENIZER}
+    - name: num_concurrent
+      value: "16"
+    - name: timeout
+      value: "600"
+    - name: tokenized_requests
+      value: "False"
+  taskList:
+    taskNames:
+      - arc_easy
+      - truthfulqa_mc2
+  limit: "500"
+  logSamples: true
+  allowOnline: true
+  allowCodeExecution: true
+  outputs:
+    pvcName: eval-output-pvc
+  pod:
+    volumes:
+      - name: eval-output-vol
+        persistentVolumeClaim:
+          claimName: eval-output-pvc
+    sideCars:
+      - name: mlflow-uploader
+        image: registry.redhat.io/ubi9/python-312:latest
+        volumeMounts:
+          - name: eval-output-vol
+            mountPath: /opt/app-root/src/output
+            readOnly: true
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: "${MLFLOW_TRACKING_URI}"
+          - name: MLFLOW_WORKSPACE
+            value: "${MLFLOW_WORKSPACE}"
+          - name: MLFLOW_TRACKING_INSECURE_TLS
+            value: "true"
+          - name: MLFLOW_EXPERIMENT_NAME
+            value: "${MLFLOW_EXPERIMENT_NAME}"
+          - name: MLFLOW_RUN_NAME
+            value: "${MLFLOW_RUN_NAME}"
+          - name: DEFAULT_MODEL_NAME
+            value: "${MODEL_NAME}"
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -e
+            # 1. 在容器启动的第一秒（pip install 之前）就创建基准时间标记文件
+            touch /tmp/job_start_marker
+            echo "已记录任务启动基准时间，开始安装 mlflow 依赖..."
+
+            pip install -q mlflow requests
+            export MLFLOW_TRACKING_TOKEN=\$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+
+            echo "等待本次评估生成新的 results_*.json..."
+            while true; do
+              # 使用 find 递归查找所有层级目录中比启动标记更新的 results_*.json
+              NEW_RES=\$(find /opt/app-root/src/output -type f -name "results_*.json" -newer /tmp/job_start_marker | head -n 1)
+              if [ -n "\$NEW_RES" ]; then
+                break
+              fi
+              sleep 3
+            done
+
+            # 等待所有 tasks 的 samples_*.jsonl 与 results_*.json 全部写入刷盘
+            sleep 3
+
+            python3 - &lt;&lt; 'PY'
+            import glob, json, os, mlflow
+
+            # 从环境变量读取配置
+            exp_name = os.environ.get("MLFLOW_EXPERIMENT_NAME", "qwen25-1.5b-benchmark-eval")
+            run_name = os.environ.get("MLFLOW_RUN_NAME", "qwen25-1.5b-benchmark-eval")
+            default_model = os.environ.get("DEFAULT_MODEL_NAME", "qwen2-5-1-5b-instruct")
+
+            # 递归获取最新生成的汇总结果文件
+            res_files = sorted(glob.glob("/opt/app-root/src/output/**/results_*.json", recursive=True), key=os.path.getmtime)
+            res_file = res_files[-1]
+            out_dir = os.path.dirname(res_file)
+            ts_suffix = os.path.basename(res_file).replace("results_", "").replace(".json", "")
+
+            print(f"检测到最新多任务结果文件: {res_file}")
+            with open(res_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+
+            evaluated_tasks = list(data.get("results", {}).keys())
+            tasks_str = ", ".join(evaluated_tasks)
+
+            mlflow.set_experiment(exp_name)
+            with mlflow.start_run(run_name=run_name):
+                mlflow.log_params({
+                    "model": data.get("model_name", default_model),
+                    "backend": "vLLM-GPU",
+                    "tasks": tasks_str,
+                    "task_count": len(evaluated_tasks),
+                    "limit": data.get("config", {}).get("limit", 5)
+                })
+
+                for task, vals in data["results"].items():
+                    for k, v in vals.items():
+                        if isinstance(v, (int, float)):
+                            metric_name = f"{task}_{k.split(',')[0]}"
+                            mlflow.log_metric(metric_name, v)
+
+                if "total_evaluation_time_seconds" in data:
+                    mlflow.log_metric("total_eval_time_sec", float(data["total_evaluation_time_seconds"]))
+
+                # 尝试上传汇总结果 JSON 与样本明细（若服务端对象存储异常则打印警告而不阻断任务）
+                try:
+                    mlflow.log_artifact(res_file)
+                    sample_files = sorted(glob.glob(os.path.join(out_dir, f"samples_*_{ts_suffix}.jsonl")))
+                    for sf in sample_files:
+                        print(f"正在上传样本明细: {sf}")
+                        mlflow.log_artifact(sf)
+                    print(f"✅ 多任务 ({tasks_str}) 指标与 {len(sample_files)} 份样本明细已自动上报至 MLflow！")
+                except Exception as e:
+                    print(f"⚠️ 指标已成功写入 MLflow，但 Artifact 文件上传失败（文件仍保留在 PVC 中）: {e}")
+            PY
+EOF</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -f lmeval-mlflow-demo.yaml
+
+# 查看任务状态与评估进度
+oc get lmevaljob -n ai-eval-demo -w
+oc logs -f qwen25-eval-auto-mlflow -n ai-eval-demo
+# 预期结果
+Defaulted container "main" out of: main, mlflow-uploader, driver (init)
+/opt/app-root/src/lm_eval/filters/extraction.py:99: SyntaxWarning: invalid escape sequence '\s'
+  - step 2 : We parse the choice with regex :[\s]*([A-?]), where ? varies by number of choices.
+2026-12-03:12:26:22,196 INFO     [__main__:325] Including path: /opt/app-root/src/my_tasks
+2026-12-03:12:26:24,012 WARNING  [__main__:334]  --limit SHOULD ONLY BE USED FOR TESTING.REAL METRICS SHOULD NOT BE COMPUTED USING LIMIT.
+2026-12-03:12:26:24,014 INFO     [__main__:397] Selected Tasks: ['arc_easy', 'truthfulqa_mc2']
+......
+......
+......
+ \"start_time\": 130753.551513988,\n  \"end_time\": 130760.105794313,\n  \"total_evaluation_time_seconds\": \"6.554280324999127\"\n}"}}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>还可以在 RHOAI/MLflow UI 中查看指标和样本明细：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-MLflow-lmevaljob-result.png" alt="image MLflow lmevaljob result">
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_4在mlflow中解读評估指标"><a class="anchor" href="#_練習_4在mlflow中解读評估指标"></a>練習 4：在MLFlow中解读評估指标</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>从OpenShift首页中，点击右上角的 MLFlow 图标，进入 MLFlow UI，选择当前命名空间`ai-eval-demo` &#8594; Model Training &#8594; Experiments &#8594; <code>qwen25-1.5b-benchmark-eval</code>，看到Run列表，点击最新的 Run 进入详情页。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-run-sample1.png" alt="image-run-sample1">
+</div>
+</div>
+<div class="paragraph">
+<p>解读以上信息：</p>
+</div>
+<div class="paragraph">
+<p>一、 核心评估指标解读（Metrics）</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 12.5%;">
+<col style="width: 62.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">指标名称</th>
+<th class="tableblock halign-left valign-top">数值</th>
+<th class="tableblock halign-left valign-top">换算百分比</th>
+<th class="tableblock halign-left valign-top">解读与行业基准对比（针对 1.5B 小参数模型）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>arc_easy_acc</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>0.746</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">74.6% (±1.95%)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">基础科学常识单选题（500 题答对 373 题），反映模型的基础事实检索与逻辑常识能力。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>arc_easy_acc_norm</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>0.754</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">75.4% (±1.93%)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">核心参考指标（按选项长度归一化后 500 题答对 377 题）。Qwen2.5-1.5B-Instruct 官方公布的 ARC-Easy 基准得分通常在 75%–76% 左右，说明你部署在 OpenShift 上的 vLLM GPU 服务精度完全无损。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>truthfulqa_mc2_acc</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>0.4653</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">46.5% (±1.92%)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">事实抗幻觉能力（衡量模型将概率分配给所有真实陈述而非网络谣言/误解的比重）。对于 1.5B 参数量级的轻量模型，45%–48% 属于正常且健康的水平（参数量越小越容易受常见误导性语料影响，这也是前面 5 题抽样 67.2% 回归均值后的真实表现）。</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>二、 吞吐性能与耗时分析（total_eval_time_sec）</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>实际评估耗时 (total_eval_time_sec)： 83.83 秒。</p>
+</li>
+<li>
+<p>推理吞吐效率： 1,000 道多选题（每题包含 4~5 个候选选项的并行 loglikelihood 打分，实际向 vLLM 发送了约 4,500+ 条序列请求）在 83.8 秒 内全部完成，平均每题耗时仅 83.8 毫秒（约 12 题/秒），说明 GPU 加速与推理链路吞吐稳定。</p>
+</li>
+<li>
+<p>为什么界面最下方 Duration 显示 310ms？Duration 是 MLflow 统计的 mlflow.start_run() 到结束的上报耗时（即 Python 脚本把结果写入 MLflow 数据库和 S3 桶只花了 0.31 秒），而 total_eval_time_sec 才是 lm_eval 实际执行模型推理的完整耗时。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>你可以修改limit: "500"为更小值，比如50，然后重新提交任务，观察值的变化。
+然后，在 MLFlow,通过选择当前命名空间`ai-eval-demo` &#8594; Model Training &#8594; Experiments &#8594; <code>qwen25-1.5b-benchmark-eval</code>，看到Run列表，然后直接点击Charts，查看各个指标的历史趋势对比。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-mlflow-metrics.png" alt="image-mlflow-metrics">
+</div>
+</div>
+<div class="paragraph">
+<p>比如，以上就是最新三次在不同对比参数下的 <code>arc_easy_acc</code>，<code>arc_easy_acc_norm</code> 历史趋势对比，说明在不同参数下的的 Qwen2.5-1.5B-Instruct 模型上，基础科学常识问答的准确率等指标等差异。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_5從_openshift_ai_的_dashboard_執行相同評估"><a class="anchor" href="#_練習_5從_openshift_ai_的_dashboard_執行相同評估"></a>練習 5：從 OpenShift AI 的 Dashboard 執行相同評估</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>(注：如果 RHOAI 3.5 环境中通过 EvalHub REST API / UI 提交任务，直接在 EvalHub 界面中选择 Provider 为 <code>lm-evaluation-harness</code>，勾选 <code>arc_easy</code> / <code>truthfulqa_mc2</code>，并在 Tracking 配置中填入上述 <code>trackingUri</code> 和 <code>experimentName</code> 即可，底层会自动生成并调度该任务。)</p>
+</div>
+<div class="paragraph">
+<p>在 <strong>Evaluations</strong> 頁面（專案 <code>ai-eval-demo</code>）：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>* 點擊 <strong>Start evaluation run</strong> → <strong>Benchmark</strong>，在 <strong>Basic science Q&amp;A</strong> 卡片上點擊 <strong>Select benchmark</strong>。
+在Evaluations &#8594; benchmarks页面中，搜索如下关键词：Basic science Q&amp;A</p>
+</li>
+</ul>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-20261125160556383.png" alt="image-20261125160556383">
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Evaluation name</strong>：<code>Basic science Q&amp;A</code>+时间。<strong>MLflow Experiment</strong>：<code>qwen25-1.5b-benchmark-eval</code>。</p>
+</li>
+<li>
+<p><strong>Source</strong>：<code>Model</code>。<strong>Model</strong>：<code>Other (External endpoint)</code>。填入 Endpoint URL和密鑰:空。 :</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>點擊 <strong>Validate connection</strong>。預期結果：<strong>Connection established successfully</strong>。</p>
+</li>
+<li>
+<p><strong>Benchmark threshold</strong>：<code>50</code>。<strong>Benchmark parameters</strong>：</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-none hljs">{
+  "tokenizer": "Qwen/Qwen2.5-1.5B-instruct",
+  "limit": 50
+}</code></pre>
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-basic-science-qa-setting.png" alt="image-basic-science-qa-setting">
+</div>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>點擊 <strong>Start evaluation run</strong>。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>預期結果：約兩分鐘後 <code>"state": "completed"</code>，每個 Job 一行摘要,指標與上一个練習比较。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-basic-science-qa-complete.png" alt="image-basic-science-qa-complete">
+</div>
+</div>
+<div class="paragraph">
+<p>查看Job执行结果明细：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/image-basic-science-qa-result.png" alt="image-basic-science-qa-result">
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>繼續之前，確保您能回答以下問題：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>如何向 EvalHub 提交評估，實際執行的是什麼？</p>
+</li>
+<li>
+<p>評估如何向模型認證，憑證存放在哪裡？</p>
+</li>
+<li>
+<p>Basic science Q&amp;A评估得分高，是否代表安全性与抗越狱能力高？</p>
+</li>
+</ul>
+</div>
+<details>
+<summary class="title">參考答案</summary>
+<div class="content">
+<div class="ulist">
+<ul>
+<li>
+<p>以 JSON 格式 POST 到 <code>/api/v1/evaluations/jobs</code>（帶 token 和 <code>X-Tenant</code> 請求頭）；EvalHub 為每個基準啟動一個 Kubernetes Job，其中 provider 的適配器查詢模型並評分。</p>
+</li>
+<li>
+<p>Job 的 sidecar 讀取 <code>model.auth.secret_ref</code> 中指定的 Secret：<code>api-key</code> 用於 <code>Authorization</code> 請求頭，<code>ca_cert</code> 用於驗證閘道。</p>
+</li>
+<li>
+<p>Basic science Q&amp;A评估得分高，不能代表安全性与抗越狱能力：质量基准（Quality）与安全基准（Garak）相互独立，高准确率不代表模型不会输出有害内容。也不能代表业务领域能力：arc_easy 仅考察通用基础科学常识，无法证明模型在企业私有知识库、专业代码生成或复杂多步推理上同样准确。</p>
+</li>
+</ul>
+</div>
+</div>
+</details>
+<div class="paragraph">
+<p>繼續至 <a href="d2-module-02-lab-garak.html" class="xref page">garak 安全評估</a>。</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="d1-module-02-lab-guidellm.html" class="query-params-link">GuideLLM 性能基線</a></span>
+  <span class="next"><a href="d2-module-02-lab-garak.html" class="query-params-link">garak 安全評估（40 分鐘）</a></span>
+</nav>
+</article>
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>  </div>
+</main>
+</div>
+<footer class="footer">
+  <a href="https://demo.redhat.com" target="_blank" class="poweredBy"><p>Powered by</p><div class="labInfo_poweredBy" style="display: block; width: 260px;"><svg class="labInfo_poweredByLogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1508.5 178.739"><g fill="#111"><path d="M316.6 63.2v-56H342a21.279 21.279 0 0 1 7.8 1.3 18.111 18.111 0 0 1 5.9 3.5 15.577 15.577 0 0 1 5 11.8 15.051 15.051 0 0 1-3.1 9.5 16.836 16.836 0 0 1-8.4 5.8l12.5 24.1h-9.3l-11.6-23H325v23Zm24.7-48.6H325v18.7h16.3q5.25 0 8.1-2.7a8.7 8.7 0 0 0 2.8-6.6 8.7 8.7 0 0 0-2.8-6.6c-1.8-1.9-4.5-2.8-8.1-2.8ZM364.1 42.8a20.674 20.674 0 0 1 1.6-8.2 20.288 20.288 0 0 1 4.3-6.7 19.92 19.92 0 0 1 6.5-4.5 19.718 19.718 0 0 1 8-1.6 18.463 18.463 0 0 1 7.8 1.6 18.677 18.677 0 0 1 6.2 4.5 20.927 20.927 0 0 1 4.1 6.8 23.2 23.2 0 0 1 1.5 8.4v2.3H372a13.822 13.822 0 0 0 4.6 8.4 13.6 13.6 0 0 0 9.1 3.3 15.553 15.553 0 0 0 5.7-1 12.858 12.858 0 0 0 4.6-2.6l5.1 5a25.983 25.983 0 0 1-7.4 4.1 24.69 24.69 0 0 1-8.4 1.3 21.306 21.306 0 0 1-8.4-1.6 22.763 22.763 0 0 1-6.8-4.4 20.788 20.788 0 0 1-4.5-6.7 23.2 23.2 0 0 1-1.5-8.4Zm20.2-14.2a11.527 11.527 0 0 0-8 3 13.046 13.046 0 0 0-4.2 7.8h24.2a13.091 13.091 0 0 0-4.2-7.8 11.106 11.106 0 0 0-7.8-3ZM443.1 63.2v-3.8a19.448 19.448 0 0 1-5.8 3.3 18.924 18.924 0 0 1-6.7 1.2 19.824 19.824 0 0 1-14.6-6.1 22.268 22.268 0 0 1-4.4-6.7 21.812 21.812 0 0 1 0-16.4A20.534 20.534 0 0 1 416 28a19.335 19.335 0 0 1 6.6-4.5 20.334 20.334 0 0 1 8.2-1.6 20.7 20.7 0 0 1 6.6 1 19.415 19.415 0 0 1 5.7 3V7.2l8-1.8v57.8Zm-25.2-20.4a13.718 13.718 0 0 0 4 10.1 13.45 13.45 0 0 0 9.8 4.1 14.956 14.956 0 0 0 6.4-1.3 15.954 15.954 0 0 0 4.9-3.6V33.6a14.988 14.988 0 0 0-4.9-3.5 15.271 15.271 0 0 0-6.4-1.3 13.423 13.423 0 0 0-9.9 4 13.806 13.806 0 0 0-3.9 10ZM478.1 63.2v-56h8.4v24h29.8v-24h8.4v56h-8.4V38.8h-29.8v24.4ZM547.2 64a16.483 16.483 0 0 1-10.8-3.5 11.037 11.037 0 0 1-4.2-8.9 10.375 10.375 0 0 1 4.7-9.2 20.76 20.76 0 0 1 11.8-3.2 27.841 27.841 0 0 1 5.8.6 27.374 27.374 0 0 1 5.3 1.6v-4.3a8.143 8.143 0 0 0-2.6-6.5 11.452 11.452 0 0 0-7.4-2.2 20.788 20.788 0 0 0-6 .9 34.616 34.616 0 0 0-6.6 2.6l-3-6a54.169 54.169 0 0 1 8.4-3.1 33.18 33.18 0 0 1 8.3-1.1c5.2 0 9.3 1.3 12.2 3.8s4.4 6.1 4.4 10.8v27h-7.8v-3.5a19.441 19.441 0 0 1-5.8 3.2 23.54 23.54 0 0 1-6.7 1Zm-7.3-12.6a5.646 5.646 0 0 0 2.6 4.8 11.193 11.193 0 0 0 6.6 1.8 16.256 16.256 0 0 0 5.9-1 14.449 14.449 0 0 0 4.9-2.9V47a19.778 19.778 0 0 0-4.8-1.8 24.933 24.933 0 0 0-5.7-.6 11.859 11.859 0 0 0-6.8 1.8 5.728 5.728 0 0 0-2.7 5ZM580.6 53.2v-24H572v-6.7h8.6V12.1l7.9-1.9v12.3h12v6.7h-12v22.1a5.94 5.94 0 0 0 1.4 4.4c.9.9 2.5 1.3 4.6 1.3a23.637 23.637 0 0 0 3-.2 10.857 10.857 0 0 0 2.8-.8v6.7a19.28 19.28 0 0 1-3.8.9 27.484 27.484 0 0 1-3.8.3c-3.9 0-7-.9-9-2.8-2-1.7-3.1-4.4-3.1-7.9Z"></path></g><path d="M127 90.2c12.5 0 30.6-2.6 30.6-17.5a12.678 12.678 0 0 0-.3-3.4L149.8 37c-1.7-7.1-3.2-10.3-15.7-16.6-9.7-5-30.8-13.1-37.1-13.1-5.8 0-7.5 7.5-14.4 7.5-6.7 0-11.6-5.6-17.9-5.6-6 0-9.9 4.1-12.9 12.5 0 0-8.4 23.7-9.5 27.2a4.216 4.216 0 0 0-.3 1.9c0 9.2 36.3 39.4 85 39.4Zm32.5-11.4c1.7 8.2 1.7 9.1 1.7 10.1 0 14-15.7 21.8-36.4 21.8-46.8 0-87.7-27.4-87.7-45.5a17.535 17.535 0 0 1 1.5-7.3C21.8 58.8 0 61.8 0 81c0 31.5 74.6 70.3 133.7 70.3 45.3 0 56.7-20.5 56.7-36.6-.1-12.8-11-27.3-30.9-35.9Z" fill="#e00"></path><path d="M159.5 78.8c1.7 8.2 1.7 9.1 1.7 10.1 0 14-15.7 21.8-36.4 21.8-46.8 0-87.7-27.4-87.7-45.5a17.535 17.535 0 0 1 1.5-7.3l3.7-9.1a4.877 4.877 0 0 0-.3 2c0 9.2 36.3 39.4 85 39.4 12.5 0 30.6-2.6 30.6-17.5a12.678 12.678 0 0 0-.3-3.4Z"></path><path d="M253.5 158.7a2.22 2.22 0 0 1-2.2-2.2V2.2a2.2 2.2 0 0 1 4.4 0v154.2a2.242 2.242 0 0 1-2.2 2.3Z" fill="#111"></path><text data-name="Demo Platform" transform="translate(1186 149)" fill="#111" font-size="82" font-family="'RedHatDisplay', 'Overpass', overpass, helvetica, arial, sans-serif" font-weight="700"><tspan x="-877.892" y="0">Demo Platform</tspan></text></svg></div></div>
+</footer>
+<script defer src="../_/js/vendor/clipboard.js"></script>
+<script defer src="../_/js/site.js"></script>
+<script defer src="../_/js/vendor/highlight.js"></script>
+  </body>
+</html>
