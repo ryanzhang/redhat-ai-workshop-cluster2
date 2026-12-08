@@ -562,5 +562,5 @@ NOTE: garak 的結果是相對性的，表示模型在已知攻擊類別上的�
 * 為什麼 prompt injection 和 xss 是 LLM 的重要測試類別？
 * 你們的模型有沒有類似這樣的動態安全掃描機制？
 
-繼續至 xref:d2-module-03-lab-guidellm.adoc[GuideLLM 性能基線]。
+繼續至 xref:d1-module-02-lab-guidellm.adoc[GuideLLM 性能基線]。
 
