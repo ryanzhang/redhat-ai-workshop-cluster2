@@ -9,13 +9,14 @@
 
 在第一天，模型自信地給出了關於 Kubernetes 的錯誤答案。每位客戶最終都會問：_這個模型對我們有多好？我們怎麼知道它何時變差？_ 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。
 
-在本模組中，您將部署 EvalHub（OpenShift AI 的評估服務），了解它可以執行哪些評估，通過 API 密鑰對您的 MaaS 模型執行標準基準測試，並解讀分數的含義與局限。
+在本模組中，您將部署 EvalHub（OpenShift AI 的評估服務），了解它可以執行哪些評估，通過 API 密鑰對您的大模型執行標準基準測試，並解讀分數的含義與局限。
 
 .初次接觸模型評估？
 [%collapsible]
 ====
+
 * *EvalHub* — OpenShift AI 的評估編排器：一個 REST API，用於對模型端點執行基準任務並保存結果。
-* *Provider（提供方）* — EvalHub 可以執行的評估框架，例如 `lm_evaluation_harness`（學術基準）或 `garak`（安全探測）。
+* *Provider（提供方）* — EvalHub 可以執行的評估框架，例如 `lm_evaluation_harness`（學術基準）、`guidellm`（压力测试）或 `garak`（安全探測）。
 * *Benchmark（基準）* — 一個帶標籤的任務；`arc_easy` 是一組小學科學選擇題。
 * *acc / acc_norm* — 答對問題的比例；`acc_norm` 對答案長度進行歸一化處理。
 * *Standard error（標準誤差）* — 若換一組問題，分數可能變動的幅度；50 道題時標準誤差較大。
@@ -23,19 +24,21 @@
 
 == 技術背景
 
-EvalHub 是每個 namespace 中的一個 `EvalHub` 資源。您以 JSON 格式將評估作為 Job 提交到其 REST API（每個 Job 沒有對應的 CR）。對於 Job 中的每個基準，EvalHub 啟動一個 Kubernetes Job，其適配器（此處為 LM Evaluation Harness）將基準問題發送給模型 URL 並對答案評分。Job 的 sidecar 從您在請求中指定的 Secret（`model.auth.secret_ref`）中注入模型憑證：MaaS 使用 `api-key`，以及用於信任其閘道的 `ca_cert`。
+EvalHub 是每個 namespace 中的一個 `EvalHub` 資源。您以 JSON 格式將評估作為 Job 提交到其 REST API（每個 Job 沒有對應的 CR）。對於 Job 中的每個基準，EvalHub 啟動一個 Kubernetes Job，其適配器（此處為 LM Evaluation Harness）將基準問題發送給模型 URL 並對答案評分。Job 的 sidecar 從您在請求中指定的 Secret（`model.auth.secret_ref`）中注入模型憑證：OpenShift AI 使用 `api-key`，以及用於信任其閘道的 `ca_cert`。
 
-由於模型在 MaaS 後面，評估自己的 token 會被計入其密鑰所屬訂閱，與任何其他消費者一樣。
 
 Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參數作為 MLflow run 記錄。
 
 == 學習目標
 
-* 部署 EvalHub，通過其 API 和 Dashboard 探索可用的 provider 和基準。
-* 使用存儲在 Secret 中的 API 密鑰對 MaaS 發布的模型執行基準測試。
-* 解讀分數及其標準誤差，並說明分數不能證明什麼。
-* 演示錯誤密鑰會導致評估明顯失敗，而非靜默失敗。
-* 從 Dashboard 執行相同評估，並在 MLflow 中比較兩次 run。
+* 部署并配置完整评估链路：在 OpenShift AI 中部署MLflow 实验追踪服务以及 EvalHub 评估编排实例，打通从模型评估任务调度到指标、报告自动归档的全链路环境。
+
+* 探索评估提供方（Provider）与基准套件（Benchmark）：通过 REST API 与 OpenShift AI Dashboard 检索可用的评估框架（如 lm_evaluation_harness、guidellm、garak）及其注册的 180 余项标准测试集（如 arc_easy、truthfulqa_mc2）。
+
+* 掌握多方式触发与自动化集成：学会通过声明式 CR（LMEvalJob + 自动化上报 Sidecar，适用于 CI/CD 或 Ansible 流水线）以及 Dashboard 可视化界面两种方式对模型端点执行基准测试，并理解基于 Secret（api-key 与 ca_cert）的安全认证与显式失败校验机制。
+
+* 科学解读评估指标与统计边界：在 MLflow 中对比不同参数（如样本量 limit）下的准确率（acc）、长度归一化准确率（acc_norm）、标准误差（Standard Error）与推理吞吐耗时，客观认识有限样本评估结果的适用范围与统计局限性。
+
 
 == 環境準備
 
@@ -304,8 +307,10 @@ oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0，会禁�
 # 验证并查看lm_evaluation_harness中的所有可用基准（Benchmark）：
 oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- \
   grep -E "^(- id:|  name:|  category:|  description:)" /etc/evalhub/config/providers/lm_evaluation_harness.yaml
+```
 
-# 如果输出过长，可使用more分页查看：
+```
+# 如果嫌弃输出过长，可使用more分页查看：
 oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:" | more
 
 ```
@@ -421,7 +426,7 @@ oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/pro
 
 
 
-* **直接搜中文场景**：输入 **`Chinese`** 可一次性筛出所有中文评估项（如 `College math in Chinese`、`Programming concepts (Chinese)`、`Traditional Chinese medicine`、`Formal logic (Chinese civil service)`）。
+* **直接搜中文场景**：输入 **`Chinese`** 可一次性筛出所有中文评估项（如 `College math in Chinese`、`Programming concepts (Chinese)`、`Traditional Chinese medicine`、`Formal logic (Chinese civil service)`）等。
 
 
 * **直接搜快检套件**：输入 **`Quick`** 可同时命中 Garak 的 **`Quick security smoke test`** 与 lm-eval 的 **`Quick truthfulness check`**。
@@ -542,6 +547,8 @@ NAMESPACE="ai-eval-demo"
 JOB_NAME="qwen25-eval-auto-mlflow"
 
 MODEL_NAME="qwen2-5-1-5b-instruct"
+
+# 地址后面添加/v1/completions
 BASE_URL="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1/completions"
 TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
 
@@ -761,7 +768,7 @@ image::image-mlflow-metrics.png[image-mlflow-metrics]
 
 == 練習 5：從 OpenShift AI 的 Dashboard 執行相同評估
 
-*(注：如果 RHOAI 3.5 环境中通过 EvalHub REST API / UI 提交任务，直接在 EvalHub 界面中选择 Provider 为 `lm-evaluation-harness`，勾选 `arc_easy` / `truthfulqa_mc2`，并在 Tracking 配置中填入上述 `trackingUri` 和 `experimentName` 即可，底层会自动生成并调度该任务。)*
+(注：如果 RHOAI 3.5 环境中通过 EvalHub REST API / UI 提交任务，直接在 EvalHub 界面中选择 Provider 为 `lm-evaluation-harness`，勾选 `arc_easy` / `truthfulqa_mc2`，并在 Tracking 配置中填入上述 `trackingUri` 和 `experimentName` 即可，底层会自动生成并调度该任务。)
 
 
 在 *Evaluations* 頁面（專案 `ai-eval-demo`）：
@@ -807,7 +814,7 @@ image::image-basic-science-qa-result.png[image-basic-science-qa-result]
 
 * 如何向 EvalHub 提交評估，實際執行的是什麼？
 * 評估如何向模型認證，憑證存放在哪裡？
-* 50 道題上 `acc 0.56 ± 0.07` 允許您聲明什麼，不允許聲明什麼？
+* Basic science Q&A评估得分高，是否代表安全性与抗越狱能力高？
 
 
 .參考答案
@@ -815,8 +822,9 @@ image::image-basic-science-qa-result.png[image-basic-science-qa-result]
 ====
 * 以 JSON 格式 POST 到 `/api/v1/evaluations/jobs`（帶 token 和 `X-Tenant` 請求頭）；EvalHub 為每個基準啟動一個 Kubernetes Job，其中 provider 的適配器查詢模型並評分。
 * Job 的 sidecar 讀取 `model.auth.secret_ref` 中指定的 Secret：`api-key` 用於 `Authorization` 請求頭，`ca_cert` 用於驗證閘道。
-* 在此樣本上，模型能正確回答約一半至三分之二的簡單科學題。不能證明它對您的領域準確、安全，或比標準誤差範圍內分數更高的其他模型更好。
+* Basic science Q&A评估得分高，不能代表安全性与抗越狱能力：质量基准（Quality）与安全基准（Garak）相互独立，高准确率不代表模型不会输出有害内容。也不能代表业务领域能力：arc_easy 仅考察通用基础科学常识，无法证明模型在企业私有知识库、专业代码生成或复杂多步推理上同样准确。
 
 ====
 
-繼續至 xref:d2-module-03-lab-guidellm.adoc[GuideLLM 性能基線]。
+繼續至 xref:d2-module-02-lab-garak.adoc[garak 安全評估]。
+
