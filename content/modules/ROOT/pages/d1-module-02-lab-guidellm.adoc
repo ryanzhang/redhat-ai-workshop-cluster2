@@ -1,5 +1,5 @@
 = GuideLLM 性能基線
-:navtitle: GuideLLM 性能基線
+:navtitle: GuideLLM 性能基線（40 分鐘）
 
 
 [WARNING]
@@ -46,72 +46,250 @@ GuideLLM 是一個 LLM 推理性能基準測試工具，專注於測量以下關
 * 解讀 TTFT（首 Token 時間）、吞吐量、GPU 利用率等指標的業務含義
 * 說明性能基線數據在 GPU 容量規劃和 SLA 設定中的應用
 
-== 練習 1：提交 GuideLLM 性能測試任務
 
-確認 EvalHub 已部署且 GuideLLM provider 可用：
+== 練習 1：通过 EvalHub 中的Job 提交 GuideLLM 任务
+
+EvalHub 是红帽 OpenShift AI 的评估框架，支持提交GuideLLM 任务，用于性能测试。
+
+红帽OpenShift AI 3.5 集成了 EvalHub / TrustyAI 框架，允许通过 REST API 或 UI 提交 GuildeLLM 性能测试任务，并将结果记录到后台的 MLflow 实验中。以下示例展示了如何通过 EvalHub REST API 提交 性能测试任务。
+
+检查当前环境的合法GuideLLM ID：
+
+[source,bash,role="execute",subs="attributes+"]
+----
+
+# 如果有必要，请重新登录集群
+OCP_PASSWORD="${OCP_PASSWORD:?Set OCP_PASSWORD before continuing}"
+OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
+OCP_USER="admin"
+oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true
+
+
+oc get cm evalhub-provider-guidellm -n ai-eval-demo -o jsonpath='{.data}' | \
+  grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
+  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
+#预期结果
+comprehensive_perf_test
+concurrent
+constant
+guidellm
+poisson
+quick_perf_test
+sweep
+throughput
+----
+
+以上任务解析：
+[cols="2,2,6",options="header"]
+|===
+|类别 |名称 |含义与耗时特点
+
+|基准测试套件 (Benchmark Profiles / Suites)
+|`quick_perf_test`
+|最短（通常几分钟内完成）。专为快速冒烟/基线验证设计，样本数少、并发阶梯精简，用于快速确认端点可用性与基础延迟。
+
+|基准测试套件 (Benchmark Profiles / Suites)
+|`comprehensive_perf_test`
+|最长。全量性能压测套件，包含多组不同的输入/输出 Token 长度组合以及多轮并发爬坡测试，耗时远超 `quick_perf_test`。
+
+|压测工具本体
+|`guidellm`
+|Neural Magic 开发的 LLM 推理性能基准测试工具本身（即执行上述测试的引擎）。
+
+|负载速率模式 (Rate / Load Types)
+|`sweep`
+|自动从低到高探测并扫描多个并发/速率阶梯，直到找到系统饱和拐点，因此耗时较长（相当于跑多轮测试）。
+
+|负载速率模式 (Rate / Load Types)
+|`concurrent / constant / poisson / throughput`
+|单一负载调度模式（分别对应：固定并发数、恒定 QPS 速率、泊松分布随机到达、最大吞吐量饱和压测）。它们的耗时取决于你配置的 `max_seconds` 或 `max_requests` 参数，但作为单一阶段模式，均比 `sweep`（多阶段扫描）更短。
+|===
+
+
+提交 GuideLLM 任务：
 
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-# 終端重啟後，重新取得 EvalHub 位址。模型 URL 是叢集內的 LLMInferenceService。
-EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
-MODEL_URL=https://{model_name}-kserve-workload-svc.{model_namespace}.svc.cluster.local:8000/v1
+# ================= 配置变量 =================
+NAMESPACE="ai-eval-demo"
+TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
+TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
 
-# TODO: 確認 GuideLLM 在 EvalHub 中的 provider_id 和 benchmark_id
+GUIDELLM_BENCHMARKS="quick_perf_test"
+
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+
+EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+# ============================================
+
+BENCHMARKS_JSON=$(jq -Rn --arg p "${GUIDELLM_BENCHMARKS}" '
+  $p | split(",") | map({
+    id: .,
+    provider_id: "guidellm",
+    parameters: {
+      rate: 2,
+      max_requests: 5,
+      max_seconds: 5
+    }
+  })
+')
+
 JOB_RESPONSE=$(jq -n \
-  --arg u "$MODEL_URL" \
-  --arg s "model-access" \
+  --arg name "guidellm-performance-baseline" \
+  --arg u "${TARGET_BASE_URI}" \
+  --arg m "${TARGET_MODEL_NAME}" \
+  --arg exp "${MLFLOW_EXPERIMENT_NAME}" \
+  --argjson b "${BENCHMARKS_JSON}" \
   '{
-    name: "guidellm-performance-baseline",
-    model: {url: $u, name: "{model_name}", auth: {secret_ref: $s}},
-    benchmarks: [
-      {
-        id: "<guidellm-benchmark-id>",
-        provider_id: "<guidellm-provider-id>",
-        parameters: {
-          num_requests: 100,
-          concurrency: [1, 4, 8],
-          max_tokens: 256
-        }
-      }
-    ]
-  }' | curl -s "${H[@]}" -H "Content-Type: application/json" \
-    -X POST "$EH/api/v1/evaluations/jobs" -d @-)
+    name: $name,
+    model: {
+      url: $u,
+      name: $m
+    },
+    experiment: {
+      name: $exp
+    },
+    benchmarks: $b
+  }' | curl -sSk "${H[@]}" -H "Content-Type: application/json" \
+    -X POST "${EH}/api/v1/evaluations/jobs" -d @-)
 
-JOB_ID=$(echo "$JOB_RESPONSE" | jq -r '.resource.id // empty')
-echo "Job ID: $JOB_ID"
+echo "${JOB_RESPONSE}" | jq .
+JOB_ID=$(echo "${JOB_RESPONSE}" | jq -r '.resource.id // .id // empty')
+echo "Job ID: ${JOB_ID}"
 ----
+
+預期結果：
+
+----
+{
+  "resource": {
+    "id": "bd5bfe57-4756-4809-9255-16c98e7d000a",
+    "tenant": "ai-eval-demo",
+    "created_at": "2026-12-07T10:05:22.85300154Z",
+    "owner": "admin",
+    "mlflow_experiment_id": "1"
+  },
+  "status": {
+    "state": "pending",
+    "message": {
+      "message": "Evaluation job created",
+      "message_code": "evaluation_job_created",
+      "message_origin": "server"
+    }
+  },
+  "results": {
+    "mlflow_experiment_url": "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/api/2.0/mlflow/experiments"
+  },
+  "name": "guidellm-performance-baseline",
+  "model": {
+    "url": "http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1",
+    "name": "qwen2-5-1-5b-instruct"
+  },
+  "benchmarks": [
+    {
+      "id": "quick_perf_test",
+      "provider_id": "guidellm",
+      "parameters": {
+        "max_requests": 5,
+        "max_seconds": 5,
+        "rate": 2
+      }
+    }
+  ],
+  "experiment": {
+    "name": "qwen25-1.5b-benchmark-eval"
+  }
+}
+Job ID: bd5bfe57-4756-4809-9255-16c98e7d000a
+----
+
+
 
 == 練習 2：等待並查看性能基線結果
 
 [source,bash,role="execute"]
 ----
+
+NAMESPACE="ai-eval-demo"
+EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+
+
 # 等待 Job 完成
-for i in $(seq 1 40); do
-  state=$(curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq -r '.status.state // "unknown"')
+
+for i in $(seq 1 60); do
+  res=$(curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}")
+  state=$(echo "$res" | jq -r '.status.state // "unknown"')
   case "$state" in
-    completed|failed|cancelled) break ;;
-    *) echo "Job state: $state ($(date +%H:%M:%S))"; sleep 15 ;;
+    completed|failed|cancelled)
+      echo "Job finished with state: $state ($(date +%H:%M:%S))"
+      break
+      ;;
+    *)
+      echo "Job state: $state ($(date +%H:%M:%S))"
+      sleep 5
+      ;;
   esac
 done
 
-# 查看性能指標
-curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
-  state: .status.state,
-  metrics: .results.benchmarks[0].metrics
-}'
+# 1. 打印该 Job 的完整原始响应，确认指标实际挂载在哪个字段下
+curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}" | jq .
+
+# 2. 如果你希望直接打印成一行紧凑文本：
+curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}" | jq -r '.results.benchmarks[] | "Benchmark: \(.id) | Pass: \(.test.pass) | RPS: \(.metrics.requests_per_second) | OutTok/s: \(.metrics.output_tokens_per_second | round) | TTFT: \(.metrics.mean_ttft_ms | round)ms | ITL: \(.metrics.mean_itl_ms | round)ms"'
+
 ----
 
-預期結果：各並發級別下的 TTFT（P50、P95）、吞吐量（tokens/s）和 GPU 利用率。
+預期結果：
+
+----
+Benchmark: quick_perf_test | Pass: false | RPS: 0.4 | OutTok/s: 57 | TTFT: 45ms | ITL: 17ms
+----
+
+在OpenShift AI 的Evaluation 页面可以查看结果。
+
+image::image-guidellm-result.png[image-guidellm-result]
+
+如果有需要，可以直接在pod中查看
+
+image::image-guidellm-pod-result.png[image-guidellm-pod-result]
 
 == 解讀結果與討論
 
 性能基線結果的解讀：
 
-* **TTFT P95 < 500ms 在並发=4 時** → 此 GPU 配置可支撐 4 個並發用戶的交互體驗
-* **吞吐量隨並發線性增長** → GPU 未達瓶頸，可繼續增加並發
-* **GPU 利用率 > 80%** → 資源充分利用；若想增加吞吐量需要更多 GPU
+[cols="2,1,2,5",options="header"]
+|===
+| 指标 | 实测值 | 行业/硬件参考表现 | 真实含义解读
+
+| `TTFT`（首字延迟）
+| 45 ms
+| 极佳（< 100ms 属毫秒级秒回）
+| 从发送请求到收到第一个 Token 仅需 0.045 秒，说明网络链路、vLLM 调度及 Prompt 预填充（Prefill）非常快。
+
+| `ITL`（Token 间延迟）
+| 17 ms
+| 流畅（对应 ~58.8 tok/s）
+| 每生成一个新 Token 的平均间隔为 17 毫秒，阅读体验极其顺滑，无卡顿。
+
+| `OutTok/s`（输出吞吐）
+| 57 tok/s
+| 正常（L4 单并发下的合理水平）
+| 每秒钟稳定输出 57 个 Token。注意这是 1 并发（synchronous 阶段）的成绩；在并发阶段（日志显示 throughput 阶段可达 266 tok/s），显卡算力远未饱和。
+| `RPS`（每秒请求数）
+| 0.4 req/s
+| 偏低（每 2.5 秒完成 1 个请求）
+| 这是导致不通过的直接原因。因为默认测试要求每次生成 128 个输出 Token（128÷57≈2.25 秒），加上首字延迟，单条请求固定耗时 ~2.3 秒，单并发下物理上限就是 1÷2.3≈0.43 req/s。
+
+| `Pass`（通过状态）
+| `false`
+| 阈值要求：`RPS >= 1.0`
+| 在 evalhub-provider-guidellm 的配置中，quick_perf_test 将主指标设为 `requests_per_second`，及格阈值（threshold）硬性规定为 1.0。0.4 < 1.0，因此判为不通过。
+|===
 
 討論問題：
 
@@ -119,7 +297,7 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/jobs/$JOB_ID" | jq '{
 * 有沒有基準性能數據用於 GPU 採購決策？
 * 性能基線應該多久重測一次？（模型更新後？GPU 環境變化後？）
 
-繼續至 xref:d1-module-03-lab-lm-eval.adoc[lm-eval 質量基線]。
+繼續至 xref:d2-module-04-lab-model-registry.adoc[Model Registry 治理記錄]。
 
 == 驗證檢查點
 

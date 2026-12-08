@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "antora --fetch --log-failure-level error site.yml",
+    "preview": "node scripts/preview.js",
     "check": "bash scripts/check-lab.sh"
   },
   "devDependencies": {

@@ -1,19 +1,21 @@
 * xref:d1-intro-01-workshop-overview.adoc[工作坊簡介]
 
-.第一天：EvalHub
-* xref:d1-module-01-lab-garak.adoc[garak 安全評估]
-* xref:d1-module-02-lab-guidellm.adoc[GuideLLM 性能基線]
-* xref:d1-module-03-lab-lm-eval.adoc[lm-eval 質量基線]
+.第一天：AI 治理全景與概念
+* xref:d1-module-01-modelops-pipeline.adoc[ModelOps Pipeline 實作跟隨]
+* xref:d1-module-02-openshift-ai-secure1.adoc[OpenShift AI 安全—容器安全]
+* xref:d1-module-03-openshift-ai-secure2.adoc[OpenShift AI 安全—Agent 沙箱（OpenShell 專題）]
 
 .第二天：模型安全評估與治理記錄
-* xref:d2-module-01-lab-model-registry.adoc[Model Registry 治理記錄]
+* xref:d2-module-01-lab-lm-eval.adoc[lm-eval 質量基線（60 分鐘）]
+* xref:d2-module-02-lab-garak.adoc[garak 安全評估（40 分鐘）]
+* xref:d2-module-03-lab-guidellm.adoc[GuideLLM 性能基線（40 分鐘）]
+* xref:d2-module-04-lab-model-registry.adoc[Model Registry 治理記錄（60 分鐘）]
 
 .第三天：模型服務與資源管理
-* xref:d3-module-01-lab-gpu-sharing.adoc[Lab 3-A：GPU 共享策略]
-* xref:d3-module-02-lab-gpuaas-kueue.adoc[Kueue ]
-* xref:d3-module-03-lab-nemoguardrail.adoc[Lab 3-C：NemoGuardrail 運行時防護]
-* xref:d3-module-04-lab-maas.adoc[Lab 3-B：MaaS — 模型即服務]
-* xref:d3-module-05-lab-llmd-optional.adoc[llm-d 分散式推理【選修】]
+* xref:d3-module-01-lab-gpu-sharing.adoc[Lab 3-A：GPU 共享策略（115 分鐘）]
+* xref:d3-module-02-lab-maas.adoc[Lab 3-B：MaaS — 模型即服務（90 分鐘）]
+* xref:d3-module-03-lab-nemoguardrail.adoc[Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）]
+* xref:d3-module-04-lab-llmd-optional.adoc[llm-d 分散式推理【選修】]
 
 .附錄
 * xref:90-cleanup.adoc[環境清理]
