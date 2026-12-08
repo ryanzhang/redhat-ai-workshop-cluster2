@@ -297,7 +297,7 @@ image::image-guidellm-pod-result.png[image-guidellm-pod-result]
 * 有沒有基準性能數據用於 GPU 採購決策？
 * 性能基線應該多久重測一次？（模型更新後？GPU 環境變化後？）
 
-繼續至 xref:d2-module-04-lab-model-registry.adoc[Model Registry 治理記錄]。
+繼續至 xref:d2-module-01-lab-model-registry.adoc[Model Registry 治理記錄]。
 
 == 驗證檢查點
 
