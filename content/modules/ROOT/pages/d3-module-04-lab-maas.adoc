@@ -165,7 +165,7 @@ image::08-maas-create-api-key.png[Create API key 對話框,800]
 
 點擊 *Create API key*。Key 只會顯示這一次，請立即點擊複製按鈕，把以 `sk-oai-` 開頭的完整 Key 貼到記事本中。
 
-IMPORTANT: 如果對話框頂部出現 *No subscriptions available*（如上圖所示），並且 *Subscription* 下拉列表為灰色，說明您的帳號還不屬於任何訂閱。請回到練習 2 確認 `qwen-gold` 和 `qwen-bronze` 均為 `Active`，然後刷新頁面重試。
+IMPORTANT: 如果對話框頂部出現 *No subscriptions available* 警告，並且 *Subscription* 下拉列表為灰色，說明您的帳號還不屬於任何訂閱。請回到練習 2 確認 `qwen-gold` 和 `qwen-bronze` 均為 `Active`，然後刷新頁面重試。
 
 === 步驟 3：建立 gold 層級的 Key
 
