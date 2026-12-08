@@ -173,40 +173,83 @@ oc get maassubscription,maasauthpolicy -n {maas_namespace}
 
 == 練習 4：生成密鑰並驗證配額
 
+本練習完全在 OpenShift AI 控制台中生成 API Key，最後只用一條簡單的 `curl` 循環驗證配額。
+
+=== 步驟 1：打開 API Keys 頁面
+
+. 在瀏覽器中打開 OpenShift AI 控制台：`https://rh-ai.{cluster_domain}`，並以您的工作坊帳號登錄。
+. 在左側導航欄展開 *Gen AI studio*，點擊 *API keys*。
+. 點擊 *Create API key*。
+
+=== 步驟 2：建立 bronze 層級的 Key
+
+在 *Create API key* 對話框中填寫：
+
+[cols="1,2",options="header"]
+|===
+| 欄位 | 填寫內容
+
+| *Name*
+| `workshop-bronze`
+
+| *Description*
+| （選填）`Bronze 層級：300 tokens/分鐘`
+
+| *Subscription*
+| 從下拉列表選擇 `qwen-bronze`
+
+| *Expiration*
+| 保持 *On date*，選擇三天後的日期即可
+|===
+
+.Create API key 對話框
+image::08-maas-create-api-key.png[Create API key 對話框,800]
+
+點擊 *Create API key*。Key 只會顯示這一次，請立即點擊複製按鈕，把以 `sk-oai-` 開頭的完整 Key 貼到記事本中。
+
+IMPORTANT: 如果對話框頂部出現 *No subscriptions available*（如上圖所示），並且 *Subscription* 下拉列表為灰色，說明您的帳號還不屬於任何訂閱。請回到練習 3 確認 `qwen-gold` 和 `qwen-bronze` 均為 `Active`，然後刷新頁面重試。
+
+=== 步驟 3：建立 gold 層級的 Key
+
+重複步驟 1 和步驟 2，這次 *Name* 填寫 `workshop-gold`，*Subscription* 選擇 `qwen-gold`。同樣複製並保存 Key。
+
+完成後，*API keys* 列表中應能看到 `workshop-bronze` 和 `workshop-gold` 兩個 Key。
+
+=== 步驟 4：驗證配額
+
+在終端中把剛才複製的兩個 Key 貼到下面兩行引號內，然後運行整段命令。每個 Key 會發送 12 個小請求，並打印每次的 HTTP 狀態碼。
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
-export CURL_CA_BUNDLE=~/ingress-ca.crt
-DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}'); MAAS=https://maas.$DOMAIN
-for tier in gold bronze; do
-  for try in 1 2 3; do
-    resp=$(curl -s --max-time 30 -X POST "$MAAS/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" -H 'Content-Type: application/json' \
-      -d "{\"name\":\"workshop-$tier\",\"expiresIn\":\"72h\",\"subscription\":\"qwen-$tier\"}")
-    key=$(jq -r '.key // empty' <<<"$resp" 2>/dev/null)
-    [ -n "$key" ] && break; sleep 5
-  done
-  case "$key" in
-    sk-oai-*) printf '%s' "$key" > ~/key-$tier; echo "$tier key: $(cut -c1-10 ~/key-$tier)…" ;;
-    *) echo "$tier: minting failed: $resp" ;;
-  esac
-done
-CHAT="$MAAS/{model_namespace}/{model_name}/v1/chat/completions"
-# 驗證 bronze 層級配額限制（300 tokens/分鐘）
-printf 'bronze: '
+BRONZE_KEY='貼上 workshop-bronze 的 Key'
+GOLD_KEY='貼上 workshop-gold 的 Key'
+CHAT=https://maas.{cluster_domain}/{model_namespace}/{model_name}/v1/chat/completions
+BODY='{"model": "{model_name}", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
+
+printf 'BRONZE: '
 for i in $(seq 1 12); do
-  curl -s -o /dev/null -w '%\{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-bronze)" -H 'Content-Type: application/json' \
-    -d '{"model": "{model_name}", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
+  curl -sk -o /dev/null -w '%\{http_code} ' "$CHAT" -H "Authorization: Bearer $BRONZE_KEY" -H 'Content-Type: application/json' -d "$BODY"
 done; echo
-# 驗證 gold 層級（20000 tokens/分鐘，不會被限速）
-printf 'gold: '
+
+printf 'GOLD: '
 for i in $(seq 1 12); do
-  curl -s -o /dev/null -w '%\{http_code} ' "$CHAT" -H "Authorization: Bearer $(cat ~/key-gold)" -H 'Content-Type: application/json' \
-    -d '{"model": "{model_name}", "messages": [{"role": "user", "content": "Write one sentence about GPUs."}], "max_tokens": 40}'
+  curl -sk -o /dev/null -w '%\{http_code} ' "$CHAT" -H "Authorization: Bearer $GOLD_KEY" -H 'Content-Type: application/json' -d "$BODY"
 done; echo
 ----
 
-預期結果：`bronze: 200 200 200 200 200 429 429 429 429 429 429 429`（前五個請求消耗約 300 個 token 後被限速），以及 `gold:` 十二個 `200`。同一個模型，同一個閘道，不同的合約。
+NOTE: `-k` 跳過了對閘道證書的校驗，僅為簡化工作坊操作，生產環境請使用受信任的 CA。
+
+預期結果：
+
+----
+BRONZE: 200 200 200 200 200 429 429 429 429 429 429 429
+GOLD: 200 200 200 200 200 200 200 200 200 200 200 200
+----
+
+bronze 的前五個請求消耗約 300 個 token 後被限速（`429 Too Many Requests`）；gold 的十二個請求全部成功。同一個模型，同一個閘道，不同的合約。
+
+TIP: 如果 bronze 全部返回 `401`，通常是 Key 沒有完整複製；如果全部返回 `429`，請等待一分鐘讓配額窗口重置後再試。
+
 
 == 驗證檢查點
 
