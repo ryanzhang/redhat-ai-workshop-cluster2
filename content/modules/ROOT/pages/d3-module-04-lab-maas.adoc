@@ -228,6 +228,60 @@ bronze 的前五個請求消耗約 300 個 token 後被限速（`429 Too Many Re
 
 TIP: 如果 bronze 全部返回 `401`，通常是 Key 沒有完整複製；如果全部返回 `429`，請等待一分鐘讓配額窗口重置後再試。
 
+=== 步驟 5（選做）：用 MaaS Client 插件觀察限速
+
+`curl` 只能看到一串狀態碼。如果想直觀地看到 token 用量如何撞上訂閱上限、又在窗口重置後恢復，可以使用 MaaS Client 控制台插件。
+
+IMPORTANT: MaaS Client 是為本工作坊開發的自定義 OpenShift Console 動態插件，*不是* Red Hat 官方插件，也不屬於 OpenShift 或 OpenShift AI 產品，不提供官方支持。插件由講師預先安裝；如果 OpenShift 控制台左側導航欄中沒有 *MaaS Client*，請跳過本步驟。
+
+. 打開 OpenShift 控制台（`https://console-openshift-console.{cluster_domain}`），在左側導航欄展開 *MaaS Client*，點擊 *Console*。
+. 在 *Configuration* 中填寫：
++
+[cols="1,2",options="header"]
+|===
+| 欄位 | 填寫內容
+
+| *Target*
+| *MaaS gateway*
+
+| *Endpoint*
+| 自動填寫，無需修改
+
+| *API key*
+| 貼上 `workshop-bronze` 的 Key。Key 決定使用哪個訂閱，也就決定了限速額度；插件只在本次運行中使用它，不會保存。
+
+| *Model*
+| 選擇 `{model_name}` 對應的條目（列表為空時點擊右側的刷新按鈕）
+
+| *Prompt*
+| 點擊 *Long story* 示例
+
+| *Concurrent streams*
+| `2`（流數太多時，gold 層級也可能觸頂，對比就不明顯了）
+
+| *Duration*
+| `120` 秒
+
+| *Max tokens*
+| `256`
+|===
++
+.Rate limit console 配置
+image::08-maas-client-console-config.png[Rate limit console 配置,800]
+. 點擊右上角的 *Start*。每個流會連續發送請求，直到時間結束或點擊 *Stop*。
+. 觀察結果：
++
+* *Rate limited (429)* 計數在幾秒內開始上升。
+* *Timeline* 右圖中，藍色的 token 曲線很快觸及紅色虛線（訂閱上限 300 tokens/分鐘），左圖的請求隨即由綠色變為紅色。
+* 每分鐘窗口重置時，曲線回落到零，請求再次變綠，然後很快又被限速。
+* 頁面底部的 *Rate-limited and failed requests* 列出了最近的 429 響應及其 `retry-after`、`x-ratelimit-*` 響應頭。
++
+.運行結果示例（圖中訂閱為 1 小時窗口、50,000 tokens 上限；本 Lab 的 bronze 層級為 1 分鐘、300 tokens）
+image::08-maas-client-console-result.png[Rate limit console 運行結果,800]
+. 點擊 *Reset*，把 *API key* 換成 `workshop-gold` 的 Key，用相同的配置再運行一次。gold 層級的上限高出六十多倍，請求應保持綠色，token 曲線遠低於上限。
+
+NOTE: MaaS 在請求到達時檢查配額、在請求完成時才計入 token，所以已被放行的請求仍會完成，用量可能略微超過上限，這是正常現象。
+
 
 == 驗證檢查點
 
