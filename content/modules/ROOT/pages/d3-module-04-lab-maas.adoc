@@ -68,6 +68,11 @@ TIP: 任何一項失敗都說明平台層尚未準備好，請聯繫講師，不
 
 == 練習 2：發布模型並設置訂閱層級
 
+本練習分三步：先用一條命令把模型發布到 MaaS 並授權訪問，再在 OpenShift AI 控制台中建立 gold 和 bronze 兩個訂閱層級，最後確認所有資源均已就緒。
+
+=== 步驟 1：發布模型並授權訪問
+
+`MaaSModelRef` 把已經在跑的 `LLMInferenceService` 登記為 MaaS 模型；`MaaSAuthPolicy` 允許所有已登錄用戶通過閘道訪問它。
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -83,34 +88,6 @@ spec:
     name: {model_name}
 ---
 apiVersion: maas.opendatahub.io/v1alpha1
-kind: MaaSSubscription
-metadata:
-  name: qwen-gold
-  namespace: {maas_namespace}
-spec:
-  owner:
-    groups: [{name: "system:authenticated:oauth"}]
-  tokenMetadata: {costCenter: field-enablement, organizationId: workshop}
-  modelRefs:
-  - name: {model_name}
-    namespace: {model_namespace}
-    tokenRateLimits: [{limit: 20000, window: 1m}]
----
-apiVersion: maas.opendatahub.io/v1alpha1
-kind: MaaSSubscription
-metadata:
-  name: qwen-bronze
-  namespace: {maas_namespace}
-spec:
-  owner:
-    groups: [{name: "system:authenticated:oauth"}]
-  tokenMetadata: {costCenter: field-enablement, organizationId: workshop}
-  modelRefs:
-  - name: {model_name}
-    namespace: {model_namespace}
-    tokenRateLimits: [{limit: 300, window: 1m}]
----
-apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSAuthPolicy
 metadata:
   name: qwen-access
@@ -122,7 +99,50 @@ spec:
   - name: {model_name}
     namespace: {model_namespace}
 EOF
-sleep 20
+----
+
+=== 步驟 2：在控制台中建立訂閱層級
+
+. 在 OpenShift AI 控制台（`https://rh-ai.{cluster_domain}`）左側導航欄展開 *Settings*，點擊 *MaaS governance*。
+. 在 *Subscriptions* 頁面點擊 *Create subscription*。
+. 按下表填寫 bronze 層級：
++
+[cols="1,2",options="header"]
+|===
+| 欄位 | 填寫內容
+
+| *Name*
+| `qwen-bronze`（資源名稱會自動生成為相同的值，無需點擊 *Edit resource name*）
+
+| *Description*
+| （選填）`Bronze 層級：300 tokens/分鐘`
+
+| *Priority*
+| 保持 `0`。Priority 只在用戶屬於多個訂閱、且未指定訂閱時起作用；本 Lab 的 API Key 會明確選擇訂閱。
+
+| *Groups*
+| 選擇 `system:authenticated:oauth`（所有通過 OAuth 登錄的用戶）
+
+| *Models*
+| 添加 `{model_name}`（位於 `{model_namespace}` 命名空間）
+
+| *Token rate limit*
+| `300` tokens，時間窗口 `1m`
+|===
++
+.Create subscription 頁面
+image::08-maas-create-subscription.png[Create subscription 頁面,800]
+. 點擊頁面底部的 *Create*。
+. 再次點擊 *Create subscription*，用同樣的方式建立 gold 層級：*Name* 填寫 `qwen-gold`，*Token rate limit* 填寫 `20000` tokens / `1m`，其餘欄位與 bronze 相同。
+
+完成後，*Subscriptions* 列表中應能看到 `qwen-gold` 和 `qwen-bronze`。
+
+TIP: 如果 *Models* 中找不到 `{model_name}`，說明步驟 1 的 `MaaSModelRef` 還未就緒，請等待約 20 秒後刷新頁面。
+
+=== 步驟 3：確認資源已就緒
+
+[source,bash,role="execute",subs="attributes+"]
+----
 oc get maasmodelref {model_name} -n {model_namespace}
 oc get maassubscription,maasauthpolicy -n {maas_namespace}
 ----
