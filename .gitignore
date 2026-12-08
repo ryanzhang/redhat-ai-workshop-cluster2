@@ -5,3 +5,4 @@ plan
 history/
 prep/**/models/
 prep/**/.venv/
+.obsidian
