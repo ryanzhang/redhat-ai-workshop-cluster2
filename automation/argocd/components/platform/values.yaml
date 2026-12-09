@@ -35,5 +35,5 @@ rhoai:
   source: redhat-operators
 kueue:
   enabled: true
-  channel: stable-1.5
+  channel: stable-v1.5
   source: redhat-operators

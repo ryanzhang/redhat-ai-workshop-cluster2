@@ -30,9 +30,28 @@ clusterRoleBindings:
 namespaces: []
 roleBindings: []
 localQueues: []
-clusterQueues: {}
+
+# Explicitly null-out upstream chart defaults (Helm merges maps; {} alone does not remove default keys)
+clusterQueues:
+  default: null
 cohorts: {}
-resourceFlavors: {}
-workloadPriorityClasses: {}
-hardwareProfiles: {}
-reservations: {}
+resourceFlavors:
+  default-flavor: null
+  h200: null
+topologies:
+  default: null
+workloadPriorityClasses:
+  high-priority: null
+hardwareProfiles:
+  default-profile: null
+  unreserved-gpu: null
+  unreserved-mig-93gb: null
+  unreserved-mig-47gb: null
+  unreserved-mig-23gb: null
+reservations:
+  h200: null
+gpuConfig:
+  resources: []
+  totalCpu: 0
+  totalMemory: 0
+totalResources: {}

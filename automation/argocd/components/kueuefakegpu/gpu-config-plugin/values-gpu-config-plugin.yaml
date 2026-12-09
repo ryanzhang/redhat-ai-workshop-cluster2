@@ -5,6 +5,6 @@ image:
   pullPolicy: IfNotPresent
 enablePlugin: true
 gpuOperatorNamespace: gpu-operator
-bookingPluginNamespace: showroom-booking
+bookingPluginNamespace: gpu-booking-app-plugin
 tls:
   enabled: true
