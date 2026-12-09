@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>環境清理 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/90-cleanup.html">
-    <link rel="prev" href="d3-module-05-lab-llmd-optional.html">
+    <link rel="prev" href="d3-module-06-lab-llmd-optional.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +86,10 @@
     <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-D：MaaS — 模型即服務（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">Lab 3-E：llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-06-lab-llmd-optional.html">Lab 3-F：llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -210,8 +213,8 @@ oc wait --for=delete deploy/maas-controller -n redhat-ods-applications --timeout
 oc delete namespace models-as-a-service redhat-ai-gateway-infra ai-tenants --ignore-not-found --wait=true
 oc delete resourceclaim shared-l40s -n ws-models --ignore-not-found
 oc delete configmap workshop-model -n ws-models --ignore-not-found
-oc delete deployment gpu-fake-gpu -n user-user1 --ignore-not-found
-oc delete deployment gpu-fake-gpu -n user-user2 --ignore-not-found
+oc delete deployment gpu-fake-gpu -n ws-kueue1 --ignore-not-found
+oc delete deployment gpu-fake-gpu -n ws-kueue2 --ignore-not-found
 oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications --type merge \
   -p '{"spec":{"dashboardConfig":{"modelAsService":false,"observabilityDashboard":false}}}'
 oc delete telemetrypolicy maas-telemetry -n openshift-ingress --ignore-not-found
@@ -295,7 +298,7 @@ done</code></pre>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d3-module-05-lab-llmd-optional.html" class="query-params-link">Lab 3-E：llm-d 分散式推理【選修】</a></span>
+  <span class="prev"><a href="d3-module-06-lab-llmd-optional.html" class="query-params-link">Lab 3-F：llm-d 分散式推理【選修】</a></span>
 </nav>
 </article>
 <aside class="toc sidebar" data-title="Contents" data-levels="2">

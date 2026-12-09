@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Lab 3-E：DRA GPU 共享配置（60 分鐘） :: Red Hat AI 培訓工作坊</title>
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-05-lab-dra.html">
+    <link rel="prev" href="d3-module-04-lab-maas.html">
+    <link rel="next" href="d3-module-06-lab-llmd-optional.html">
+    <meta name="generator" content="Antora 3.2.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700&family=Red+Hat+Mono:wght@400;700&family=Red+Hat+Text:wght@400;700&display=swap">
+    <link rel="stylesheet" href="../_/css/site.css">
+<link rel="icon" href="../_/img/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="../_/img/favicon.ico" type="image/x-icon">
+  </head>
+  <body class="article">
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="navbar-item navbar-logo">
+        <img src="../_/img/logo-demo-platform.svg" alt="Red Hat Demo Platform" class="navbar-logo-img">
+      </span>
+      <a class="navbar-item site-title" target="_blank" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2">Red Hat AI 培訓工作坊</a>
+    </div>
+    <div id="topbar-nav" class="navbar-menu">
+      <div class="navbar-end">
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="modules" data-version="">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <h3 class="title"><a href="index.html" class=" query-params-link">Red Hat AI 培訓工作坊</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d1-intro-01-workshop-overview.html">工作坊簡介</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第一天：AI 模型安全和性能扫描</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-02-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d1-module-02-lab-guidellm.html">Lab 1-B：GuideLLM 性能基線（45 分鐘）</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第二天：模型注册与质量基线</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d2-module-01-lab-lm-eval.html">Lab 2-B：lm-eval 质量基线（45 分鐘）</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">第三天：模型服務與資源管理</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（45 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Lab 3-B：GPU资源管理（45 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-03-lab-nemoguardrail.html">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-D：MaaS — 模型即服務（60 分鐘）</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-06-lab-llmd-optional.html">Lab 3-F：llm-d 分散式推理【選修】</a>
+  </li>
+</ul>
+  </li>
+  <li class="nav-item" data-depth="0">
+    <button class="nav-item-toggle"></button>
+    <span class="nav-text">附錄</span>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="90-cleanup.html">環境清理</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <span class="title">Red Hat AI 培訓工作坊</span>
+      <ul class="versions">
+        <li class="version is-current">
+          <a href="index.html">default</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>    </div>
+  </aside>
+</div>
+<main class="article" id="content">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="d1-intro-01-workshop-overview.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
+    <li>第三天：模型服務與資源管理</li>
+    <li><a href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a></li>
+  </ul>
+</nav>
+</div>
+  <div class="content">
+<article class="doc">
+<h1 class="page">Lab 3-E：DRA GPU 共享配置（60 分鐘）</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Kubernetes 1.32 引入了 <strong>Dynamic Resource Allocation（DRA）</strong>，提供比 <code>nvidia.com/gpu</code> 設備插件更細粒度的 GPU 分配方式。DRA 允許工作負載以宣告式方式請求 GPU 資源切片（MIG Slice、time-slice partition），並由資源驅動動態分配，無需節點標籤。</p>
+</div>
+<div class="paragraph">
+<p>本 Lab 在獨立節點上配置 DRA 模式（GPUCluster），與 Lab 3-A/3-B 使用的 ClusterPolicy（device plugin）模式並行運行，互不干擾。</p>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><strong>ClusterPolicy（device plugin）和 GPUCluster（DRA）不能同時管理同一節點。</strong></p>
+</div>
+<div class="paragraph">
+<p>本 Lab 使用 <code>ws-dra-lab</code> 命名空間，由學員自行建立。叢集中其他節點繼續以 ClusterPolicy 模式運行（供 Lab 3-A、3-B、KServe InferenceService 使用）。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_學習目標"><a class="anchor" href="#_學習目標"></a>學習目標</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>完成本 Lab 後，您將能夠：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>理解 DRA 與傳統設備插件的差異</p>
+</li>
+<li>
+<p>建立 <code>GPUCluster</code> CR，將指定節點切換到 DRA 模式</p>
+</li>
+<li>
+<p>使用 <code>ResourceClaim</code> 和 <code>ResourceClaimTemplate</code> 宣告 GPU 資源請求</p>
+</li>
+<li>
+<p>在 DRA 模式下部署使用 GPU 的 Pod，並觀察資源分配</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_dra_vs_設備插件"><a class="anchor" href="#_dra_vs_設備插件"></a>DRA vs 設備插件</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top">設備插件（ClusterPolicy）</th>
+<th class="tableblock halign-left valign-top">DRA（GPUCluster）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kubernetes 版本</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.10+</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.32+（GA）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">分配粒度</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">整張 GPU（<code>nvidia.com/gpu: 1</code>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">GPU Slice、MIG、時間切片</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">請求方式</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resource requests/limits</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ResourceClaim / ResourceClaimTemplate</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">動態分配</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">否（靜態標籤）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是（驅動動態分配）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">RHOAI 支援</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">✅ KServe InferenceService</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">🔄 預覽中</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_前置條件"><a class="anchor" href="#_前置條件"></a>前置條件</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>至少一個未被 ClusterPolicy 管理的工作節點（確認 <code>feature.node.kubernetes.io/pci-10de.present</code> 標籤存在）</p>
+</li>
+<li>
+<p>叢集管理員權限</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_1建立_dra_命名空間"><a class="anchor" href="#_練習_1建立_dra_命名空間"></a>練習 1：建立 DRA 命名空間</h2>
+<div class="sectionbody">
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>本 Lab 的命名空間由學員自行建立（與其他 Lab 不同）。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc new-project ws-dra-lab</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_2部署_gpuclusterdra_模式"><a class="anchor" href="#_練習_2部署_gpuclusterdra_模式"></a>練習 2：部署 GPUCluster（DRA 模式）</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>GPUCluster CR 告訴 GPU Operator 以 DRA 模式管理指定節點上的 GPU。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>查詢可用的 GPU 節點：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc get nodes -l feature.node.kubernetes.io/pci-10de.present=true</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>建立 GPUCluster，指定 DRA 節點（將 <code>&lt;node-name&gt;</code> 替換為上面查到的節點名稱）：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">cat &lt;&lt; 'EOF' | oc apply -f -
+apiVersion: nvidia.com/v1alpha1
+kind: GPUCluster
+metadata:
+  name: gpu-dra-cluster
+  namespace: nvidia-gpu-operator
+spec:
+  driver:
+    enabled: true
+  resourceDriver:
+    enabled: true
+  nodeSelector:
+    kubernetes.io/hostname: &lt;node-name&gt;
+EOF</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>等待 GPUCluster 就緒：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc wait gpucluster/gpu-dra-cluster -n nvidia-gpu-operator --for=condition=Ready --timeout=300s</code></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="sect2">
+<h3 id="_驗證"><a class="anchor" href="#_驗證"></a>驗證</h3>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc get resourceslice -A | grep nvidia</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期看到 DRA 節點的 ResourceSlice 資源，表示 GPU 已被 DRA 驅動管理。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_練習_3以_resourceclaim_請求_gpu"><a class="anchor" href="#_練習_3以_resourceclaim_請求_gpu"></a>練習 3：以 ResourceClaim 請求 GPU</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>DRA 使用 <code>ResourceClaim</code> 替代傳統的 resource requests。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>建立 ResourceClaimTemplate（允許每個 Pod 動態分配一張 GPU Slice）：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">cat &lt;&lt; 'EOF' | oc apply -n ws-dra-lab -f -
+apiVersion: resource.k8s.io/v1beta1
+kind: ResourceClaimTemplate
+metadata:
+  name: gpu-slice-template
+spec:
+  spec:
+    devices:
+      requests:
+      - name: gpu
+        deviceClassName: nvidia.com/gpu
+EOF</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>部署使用 DRA GPU 的測試 Pod：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">cat &lt;&lt; 'EOF' | oc apply -n ws-dra-lab -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dra-gpu-test
+spec:
+  resourceClaims:
+  - name: gpu
+    resourceClaimTemplateName: gpu-slice-template
+  containers:
+  - name: test
+    image: nvcr.io/nvidia/cuda:12.9.1-base-ubi9
+    command: ["nvidia-smi"]
+    resources:
+      claims:
+      - name: gpu
+  restartPolicy: Never
+EOF</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>等待 Pod 完成並查看輸出：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc wait pod/dra-gpu-test -n ws-dra-lab --for=condition=Succeeded --timeout=120s
+oc logs pod/dra-gpu-test -n ws-dra-lab</code></pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="sect2">
+<h3 id="_驗證_2"><a class="anchor" href="#_驗證_2"></a>驗證</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Pod 顯示 <code>Succeeded</code> 狀態</p>
+</li>
+<li>
+<p><code>nvidia-smi</code> 輸出顯示 GPU 已分配（DRA 模式）</p>
+</li>
+<li>
+<p><code>oc get resourceclaim -n ws-dra-lab</code> 顯示 claim 已分配</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_驗證檢查點"><a class="anchor" href="#_驗證檢查點"></a>驗證檢查點</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>DRA 和設備插件的主要差異是什麼？</p>
+</li>
+<li>
+<p>為什麼 DRA 模式和 ClusterPolicy 不能在同一節點共存？</p>
+</li>
+<li>
+<p>ResourceClaim 和 resource limits 中的 <code>nvidia.com/gpu: 1</code> 有什麼區別？</p>
+</li>
+</ul>
+</div>
+<details>
+<summary class="title">參考答案</summary>
+<div class="content">
+<div class="ulist">
+<ul>
+<li>
+<p>DRA 支援細粒度、動態分配（Slice、MIG partition），設備插件只能分配整張 GPU。</p>
+</li>
+<li>
+<p>兩者都要安裝自己的驅動程式和 DaemonSet，共存會導致衝突。</p>
+</li>
+<li>
+<p>ResourceClaim 是由 DRA 驅動動態分配的資源物件，Pod 完成後自動釋放；<code>nvidia.com/gpu</code> 是靜態整數計數，由設備插件管理。</p>
+</li>
+</ul>
+</div>
+</div>
+</details>
+<div class="paragraph">
+<p>繼續至 <a href="d3-module-06-lab-llmd-optional.html" class="xref page">Lab 3-F：llm-d 分散式推理【選修】</a>，或 <a href="90-cleanup.html" class="xref page">環境清理</a>。</p>
+</div>
+</div>
+</div>
+<nav class="pagination">
+  <span class="prev"><a href="d3-module-04-lab-maas.html" class="query-params-link">Lab 3-D：MaaS — 模型即服務（60 分鐘）</a></span>
+  <span class="next"><a href="d3-module-06-lab-llmd-optional.html" class="query-params-link">Lab 3-F：llm-d 分散式推理【選修】</a></span>
+</nav>
+</article>
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>  </div>
+</main>
+</div>
+<footer class="footer">
+  <a href="https://demo.redhat.com" target="_blank" class="poweredBy"><p>Powered by</p><div class="labInfo_poweredBy" style="display: block; width: 260px;"><svg class="labInfo_poweredByLogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1508.5 178.739"><g fill="#111"><path d="M316.6 63.2v-56H342a21.279 21.279 0 0 1 7.8 1.3 18.111 18.111 0 0 1 5.9 3.5 15.577 15.577 0 0 1 5 11.8 15.051 15.051 0 0 1-3.1 9.5 16.836 16.836 0 0 1-8.4 5.8l12.5 24.1h-9.3l-11.6-23H325v23Zm24.7-48.6H325v18.7h16.3q5.25 0 8.1-2.7a8.7 8.7 0 0 0 2.8-6.6 8.7 8.7 0 0 0-2.8-6.6c-1.8-1.9-4.5-2.8-8.1-2.8ZM364.1 42.8a20.674 20.674 0 0 1 1.6-8.2 20.288 20.288 0 0 1 4.3-6.7 19.92 19.92 0 0 1 6.5-4.5 19.718 19.718 0 0 1 8-1.6 18.463 18.463 0 0 1 7.8 1.6 18.677 18.677 0 0 1 6.2 4.5 20.927 20.927 0 0 1 4.1 6.8 23.2 23.2 0 0 1 1.5 8.4v2.3H372a13.822 13.822 0 0 0 4.6 8.4 13.6 13.6 0 0 0 9.1 3.3 15.553 15.553 0 0 0 5.7-1 12.858 12.858 0 0 0 4.6-2.6l5.1 5a25.983 25.983 0 0 1-7.4 4.1 24.69 24.69 0 0 1-8.4 1.3 21.306 21.306 0 0 1-8.4-1.6 22.763 22.763 0 0 1-6.8-4.4 20.788 20.788 0 0 1-4.5-6.7 23.2 23.2 0 0 1-1.5-8.4Zm20.2-14.2a11.527 11.527 0 0 0-8 3 13.046 13.046 0 0 0-4.2 7.8h24.2a13.091 13.091 0 0 0-4.2-7.8 11.106 11.106 0 0 0-7.8-3ZM443.1 63.2v-3.8a19.448 19.448 0 0 1-5.8 3.3 18.924 18.924 0 0 1-6.7 1.2 19.824 19.824 0 0 1-14.6-6.1 22.268 22.268 0 0 1-4.4-6.7 21.812 21.812 0 0 1 0-16.4A20.534 20.534 0 0 1 416 28a19.335 19.335 0 0 1 6.6-4.5 20.334 20.334 0 0 1 8.2-1.6 20.7 20.7 0 0 1 6.6 1 19.415 19.415 0 0 1 5.7 3V7.2l8-1.8v57.8Zm-25.2-20.4a13.718 13.718 0 0 0 4 10.1 13.45 13.45 0 0 0 9.8 4.1 14.956 14.956 0 0 0 6.4-1.3 15.954 15.954 0 0 0 4.9-3.6V33.6a14.988 14.988 0 0 0-4.9-3.5 15.271 15.271 0 0 0-6.4-1.3 13.423 13.423 0 0 0-9.9 4 13.806 13.806 0 0 0-3.9 10ZM478.1 63.2v-56h8.4v24h29.8v-24h8.4v56h-8.4V38.8h-29.8v24.4ZM547.2 64a16.483 16.483 0 0 1-10.8-3.5 11.037 11.037 0 0 1-4.2-8.9 10.375 10.375 0 0 1 4.7-9.2 20.76 20.76 0 0 1 11.8-3.2 27.841 27.841 0 0 1 5.8.6 27.374 27.374 0 0 1 5.3 1.6v-4.3a8.143 8.143 0 0 0-2.6-6.5 11.452 11.452 0 0 0-7.4-2.2 20.788 20.788 0 0 0-6 .9 34.616 34.616 0 0 0-6.6 2.6l-3-6a54.169 54.169 0 0 1 8.4-3.1 33.18 33.18 0 0 1 8.3-1.1c5.2 0 9.3 1.3 12.2 3.8s4.4 6.1 4.4 10.8v27h-7.8v-3.5a19.441 19.441 0 0 1-5.8 3.2 23.54 23.54 0 0 1-6.7 1Zm-7.3-12.6a5.646 5.646 0 0 0 2.6 4.8 11.193 11.193 0 0 0 6.6 1.8 16.256 16.256 0 0 0 5.9-1 14.449 14.449 0 0 0 4.9-2.9V47a19.778 19.778 0 0 0-4.8-1.8 24.933 24.933 0 0 0-5.7-.6 11.859 11.859 0 0 0-6.8 1.8 5.728 5.728 0 0 0-2.7 5ZM580.6 53.2v-24H572v-6.7h8.6V12.1l7.9-1.9v12.3h12v6.7h-12v22.1a5.94 5.94 0 0 0 1.4 4.4c.9.9 2.5 1.3 4.6 1.3a23.637 23.637 0 0 0 3-.2 10.857 10.857 0 0 0 2.8-.8v6.7a19.28 19.28 0 0 1-3.8.9 27.484 27.484 0 0 1-3.8.3c-3.9 0-7-.9-9-2.8-2-1.7-3.1-4.4-3.1-7.9Z"></path></g><path d="M127 90.2c12.5 0 30.6-2.6 30.6-17.5a12.678 12.678 0 0 0-.3-3.4L149.8 37c-1.7-7.1-3.2-10.3-15.7-16.6-9.7-5-30.8-13.1-37.1-13.1-5.8 0-7.5 7.5-14.4 7.5-6.7 0-11.6-5.6-17.9-5.6-6 0-9.9 4.1-12.9 12.5 0 0-8.4 23.7-9.5 27.2a4.216 4.216 0 0 0-.3 1.9c0 9.2 36.3 39.4 85 39.4Zm32.5-11.4c1.7 8.2 1.7 9.1 1.7 10.1 0 14-15.7 21.8-36.4 21.8-46.8 0-87.7-27.4-87.7-45.5a17.535 17.535 0 0 1 1.5-7.3C21.8 58.8 0 61.8 0 81c0 31.5 74.6 70.3 133.7 70.3 45.3 0 56.7-20.5 56.7-36.6-.1-12.8-11-27.3-30.9-35.9Z" fill="#e00"></path><path d="M159.5 78.8c1.7 8.2 1.7 9.1 1.7 10.1 0 14-15.7 21.8-36.4 21.8-46.8 0-87.7-27.4-87.7-45.5a17.535 17.535 0 0 1 1.5-7.3l3.7-9.1a4.877 4.877 0 0 0-.3 2c0 9.2 36.3 39.4 85 39.4 12.5 0 30.6-2.6 30.6-17.5a12.678 12.678 0 0 0-.3-3.4Z"></path><path d="M253.5 158.7a2.22 2.22 0 0 1-2.2-2.2V2.2a2.2 2.2 0 0 1 4.4 0v154.2a2.242 2.242 0 0 1-2.2 2.3Z" fill="#111"></path><text data-name="Demo Platform" transform="translate(1186 149)" fill="#111" font-size="82" font-family="'RedHatDisplay', 'Overpass', overpass, helvetica, arial, sans-serif" font-weight="700"><tspan x="-877.892" y="0">Demo Platform</tspan></text></svg></div></div>
+</footer>
+<script defer src="../_/js/vendor/clipboard.js"></script>
+<script defer src="../_/js/site.js"></script>
+<script defer src="../_/js/vendor/highlight.js"></script>
+  </body>
+</html>

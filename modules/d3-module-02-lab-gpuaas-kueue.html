@@ -87,7 +87,10 @@
     <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-D：MaaS — 模型即服務（60 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-05-lab-llmd-optional.html">Lab 3-E：llm-d 分散式推理【選修】</a>
+    <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="d3-module-06-lab-llmd-optional.html">Lab 3-F：llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -160,17 +163,17 @@
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{user-admin}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>admin</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">叢集管理員</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">設定 GPU Profile、探索 GPU 資源</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{user-user1}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>user1</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">一般使用者（借用者）</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">部署未預約的工作負載，占用公共 GPU 池</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{user-user2}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>user2</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">一般使用者（預約者）</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">預約 GPU，建立 RHOAI Workbench，觀察搶占（Preemption）發生</p></td>
 </tr>
@@ -230,8 +233,8 @@
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-admin}</code></strong>（叢集管理員）<br>
-請用 <code>{user-admin}</code> 和密碼 <code>{password}</code> 登入 OpenShift Console：<code>{openshift_console_url}</code></p>
+<p><strong>目前身份：<code>admin</code></strong>（叢集管理員）<br>
+請用 <code>admin</code> 和密碼 <code>%password%</code> 登入 OpenShift Console：<code><a href="https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com" class="bare">https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com</a></code></p>
 </div>
 </td>
 </tr>
@@ -338,7 +341,7 @@
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_2部署未預約的工作負載user_user1"><a class="anchor" href="#_練習_2部署未預約的工作負載user_user1"></a>練習 2：部署未預約的工作負載（{user-user1}）</h2>
+<h2 id="_練習_2部署未預約的工作負載user1"><a class="anchor" href="#_練習_2部署未預約的工作負載user1"></a>練習 2：部署未預約的工作負載（user1）</h2>
 <div class="sectionbody">
 <div class="admonitionblock important">
 <table>
@@ -348,12 +351,12 @@
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user1}</code></strong><br>
+<p><strong>目前身份：<code>user1</code></strong><br>
 請在 Web Terminal 登入 OpenShift CLI：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p %password%</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -371,14 +374,14 @@
 <p>以下命令透過 Helm Chart 部署一個請求 8 張 GPU 的工作負載，目標是未預約的公共資源池：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n user-{user-user1} \
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n ws-kueue1 \
   --set kind=Deployment \
   --set name=gpu-fake-gpu \
   --set replicas=1 \
   --set gpuCount=8 \
   --set gpuResourceType=nvidia.com/gpu \
   --set reserved=false \
-  | oc -n user-{user-user1} apply -f-</code></pre>
+  | oc -n ws-kueue1 apply -f-</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -397,7 +400,7 @@
 <p>等待部署完成：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} rollout status deployment/gpu-fake-gpu --timeout=120s</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 rollout status deployment/gpu-fake-gpu --timeout=120s</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -420,7 +423,7 @@
 <p>確認 Pod 能看到 GPU：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} exec $(oc -n user-{user-user1} get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 exec $(oc -n ws-kueue1 get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -439,14 +442,14 @@
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
-{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE                 NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+ws-kueue1   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
 
 NAMESPACE   NAME                                             COHORT       PENDING
             clusterqueue.kueue.x-k8s.io/unreserved           unreserved   0
 
-NAMESPACE      NAME                                                  QUEUE        ADMITTED   AGE
-{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s</code></pre>
+NAMESPACE                 NAME                                                  QUEUE        ADMITTED   AGE
+ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -455,7 +458,7 @@ NAMESPACE      NAME                                                  QUEUE      
 <div class="ulist">
 <ul>
 <li>
-<p><strong>LocalQueue</strong> <code>unreserved</code> 在 <code>{user-user1}</code> 命名空間中有 1 個已接受的工作負載。</p>
+<p><strong>LocalQueue</strong> <code>unreserved</code> 在 <code>ws-kueue1</code> 命名空間中有 1 個已接受的工作負載。</p>
 </li>
 <li>
 <p><strong>ClusterQueue</strong> <code>unreserved</code> 屬於 <code>unreserved</code> Cohort，可與預約佇列共享 GPU 資源。</p>
@@ -467,10 +470,10 @@ NAMESPACE      NAME                                                  QUEUE      
 </div>
 </li>
 <li>
-<p>回到 <strong>GPU Booking &gt; Bookings</strong> 頁面，確認 8 張 GPU 都被 <code>{user-user1}</code> 占用：</p>
+<p>回到 <strong>GPU Booking &gt; Bookings</strong> 頁面，確認 8 張 GPU 都被 <code>user1</code> 占用：</p>
 <div class="imageblock">
 <div class="content">
-<a class="image" href="_images/qs-user1-workload-running.png" target="blank"><img src="_images/qs-user1-workload-running.png" alt="GPU Booking 顯示 8 張 GPU 被 {user-user1} 占用" width="700"></a>
+<a class="image" href="_images/qs-user1-workload-running.png" target="blank"><img src="_images/qs-user1-workload-running.png" alt="GPU Booking 顯示 8 張 GPU 被 user1 占用" width="700"></a>
 </div>
 </div>
 </li>
@@ -482,7 +485,7 @@ NAMESPACE      NAME                                                  QUEUE      
 <div class="ulist">
 <ul>
 <li>
-<p>Deployment <code>gpu-fake-gpu</code> 在 <code>user-{user-user1}</code> 命名空間中正常運行</p>
+<p>Deployment <code>gpu-fake-gpu</code> 在 <code>ws-kueue1</code> 命名空間中正常運行</p>
 </li>
 <li>
 <p><code>nvidia-smi</code> 顯示 8 張 GPU 已分配</p>
@@ -496,7 +499,7 @@ NAMESPACE      NAME                                                  QUEUE      
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_3預約_gpu_並建立_workbenchuser_user2"><a class="anchor" href="#_練習_3預約_gpu_並建立_workbenchuser_user2"></a>練習 3：預約 GPU 並建立 Workbench（{user-user2}）</h2>
+<h2 id="_練習_3預約_gpu_並建立_workbenchuser2"><a class="anchor" href="#_練習_3預約_gpu_並建立_workbenchuser2"></a>練習 3：預約 GPU 並建立 Workbench（user2）</h2>
 <div class="sectionbody">
 <div class="admonitionblock important">
 <table>
@@ -506,8 +509,8 @@ NAMESPACE      NAME                                                  QUEUE      
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user2}</code></strong><br>
-請用 <code>{user-user2}</code> 和密碼 <code>{password}</code> 登入 OpenShift Console：<code>{openshift_console_url}</code></p>
+<p><strong>目前身份：<code>user2</code></strong><br>
+請用 <code>user2</code> 和密碼 <code>%password%</code> 登入 OpenShift Console：<code><a href="https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com" class="bare">https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com</a></code></p>
 </div>
 </td>
 </tr>
@@ -524,7 +527,7 @@ NAMESPACE      NAME                                                  QUEUE      
 <p>往下滾動到日曆，點選<strong>今天的日期</strong>。</p>
 </li>
 <li>
-<p>在下方的格子中，找到 <strong>NVIDIA GB200 NVL Full GPU</strong> 那一行，所有 8 格都顯示 <code>{user-user1}</code> 占用。</p>
+<p>在下方的格子中，找到 <strong>NVIDIA GB200 NVL Full GPU</strong> 那一行，所有 8 格都顯示 <code>user1</code> 占用。</p>
 </li>
 <li>
 <p>對其中一個已占用的格子點選 <strong>Override</strong>，建立一個搶占未預約工作負載的預約。</p>
@@ -534,11 +537,11 @@ NAMESPACE      NAME                                                  QUEUE      
 </div>
 </div>
 <div class="paragraph">
-<p>確認後，格子列表會同時顯示您的預約和 <code>{user-user1}</code> 的占用情況：</p>
+<p>確認後，格子列表會同時顯示您的預約和 <code>user1</code> 的占用情況：</p>
 </div>
 <div class="imageblock">
 <div class="content">
-<a class="image" href="_images/qs-booking-confirmed.png" target="blank"><img src="_images/qs-booking-confirmed.png" alt="格子列表顯示 {user-user2} 的預約和 {user-user1} 的占用" width="700"></a>
+<a class="image" href="_images/qs-booking-confirmed.png" target="blank"><img src="_images/qs-booking-confirmed.png" alt="格子列表顯示 user2 的預約和 user1 的占用" width="700"></a>
 </div>
 </div>
 </li>
@@ -552,14 +555,14 @@ NAMESPACE      NAME                                                  QUEUE      
 <li>
 <p>開啟 Red Hat OpenShift AI 控制台：</p>
 <div class="paragraph">
-<p><code>{openshift_ai_url}</code></p>
+<p><code><a href="https://rh-ai.apps.%GUID%.sandbox.opentlc.com" class="bare">https://rh-ai.apps.%GUID%.sandbox.opentlc.com</a></code></p>
 </div>
 <div class="paragraph">
-<p>用 <code>{user-user2}</code> 和密碼 <code>{password}</code> 登入。</p>
+<p>用 <code>user2</code> 和密碼 <code>%password%</code> 登入。</p>
 </div>
 </li>
 <li>
-<p>點選 <strong>Projects</strong>，選擇 <strong>User {user-user2} Project</strong>。</p>
+<p>點選 <strong>Projects</strong>，選擇 <strong>User user2 Project</strong>。</p>
 </li>
 <li>
 <p>點選 <strong>Create a workbench</strong>，填入以下資訊：</p>
@@ -606,10 +609,10 @@ NAMESPACE      NAME                                                  QUEUE      
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>在 Web Terminal 以 <code>{user-user2}</code> 登入 CLI：</p>
+<p>在 Web Terminal 以 <code>user2</code> 登入 CLI：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p %password%</code></pre>
 </div>
 </div>
 </li>
@@ -625,18 +628,18 @@ NAMESPACE      NAME                                                  QUEUE      
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
-{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
-{user-user2}   localqueue.kueue.x-k8s.io/reserved         {user-user2}   0         1
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE                  NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+ws-kueue1   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
+ws-kueue2  localqueue.kueue.x-k8s.io/reserved         user2   0         1
 
 NAMESPACE   NAME                                             COHORT       PENDING
             clusterqueue.kueue.x-k8s.io/unreserved           unreserved   2
-            clusterqueue.kueue.x-k8s.io/{user-user2}         unreserved   0
+            clusterqueue.kueue.x-k8s.io/user2         unreserved   0
 
-NAMESPACE      NAME                                                          QUEUE        RESERVED IN    ADMITTED   AGE
-{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
-{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
-{user-user2}   workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     {user-user2}   True       16s</code></pre>
+NAMESPACE                  NAME                                                          QUEUE        RESERVED IN    ADMITTED   AGE
+ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
+ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
+ws-kueue2  workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     user2   True       16s</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -645,13 +648,13 @@ NAMESPACE      NAME                                                          QUE
 <div class="ulist">
 <ul>
 <li>
-<p><strong>{user-user1} 的工作負載</strong> 顯示 <code>ADMITTED=False</code> 或沒有接受狀態，Kueue 已將其驅逐，把 GPU 交給 <code>{user-user2}</code> 的預約。<code>unreserved</code> 佇列顯示 2 個等待中的工作負載。</p>
+<p><strong>user1 的工作負載</strong> 顯示 <code>ADMITTED=False</code> 或沒有接受狀態，Kueue 已將其驅逐，把 GPU 交給 <code>user2</code> 的預約。<code>unreserved</code> 佇列顯示 2 個等待中的工作負載。</p>
 </li>
 <li>
-<p><strong>{user-user2} 的工作負載</strong> 顯示 <code>ADMITTED=True</code> 且 <code>RESERVED IN={user-user2}</code>。預約應用為此預約建立了一個專屬的 ClusterQueue（<code>{user-user2}</code>），Workbench 工作負載以更高優先權在此佇列中運行。</p>
+<p><strong>user2 的工作負載</strong> 顯示 <code>ADMITTED=True</code> 且 <code>RESERVED IN=user2</code>。預約應用為此預約建立了一個專屬的 ClusterQueue（<code>user2</code>），Workbench 工作負載以更高優先權在此佇列中運行。</p>
 </li>
 <li>
-<p><code>{user-user2}</code> ClusterQueue 和 <code>unreserved</code> 屬於同一個 Cohort，這就是 Kueue 的 <code>reclaimWithinCohort</code> 策略讓預約工作負載能夠從未預約工作負載手中取回資源的原因。</p>
+<p><code>user2</code> ClusterQueue 和 <code>unreserved</code> 屬於同一個 Cohort，這就是 Kueue 的 <code>reclaimWithinCohort</code> 策略讓預約工作負載能夠從未預約工作負載手中取回資源的原因。</p>
 </li>
 </ul>
 </div>
@@ -664,13 +667,13 @@ NAMESPACE      NAME                                                          QUE
 <div class="ulist">
 <ul>
 <li>
-<p><code>{user-user2}</code> 的 GPU 預約已建立</p>
+<p><code>user2</code> 的 GPU 預約已建立</p>
 </li>
 <li>
 <p>Workbench <code>fake-gpu-workbench</code> 在 RHOAI 中正常運行</p>
 </li>
 <li>
-<p><code>{user-user2}</code> 的 ClusterQueue 和 LocalQueue 在 Kueue 中可見</p>
+<p><code>user2</code> 的 ClusterQueue 和 LocalQueue 在 Kueue 中可見</p>
 </li>
 </ul>
 </div>
@@ -681,10 +684,10 @@ NAMESPACE      NAME                                                          QUE
 <h2 id="_練習_4觀察搶占preemption"><a class="anchor" href="#_練習_4觀察搶占preemption"></a>練習 4：觀察搶占（Preemption）</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>當 <code>{user-user2}</code> 的預約工作負載啟動時，Kueue 會自動驅逐 <code>{user-user1}</code> 的未預約 Pod，把 GPU 釋放出來。您可以同時在 CLI 和 GPU Booking 應用中觀察這個過程。</p>
+<p>當 <code>user2</code> 的預約工作負載啟動時，Kueue 會自動驅逐 <code>user1</code> 的未預約 Pod，把 GPU 釋放出來。您可以同時在 CLI 和 GPU Booking 應用中觀察這個過程。</p>
 </div>
 <div class="sect2">
-<h3 id="_user_user1確認_pod_被搶占"><a class="anchor" href="#_user_user1確認_pod_被搶占"></a>{user-user1}：確認 Pod 被搶占</h3>
+<h3 id="_user1確認_pod_被搶占"><a class="anchor" href="#_user1確認_pod_被搶占"></a>user1：確認 Pod 被搶占</h3>
 <div class="admonitionblock important">
 <table>
 <tr>
@@ -693,12 +696,12 @@ NAMESPACE      NAME                                                          QUE
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user1}</code></strong><br>
-切換到 <code>{user-user1}</code> 的 CLI 環境：</p>
+<p><strong>目前身份：<code>user1</code></strong><br>
+切換到 <code>user1</code> 的 CLI 環境：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p %password%</code></pre>
 </div>
 </div>
 </td>
@@ -708,10 +711,10 @@ NAMESPACE      NAME                                                          QUE
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>確認 <code>{user-user1}</code> 命名空間中的 Pod 狀態：</p>
+<p>確認 <code>user1</code> 命名空間中的 Pod 狀態：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} get pods</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 get pods</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -724,14 +727,14 @@ gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code><
 </div>
 </div>
 <div class="paragraph">
-<p><code>{user-user1}</code> 的 Pod 顯示 <code>SchedulingGated</code>，表示 Kueue 已將其暫停，把 GPU 交給 <code>{user-user2}</code> 的預約。Pod <strong>沒有被刪除</strong>，它處於等待狀態，GPU 一旦釋放就會自動恢復。</p>
+<p><code>user1</code> 的 Pod 顯示 <code>SchedulingGated</code>，表示 Kueue 已將其暫停，把 GPU 交給 <code>user2</code> 的預約。Pod <strong>沒有被刪除</strong>，它處於等待狀態，GPU 一旦釋放就會自動恢復。</p>
 </div>
 </li>
 <li>
-<p>在 <strong>GPU Booking &gt; Bookings</strong> 頁面確認搶占結果，<code>{user-user2}</code> 的預約（紅色）現在持有 1 張 GPU：</p>
+<p>在 <strong>GPU Booking &gt; Bookings</strong> 頁面確認搶占結果，<code>user2</code> 的預約（紅色）現在持有 1 張 GPU：</p>
 <div class="imageblock">
 <div class="content">
-<a class="image" href="_images/qs-preemption-user1.png" target="blank"><img src="_images/qs-preemption-user1.png" alt="GPU Booking 顯示搶占發生：{user-user2} 的預約啟動，{user-user1} 被驅逐" width="700"></a>
+<a class="image" href="_images/qs-preemption-user1.png" target="blank"><img src="_images/qs-preemption-user1.png" alt="GPU Booking 顯示搶占發生：user2 的預約啟動，user1 被驅逐" width="700"></a>
 </div>
 </div>
 </li>
@@ -739,7 +742,7 @@ gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code><
 </div>
 </div>
 <div class="sect2">
-<h3 id="_user_user2刪除_workbench觀察恢復"><a class="anchor" href="#_user_user2刪除_workbench觀察恢復"></a>{user-user2}：刪除 Workbench，觀察恢復</h3>
+<h3 id="_user2刪除_workbench觀察恢復"><a class="anchor" href="#_user2刪除_workbench觀察恢復"></a>user2：刪除 Workbench，觀察恢復</h3>
 <div class="admonitionblock important">
 <table>
 <tr>
@@ -748,7 +751,7 @@ gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code><
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user2}</code></strong><br>
+<p><strong>目前身份：<code>user2</code></strong><br>
 回到 RHOAI 控制台。</p>
 </div>
 </td>
@@ -758,19 +761,19 @@ gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code><
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>在 RHOAI 點選 <strong>Projects &gt; User {user-user2} Project &gt; Workbenches</strong>。</p>
+<p>在 RHOAI 點選 <strong>Projects &gt; User user2 Project &gt; Workbenches</strong>。</p>
 </li>
 <li>
 <p>用右側的選單（三個點）刪除 <code>fake-gpu-workbench</code>。</p>
 </li>
 <li>
-<p>Workbench 刪除後，<code>{user-user2}</code> 的工作負載釋放 GPU，<code>{user-user1}</code> 的 Pod 會自動恢復到 <code>Running</code> 狀態。</p>
+<p>Workbench 刪除後，<code>user2</code> 的工作負載釋放 GPU，<code>user1</code> 的 Pod 會自動恢復到 <code>Running</code> 狀態。</p>
 </li>
 </ol>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_user_user1確認_pod_已恢復"><a class="anchor" href="#_user_user1確認_pod_已恢復"></a>{user-user1}：確認 Pod 已恢復</h3>
+<h3 id="_user1確認_pod_已恢復"><a class="anchor" href="#_user1確認_pod_已恢復"></a>user1：確認 Pod 已恢復</h3>
 <div class="admonitionblock important">
 <table>
 <tr>
@@ -779,7 +782,7 @@ gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code><
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user1}</code></strong></p>
+<p><strong>目前身份：<code>user1</code></strong></p>
 </div>
 </td>
 </tr>
@@ -788,10 +791,10 @@ gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code><
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>確認 <code>{user-user1}</code> 的 Pod 已恢復運行：</p>
+<p>確認 <code>user1</code> 的 Pod 已恢復運行：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} get pods</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 get pods</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -804,14 +807,14 @@ gpu-fake-gpu-54959878d8-4gknt   1/1     Running   0          2m</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p><code>{user-user2}</code> 的 Workbench 釋放 GPU 後，Kueue 自動重新接受 <code>{user-user1}</code> 的工作負載，Pod 從 <code>SchedulingGated</code> 恢復到 <code>Running</code>，不需要任何手動操作。</p>
+<p><code>user2</code> 的 Workbench 釋放 GPU 後，Kueue 自動重新接受 <code>user1</code> 的工作負載，Pod 從 <code>SchedulingGated</code> 恢復到 <code>Running</code>，不需要任何手動操作。</p>
 </div>
 </li>
 </ol>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_user_user2取消預約"><a class="anchor" href="#_user_user2取消預約"></a>{user-user2}：取消預約</h3>
+<h3 id="_user2取消預約"><a class="anchor" href="#_user2取消預約"></a>user2：取消預約</h3>
 <div class="admonitionblock important">
 <table>
 <tr>
@@ -820,7 +823,7 @@ gpu-fake-gpu-54959878d8-4gknt   1/1     Running   0          2m</code></pre>
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user2}</code></strong><br>
+<p><strong>目前身份：<code>user2</code></strong><br>
 回到 OpenShift Console。</p>
 </div>
 </td>
@@ -841,11 +844,11 @@ gpu-fake-gpu-54959878d8-4gknt   1/1     Running   0          2m</code></pre>
 </div>
 </li>
 <li>
-<p>以 <code>{user-user2}</code> 在 CLI 確認 Kueue 資源已清除：</p>
+<p>以 <code>user2</code> 在 CLI 確認 Kueue 資源已清除：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
-oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p %password%
+oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -853,7 +856,7 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">No "reserved" resources found in {user-user2} namespace.</code></pre>
+<pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">No "reserved" resources found in user2 namespace.</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -868,13 +871,13 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p><code>{user-user1}</code> 的 Pod 在 <code>{user-user2}</code> 預約啟動時顯示 <code>SchedulingGated</code></p>
+<p><code>user1</code> 的 Pod 在 <code>user2</code> 預約啟動時顯示 <code>SchedulingGated</code></p>
 </li>
 <li>
-<p><code>{user-user2}</code> 刪除 Workbench 後，<code>{user-user1}</code> 的 Pod 自動回到 <code>Running</code></p>
+<p><code>user2</code> 刪除 Workbench 後，<code>user1</code> 的 Pod 自動回到 <code>Running</code></p>
 </li>
 <li>
-<p>取消預約後，<code>{user-user2}</code> 的 ClusterQueue、LocalQueue 和 HardwareProfile 全部移除</p>
+<p>取消預約後，<code>user2</code> 的 ClusterQueue、LocalQueue 和 HardwareProfile 全部移除</p>
 </li>
 </ul>
 </div>
@@ -885,7 +888,7 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 <h2 id="_練習_5清理資源"><a class="anchor" href="#_練習_5清理資源"></a>練習 5：清理資源</h2>
 <div class="sectionbody">
 <div class="sect2">
-<h3 id="_user_user1刪除工作負載"><a class="anchor" href="#_user_user1刪除工作負載"></a>{user-user1}：刪除工作負載</h3>
+<h3 id="_user1刪除工作負載"><a class="anchor" href="#_user1刪除工作負載"></a>user1：刪除工作負載</h3>
 <div class="admonitionblock important">
 <table>
 <tr>
@@ -894,11 +897,11 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user1}</code></strong></p>
+<p><strong>目前身份：<code>user1</code></strong></p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p %password%</code></pre>
 </div>
 </div>
 </td>
@@ -911,7 +914,7 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 <p>刪除未預約的 Deployment：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user1} delete deployment gpu-fake-gpu</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 delete deployment gpu-fake-gpu</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -927,7 +930,7 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_user_user2刪除儲存空間"><a class="anchor" href="#_user_user2刪除儲存空間"></a>{user-user2}：刪除儲存空間</h3>
+<h3 id="_user2刪除儲存空間"><a class="anchor" href="#_user2刪除儲存空間"></a>user2：刪除儲存空間</h3>
 <div class="admonitionblock important">
 <table>
 <tr>
@@ -936,11 +939,11 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 </td>
 <td class="content">
 <div class="paragraph">
-<p><strong>目前身份：<code>{user-user2}</code></strong></p>
+<p><strong>目前身份：<code>user2</code></strong></p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p %password%</code></pre>
 </div>
 </div>
 </td>
@@ -953,7 +956,7 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 <p>刪除 Workbench 使用的儲存空間（PVC）：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n user-{user-user2} delete pvc fake-gpu-workbench-storage</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue2 delete pvc fake-gpu-workbench-storage</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -973,10 +976,10 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p><code>user-{user-user1}</code> 命名空間中沒有殘留的 Deployment</p>
+<p><code>ws-kueue1</code> 命名空間中沒有殘留的 Deployment</p>
 </li>
 <li>
-<p><code>user-{user-user2}</code> 命名空間中沒有殘留的 PVC</p>
+<p><code>ws-kueue2</code> 命名空間中沒有殘留的 PVC</p>
 </li>
 <li>
 <p>GPU Booking 頁面的格子全部空白</p>
@@ -998,7 +1001,7 @@ oc -n user-{user-user2} get cq,lq,hardwareprofile</code></pre>
 <p>預約生效時，是誰把未預約的 Pod 停住的？它被刪除了嗎？</p>
 </li>
 <li>
-<p>取消預約之後，為什麼不需要手動重啟 <code>{user-user1}</code> 的 Pod？</p>
+<p>取消預約之後，為什麼不需要手動重啟 <code>user1</code> 的 Pod？</p>
 </li>
 <li>
 <p>預約和未預約的 ClusterQueue 為什麼能共享 GPU 資源？</p>
