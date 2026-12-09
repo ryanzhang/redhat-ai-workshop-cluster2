@@ -65,7 +65,7 @@ oc patch datasciencecluster default-dsc --type merge \
 oc wait --for=delete deploy/maas-controller -n redhat-ods-applications --timeout=300s &&
   oc annotate configs.maas.opendatahub.io default maas.opendatahub.io/default-aitenant-bootstrapped-
 oc delete namespace {maas_namespace} redhat-ai-gateway-infra ai-tenants --ignore-not-found --wait=true
-oc delete resourceclaim shared-l40s -n {model_namespace} --ignore-not-found
+oc delete resourceclaim shared-l4 -n {model_namespace} --ignore-not-found
 oc delete configmap workshop-model -n {model_namespace} --ignore-not-found
 oc delete deployment gpu-fake-gpu -n {gpuaas_borrow_namespace} --ignore-not-found
 oc delete deployment gpu-fake-gpu -n {gpuaas_reserve_namespace} --ignore-not-found

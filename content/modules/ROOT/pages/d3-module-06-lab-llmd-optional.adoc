@@ -21,7 +21,7 @@
 
 == 技術背景
 
-EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過護欄實驗建立的 `shared-l40s` 共享一塊 L40S。`{vllm_shared_args}` 把每個副本的顯存目標降下來，這樣第二個副本才起得來。具體占多少顯存，以這次啟動日誌為準。
+EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過護欄實驗建立的 `shared-l4` 共享一塊 L4。`{vllm_shared_args}` 把每個副本的顯存目標降下來，這樣第二個副本才起得來。具體占多少顯存，以這次啟動日誌為準。
 
 NOTE: 兩個副本共享一塊 GPU 的顯存和算力，沒有任何隔離。這樣做是為了讓調度器在單 GPU 叢集上有多個端點可選擇；生產環境中，每個副本應擁有獨立的 GPU 或 MIG 分片。
 
@@ -34,15 +34,15 @@ NOTE: 兩個副本共享一塊 GPU 的顯存和算力，沒有任何隔離。這
 == 練習 1：確認單副本還在
 
 
-護欄實驗留下的 `LLMInferenceService` 正用 `shared-l40s` 占用 L40S。不要刪除它。第二個副本會掛到同一個 ResourceClaim 上。
+護欄實驗留下的 `LLMInferenceService` 正用 `shared-l4` 占用 L4。不要刪除它。第二個副本會掛到同一個 ResourceClaim 上。
 
 [source,bash,role="execute",subs="attributes+"]
 ----
 oc get llminferenceservice {model_name} -n {model_namespace} -o jsonpath='replicas {.spec.replicas} ready {.status.conditions[?(@.type=="Ready")].status}{"\n"}'
-oc get resourceclaim shared-l40s -n {model_namespace}
+oc get resourceclaim shared-l4 -n {model_namespace}
 ----
 
-預期結果：`replicas 1 ready True`，並且 `shared-l40s` 存在。
+預期結果：`replicas 1 ready True`，並且 `shared-l4` 存在。
 
 // UNVERIFIED: 尚未在本叢集以學員身份觀察。
 
@@ -58,7 +58,7 @@ oc apply -n {model_namespace} -f - <<EOF
 apiVersion: resource.k8s.io/v1
 kind: ResourceClaim
 metadata:
-  name: shared-l40s
+  name: shared-l4
 spec:
   devices:
     requests:
@@ -83,7 +83,7 @@ spec:
     tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
     resourceClaims:
     - name: gpu
-      resourceClaimName: shared-l40s
+      resourceClaimName: shared-l4
     containers:
     - name: main
       env:
@@ -235,7 +235,7 @@ oc get pod "$VICTIM" -n {model_namespace} -o name 2>/dev/null || echo "$VICTIM i
 ====
 * vLLM Deployment（Pod）、EPP Deployment（`…-router-scheduler`）、InferencePool（路由的目標 Pod 集合）和 HTTPRoute（閘道上的路徑），以及閘道上的 AuthPolicy。
 * 同一組請求落在同一個副本上，而且該副本的 `prefix_cache_hits` 上升。這說明調度器在利用前綴緩存，而不是把 10 個請求隨機拆開。
-* 它們共享一塊 L40S。若不降低利用率目標，第二個副本會在 vLLM 的空閒顯存檢查裡起不來。
+* 它們共享一塊 L4。若不降低利用率目標，第二個副本會在 vLLM 的空閒顯存檢查裡起不來。
 ====
 
 繼續至 xref:90-cleanup.adoc[環境清理]。

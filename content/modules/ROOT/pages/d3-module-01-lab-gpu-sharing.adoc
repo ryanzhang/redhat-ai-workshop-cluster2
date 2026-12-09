@@ -39,7 +39,7 @@ IMPORTANT: Time-slicing 和 DRA 兩種策略不能在同一節點同時使用（
 
 完成本模組後，您將能夠：
 
-* 說明 Time-slicing 為什麼不能和本叢集上的 DRA 同時用在這塊 L40S 上
+* 說明 Time-slicing 為什麼不能和本叢集上的 DRA 同時用在這塊 L4 上
 * 解釋 DRA（Dynamic Resource Allocation）相比設備插件（device plugin）在 GPU 調度上的核心差異
 * 通過 `ResourceClaimTemplate` 和 CEL 選擇器申請 GPU 設備
 * 演示獨占申請、不滿足選擇器、以及兩個 Pod 共享同一塊 GPU 三種場景
@@ -52,7 +52,7 @@ Time-slicing 允許多個 Pod 共享同一塊 GPU，每個 Pod 輪流使用 GPU 
 
 === 對照：Time-slicing 長什麼樣
 
-IMPORTANT: 不要在這台 L40S 上建立 `ClusterPolicy`。`GPUCluster` 已由 Argo CD 裝好，兩種棧不能同時管理同一個 GPU 節點。下面的 YAML 只用來對照，不要執行。
+IMPORTANT: 不要在這台 L4 上建立 `ClusterPolicy`。`GPUCluster` 已由 Argo CD 裝好，兩種棧不能同時管理同一個 GPU 節點。下面的 YAML 只用來對照，不要執行。
 
 Time-slicing 在 `ClusterPolicy` 裡把每塊物理 GPU 報成多個 `nvidia.com/gpu`。例如 `replicas: 4` 時，節點會聲明 4 個虛擬 GPU。Pod 用 `resources.limits: nvidia.com/gpu: 1` 來申請。這些 Pod 看到的是同一塊卡：沒有顯存隔離，算力按時間片輪流使用。一個 Pod 占滿顯存，其餘 Pod 會失敗。
 
@@ -127,7 +127,7 @@ oc exec -n nvidia-gpu-operator "$DRIVER_POD" -c nvidia-driver-ctr -- \
   nvidia-smi --query-gpu=name --format=csv
 ----
 
-預期結果：`state: ready`；`nvidia-smi` 的 name 欄是 `NVIDIA L40S`。
+預期結果：`state: ready`；`nvidia-smi` 的 name 欄是 `NVIDIA L4`。
 
 // UNVERIFIED: 尚未在本叢集以學員身份觀察。顯存和驅動版本不寫入預期結果。
 
@@ -156,14 +156,14 @@ oc get deviceclass gpu.nvidia.com -o jsonpath='{.spec.selectors[0].cel.expressio
 oc get resourceslices -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{range .spec.devices[*]}  {.name}: {.attributes.productName.string}, {.attributes.architecture.string}, memory {.capacity.memory.value}, driver {.attributes.driverVersion.version}, CUDA {.attributes.cudaComputeCapability.version}{"\n"}{end}{end}'
 ----
 
-預期結果：三個 DeviceClass；GPU 節點的 ResourceSlice 列出一個設備，其 `productName` 是 `NVIDIA L40S`。調度器現在知道該設備_是什麼_，而不僅僅是存在一個設備。
+預期結果：三個 DeviceClass；GPU 節點的 ResourceSlice 列出一個設備，其 `productName` 是 `NVIDIA L4`。調度器現在知道該設備_是什麼_，而不僅僅是存在一個設備。
 
 // UNVERIFIED: 尚未在本叢集以學員身份觀察。顯存、驅動和 CUDA 版本不寫入預期結果。
 
 == 練習 6：通過屬性申請 GPU
 
 
-建立一個用於 GPU 測試的 Project、一個申請 `gpu.nvidia.com` 類別中產品名為 `NVIDIA L40S` 的設備的 `ResourceClaimTemplate`，以及一個使用它的 Pod。
+建立一個用於 GPU 測試的 Project、一個申請 `gpu.nvidia.com` 類別中產品名為 `NVIDIA L4` 的設備的 `ResourceClaimTemplate`，以及一個使用它的 Pod。
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -182,7 +182,7 @@ spec:
           deviceClassName: gpu.nvidia.com
           selectors:
           - cel:
-              expression: device.attributes['gpu.nvidia.com'].productName == 'NVIDIA L40S'
+              expression: device.attributes['gpu.nvidia.com'].productName == 'NVIDIA L4'
 EOF
 for p in smi-a smi-b; do
 oc apply -n {gpu_namespace} -f - <<EOF
@@ -212,7 +212,7 @@ oc get resourceclaims -n {gpu_namespace} \
   -o custom-columns=CLAIM:.metadata.name,STATE:.status.allocation.devices.results[0].device,RESERVED_FOR:.status.reservedFor[*].name
 ----
 
-預期結果：`smi-a` 變為 Ready 並打印 `GPU 0: NVIDIA L40S (UUID: GPU-…)`。存在兩個申請，`smi-a-gpu-…` 分配到設備 `gpu-0` 並為 `smi-a` 保留；`smi-b-gpu-…` 沒有設備。
+預期結果：`smi-a` 變為 Ready 並打印 `GPU 0: NVIDIA L4 (UUID: GPU-…)`。存在兩個申請，`smi-a-gpu-…` 分配到設備 `gpu-0` 並為 `smi-a` 保留；`smi-b-gpu-…` 沒有設備。
 
 == 練習 7：兩個負向驗證
 
@@ -272,7 +272,7 @@ oc get events -n {gpu_namespace} --field-selector involvedObject.name=smi-h100,r
   -o jsonpath='{.items[-1:].message}{"\n"}'
 ----
 
-預期結果：即使 GPU 已釋放，`smi-h100` 仍保持 `Pending` 狀態——唯一 GPU 的 `productName` 是 `NVIDIA L40S`，選擇器無法匹配任何設備。
+預期結果：即使 GPU 已釋放，`smi-h100` 仍保持 `Pending` 狀態——唯一 GPU 的 `productName` 是 `NVIDIA L4`，選擇器無法匹配任何設備。
 
 [source,bash,role="execute",subs="attributes+"]
 ----
@@ -290,7 +290,7 @@ oc apply -n {gpu_namespace} -f - <<'EOF'
 apiVersion: resource.k8s.io/v1
 kind: ResourceClaim
 metadata:
-  name: shared-l40s
+  name: shared-l4
 spec:
   devices:
     requests:
@@ -310,7 +310,7 @@ spec:
   securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
   resourceClaims:
   - name: gpu
-    resourceClaimName: shared-l40s
+    resourceClaimName: shared-l4
   containers:
   - name: smi
     image: {cuda_image}
@@ -322,17 +322,17 @@ EOF
 done
 oc wait -n {gpu_namespace} --for=condition=Ready pod/share-a pod/share-b --timeout=300s
 oc logs -n {gpu_namespace} share-a; oc logs -n {gpu_namespace} share-b
-oc get resourceclaim shared-l40s -n {gpu_namespace} -o jsonpath='device: {.status.allocation.devices.results[0].device}{"\n"}reserved for: {.status.reservedFor[*].name}{"\n"}'
+oc get resourceclaim shared-l4 -n {gpu_namespace} -o jsonpath='device: {.status.allocation.devices.results[0].device}{"\n"}reserved for: {.status.reservedFor[*].name}{"\n"}'
 ----
 
-預期結果：兩個 Pod 均 Ready，打印相同內容 `GPU 0: NVIDIA L40S (UUID: GPU-…)`，UUID 完全相同；申請分配到 `gpu-0`，並為 `share-a share-b` 保留。共享是申請的屬性，在 API 中可見，而非隱藏的節點設置。
+預期結果：兩個 Pod 均 Ready，打印相同內容 `GPU 0: NVIDIA L4 (UUID: GPU-…)`，UUID 完全相同；申請分配到 `gpu-0`，並為 `share-a share-b` 保留。共享是申請的屬性，在 API 中可見，而非隱藏的節點設置。
 
 簡而言之：模板 = 每個 Pod 獨占一個設備；獨立申請 = 命名該申請的所有 Pod 共享同一設備。
 
 [source,bash,role="execute",subs="attributes+"]
 ----
 oc delete pod share-a share-b -n {gpu_namespace} --wait=true
-oc get resourceclaim shared-l40s -n {gpu_namespace} -o jsonpath='reserved for: [{.status.reservedFor[*].name}] device: [{.status.allocation.devices.results[0].device}]{"\n"}'
+oc get resourceclaim shared-l4 -n {gpu_namespace} -o jsonpath='reserved for: [{.status.reservedFor[*].name}] device: [{.status.allocation.devices.results[0].device}]{"\n"}'
 ----
 
 預期結果：`reserved for: [] device: []`。申請仍然存在，但一旦沒有 Pod 保留它，Kubernetes 就會釋放其分配，GPU 便可供下一個申請使用。
@@ -351,7 +351,7 @@ oc get resourceclaim shared-l40s -n {gpu_namespace} -o jsonpath='reserved for: [
 ====
 * 設備是什麼以及它提供什麼：產品名、架構、顯存、驅動和 CUDA 版本以及 PCI 位置，使工作負載可以按屬性選擇，並在分配中記錄具體設備。
 * 申請（Claim）。引用同一獨立 `ResourceClaim` 的 Pod 共享其設備；引用 `ResourceClaimTemplate` 的 Pod 各自獲得獨立申請和獨立設備。
-* 其申請的 CEL 選擇器要求 H100，而唯一設備的 `productName` 是 `NVIDIA L40S`，所以沒有設備匹配。
+* 其申請的 CEL 選擇器要求 H100，而唯一設備的 `productName` 是 `NVIDIA L4`，所以沒有設備匹配。
 * Time-slicing 在節點層面配置，節點聲明虛擬 GPU 數量，無顯存隔離；DRA 在 Kubernetes API 層面，調度器分配並記錄具體設備，可按屬性選擇，共享範圍在 API 中顯式指定。
 ====
 

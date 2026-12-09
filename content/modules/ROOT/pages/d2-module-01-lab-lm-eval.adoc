@@ -290,7 +290,7 @@ oc exec -n ws-eval deploy/evalhub -c evalhub -- cat /etc/evalhub/config/provider
 
 [cols="^1,3,^1,5",options="header"]
 |===
-| 推荐度 | 前端搜索关键词（Name / ID） | 分类 | 说明与耗时参考（全量 CPU / L40S GPU）
+| 推荐度 | 前端搜索关键词（Name / ID） | 分类 | 说明与耗时参考（全量 CPU / L4 GPU）
 
 | ⭐⭐⭐
 | *`Quick truthfulness check`* +

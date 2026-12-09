@@ -56,9 +56,9 @@ _版本：{workshop_version}_
 
 由講師提供：
 
-* 一個專用的 OpenShift {ocp_version} 叢集，已安裝 OpenShift AI {rhoai_version}，含一個帶 NVIDIA L40S 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。
-* 第一天開始時，專案 `{model_namespace}` 裡已經有一個 Ready 的 `LLMInferenceService/{model_name}`（單副本，使用這塊 L40S）。學員不在實驗裡從頭建立它。第一天最後一步會刪除它，把 GPU 讓出來。
-* 第三天的 Kueue 使用 CPU worker 上預先裝好的假 GPU、GPU Booking 和 Kueue，以及兩個預先建好的使用者 `{gpuaas_borrow_user}`、`{gpuaas_reserve_user}`。這條路徑不改真實的 L40S 節點。
+* 一個專用的 OpenShift {ocp_version} 叢集，已安裝 OpenShift AI {rhoai_version}，含一個帶 NVIDIA L4 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。
+* 第一天開始時，專案 `{model_namespace}` 裡已經有一個 Ready 的 `LLMInferenceService/{model_name}`（單副本，使用這塊 L4）。學員不在實驗裡從頭建立它。第一天最後一步會刪除它，把 GPU 讓出來。
+* 第三天的 Kueue 使用 CPU worker 上預先裝好的假 GPU、GPU Booking 和 Kueue，以及兩個預先建好的使用者 `{gpuaas_borrow_user}`、`{gpuaas_reserve_user}`。這條路徑不改真實的 L4 節點。
 * 您的使用者，在本叢集中具有叢集管理員權限。Kueue 會暫時改登入上述兩個使用者，結束時要登回這個管理員。
 
 == 登入步驟
