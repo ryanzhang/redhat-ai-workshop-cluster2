@@ -42,57 +42,24 @@ Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參
 
 == 環境準備
 
-```bash
-# 如果有必要，请重新登录集群
-OCP_PASSWORD="F5I61fIAn1c7d0PG"
-OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
-OCP_USER="admin"
-oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true
-
-```
-
-
-=== 1. 部署 MinIO 作為 MLflow 的 artifacts 存儲
-```bash
-oc apply -f https://raw.githubusercontent.com/ryanzhang/redhat-ai-workshop-cluster2/refs/heads/update/d2/content/modules/ROOT/minio-dev.yaml
-
-oc expose svc/minio-svc --name=minio-s3 --port=9000 -n minio-store
-
-# 输出route地址，给到MINIO_HOST环境变量备用
-oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}'
-MINIO_HOST=$(oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}')
-
-# 输出MINIO_URL环境变量，打开URL可访问MinIO Web UI
-MINIO_URL=$(oc get route minio -n minio-store -o jsonpath='{.spec.host}')
-echo $MINIO_URL
-```
-[TIP]
+[NOTE]
 ====
-通过$MINIO_URL打开MinIO Web UI，若出现“Application is not available”，请注意将浏览器地址栏中的“https://”改为“http://”，并使用以下凭据登录：minioadmin/minioadmin
+ArgoCD 已為本 Lab 預建所有基礎環境：
+
+* MinIO（`s3-storage` namespace）— MLflow artifact 存儲，bucket `mlflow-artifacts` 已建立
+* EvalHub（`ws-eval` namespace）— 評估編排服務
+* MLflow（`redhat-ods-applications` namespace）— 實驗追蹤 UI
+
+無需手動創建 Namespace、部署 MinIO 或創建 Bucket。請確認以下環境已就緒後開始練習。
 ====
-
-==== 创建必要的Minio配置
-
-* 在Administror - Configuration - Region - Server Location中，输入openshift，点击save，创建region。
-
-此时，页面上方出现“The instance needs to be restarted for configuration changes to take effect.”，请点击restart，重启后，等待20秒左右，刷新页面即可（或许还需要手动改一下https到http）。
-
-* 在Administror - Identity - Users - Create a User, 用户名和密码，都输入openshift，Policy选中“consoleAdmin，diagnostics，readwrite”，然后点击 Save，即可。
-
-* 在Administror - Buckets - Create Bucket，输入Bucket Name：openshfit，点击Create Bucket即可。
-
-* 在Administror - Buckets - Create Bucket，输入Bucket Name：mlflow-artifacts，点击Create Bucket即可。
-
 
 === 2.配置 EvalHub 需要的 MLflow 集成
 
 RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。
 
-==== 1. 创建目标 Namespace 并开启TrustyAI
+==== 1. 开启TrustyAI
 
 ```bash
-oc new-project ai-eval-demo
-
 oc patch dsc default-dsc --type='merge' -p '{
   "spec": {
     "components": {
@@ -112,7 +79,7 @@ oc patch dsc default-dsc --type='merge' -p '{
 
 ==== 2.部署MLFlow并且**确认 MLflow Tracking URI**：
 
-* 检查集群内是否已部署 MLflow（例如在 `redhat-ods-applications` 或 `ai-eval-demo` 命名空间中）：
+* 检查集群内是否已部署 MLflow（例如在 `redhat-ods-applications` 或 `ws-eval` 命名空间中）：
 
 ```bash
 oc get svc,route -A | grep -i mlflow
@@ -140,7 +107,7 @@ redhat-ods-applications   service/odh-dashboard-mlflow-ui                       
 oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
   --from-literal=AWS_ACCESS_KEY_ID=openshift \
   --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
-  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio-svc.minio-store.svc.cluster.local:9000
+  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio-svc.s3-storage.svc.cluster.local:9000
 
 cat << 'EOF' | oc apply -f -
 apiVersion: mlflow.opendatahub.io/v1
@@ -199,7 +166,7 @@ image::image-mlflow-ui.png[image-mlflow-ui]
 
 === 3.配置 EvalHub 实例（CR）
 
-在 `ai-eval-demo` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
+在 `ws-eval` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
 
 ==== 创建EvalHub必须的数据库
 从软件目录中，搜索"postgresql"，选择"PostgreSQL"模版，点击"实例化模版"。
@@ -228,7 +195,7 @@ metadata:
   name: evalhub-db-credentials
 type: Opaque
 stringData:
-  db-url: "postgres://evalhub:password@postgresql.ai-eval-demo.svc.cluster.local:5432/evalhub"
+  db-url: "postgres://evalhub:password@postgresql.ws-eval.svc.cluster.local:5432/evalhub"
 EOF
 
 # 创建EvalHub CR
@@ -257,14 +224,14 @@ EOF
 应用并等待 EvalHub API 服务与 Provider Pod 就绪：
 
 ```bash
-oc get pods -n ai-eval-demo -l app=eval-hub
+oc get pods -n ws-eval -l app=eval-hub
 # 预期显示如下：
 NAME                      READY   STATUS    RESTARTS   AGE
 evalhub-b47cbf8bc-5xfl9   2/2     Running   0          57s
 
 # 打开evalhub页面
-oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}'
-HOST=$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
+oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}'
+HOST=$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
 
 ```
 
@@ -305,13 +272,13 @@ oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0，会禁�
 
 ```
 # 验证并查看lm_evaluation_harness中的所有可用基准（Benchmark）：
-oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- \
+oc exec -n ws-eval deploy/evalhub -c evalhub -- \
   grep -E "^(- id:|  name:|  category:|  description:)" /etc/evalhub/config/providers/lm_evaluation_harness.yaml
 ```
 
 ```
 # 如果嫌弃输出过长，可使用more分页查看：
-oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:" | more
+oc exec -n ws-eval deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:" | more
 
 ```
 
@@ -445,8 +412,8 @@ oc exec -n ai-eval-demo deploy/evalhub -c evalhub -- cat /etc/evalhub/config/pro
 ----
 { cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
 export CURL_CA_BUNDLE=~/ingress-ca.crt
-EH=https://$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ai-eval-demo")
+EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
 curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
 curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
 curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
@@ -490,7 +457,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: mlflow-client-role
-  namespace: ai-eval-demo
+  namespace: ws-eval
 rules:
   - apiGroups:
       - mlflow.kubeflow.org
@@ -509,11 +476,11 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: mlflow-default-sa-binding
-  namespace: ai-eval-demo
+  namespace: ws-eval
 subjects:
   - kind: ServiceAccount
     name: default
-    namespace: ai-eval-demo
+    namespace: ws-eval
 roleRef:
   kind: Role
   name: mlflow-client-role
@@ -529,7 +496,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: eval-output-pvc
-  namespace: ai-eval-demo
+  namespace: ws-eval
 spec:
   accessModes:
     - ReadWriteOnce
@@ -543,7 +510,7 @@ EOF
 
 ```
 # ================= 可自定义配置变量 =================
-NAMESPACE="ai-eval-demo"
+NAMESPACE="ws-eval"
 JOB_NAME="qwen25-eval-auto-mlflow"
 
 MODEL_NAME="qwen2-5-1-5b-instruct"
@@ -553,7 +520,7 @@ BASE_URL="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster
 TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
 
 MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
-MLFLOW_WORKSPACE="ai-eval-demo"
+MLFLOW_WORKSPACE="ws-eval"
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 MLFLOW_RUN_NAME="qwen25-1.5b-benchmark-eval"
 # ====================================================
@@ -702,8 +669,8 @@ EOF
 oc apply -f lmeval-mlflow-demo.yaml
 
 # 查看任务状态与评估进度
-oc get lmevaljob -n ai-eval-demo -w
-oc logs -f qwen25-eval-auto-mlflow -n ai-eval-demo
+oc get lmevaljob -n ws-eval -w
+oc logs -f qwen25-eval-auto-mlflow -n ws-eval
 # 预期结果
 Defaulted container "main" out of: main, mlflow-uploader, driver (init)
 /opt/app-root/src/lm_eval/filters/extraction.py:99: SyntaxWarning: invalid escape sequence '\s'
@@ -722,7 +689,7 @@ image::image-MLflow-lmevaljob-result.png[]
 
 
 == 練習 4：在MLFlow中解读評估指标
-从OpenShift首页中，点击右上角的 MLFlow 图标，进入 MLFlow UI，选择当前命名空间`ai-eval-demo` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，点击最新的 Run 进入详情页。
+从OpenShift首页中，点击右上角的 MLFlow 图标，进入 MLFlow UI，选择当前命名空间`ws-eval` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，点击最新的 Run 进入详情页。
 
 image::image-run-sample1.png[image-run-sample1]
 
@@ -759,7 +726,7 @@ image::image-run-sample1.png[image-run-sample1]
 * 为什么界面最下方 Duration 显示 310ms？Duration 是 MLflow 统计的 mlflow.start_run() 到结束的上报耗时（即 Python 脚本把结果写入 MLflow 数据库和 S3 桶只花了 0.31 秒），而 total_eval_time_sec 才是 lm_eval 实际执行模型推理的完整耗时。
 
 你可以修改limit: "500"为更小值，比如50，然后重新提交任务，观察值的变化。
-然后，在 MLFlow,通过选择当前命名空间`ai-eval-demo` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，然后直接点击Charts，查看各个指标的历史趋势对比。
+然后，在 MLFlow,通过选择当前命名空间`ws-eval` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，然后直接点击Charts，查看各个指标的历史趋势对比。
 
 image::image-mlflow-metrics.png[image-mlflow-metrics]
 
@@ -771,7 +738,7 @@ image::image-mlflow-metrics.png[image-mlflow-metrics]
 (注：如果 RHOAI 3.5 环境中通过 EvalHub REST API / UI 提交任务，直接在 EvalHub 界面中选择 Provider 为 `lm-evaluation-harness`，勾选 `arc_easy` / `truthfulqa_mc2`，并在 Tracking 配置中填入上述 `trackingUri` 和 `experimentName` 即可，底层会自动生成并调度该任务。)
 
 
-在 *Evaluations* 頁面（專案 `ai-eval-demo`）：
+在 *Evaluations* 頁面（專案 `ws-eval`）：
 
 * * 點擊 *Start evaluation run* → *Benchmark*，在 *Basic science Q&A* 卡片上點擊 *Select benchmark*。
 在Evaluations -> benchmarks页面中，搜索如下关键词：Basic science Q&A

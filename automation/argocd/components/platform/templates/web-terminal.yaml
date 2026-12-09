@@ -7,6 +7,8 @@ metadata:
   namespace: openshift-operators
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   name: web-terminal
   channel: {{ .Values.webTerminal.channel }}

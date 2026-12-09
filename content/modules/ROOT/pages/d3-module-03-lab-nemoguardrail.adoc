@@ -756,4 +756,4 @@ image::image-toxic-compare-dashboard.png[image-toxic-compare-dashboard]
 * （討論點，無標準答案）
 ====
 
-繼續至 xref:d3-module-05-lab-llmd-optional.adoc[【選修】llm-d 分散式推理]，或 xref:90-cleanup.adoc[環境清理]。
+繼續至 xref:d3-module-06-lab-llmd-optional.adoc[【選修】llm-d 分散式推理]，或 xref:90-cleanup.adoc[環境清理]。

@@ -108,14 +108,14 @@ oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -
 +
 [source,console,role=execute,subs=attributes+]
 ----
-helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n user-{user-user1} \
+helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n {gpuaas_borrow_namespace} \
   --set kind=Deployment \
   --set name=gpu-fake-gpu \
   --set replicas=1 \
   --set gpuCount=8 \
   --set gpuResourceType=nvidia.com/gpu \
   --set reserved=false \
-  | oc -n user-{user-user1} apply -f-
+  | oc -n {gpuaas_borrow_namespace} apply -f-
 ----
 +
 預期輸出：
@@ -131,7 +131,7 @@ deployment.apps/gpu-fake-gpu created
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc -n user-{user-user1} rollout status deployment/gpu-fake-gpu --timeout=120s
+oc -n {gpuaas_borrow_namespace} rollout status deployment/gpu-fake-gpu --timeout=120s
 ----
 +
 預期輸出：
@@ -147,7 +147,7 @@ deployment "gpu-fake-gpu" successfully rolled out
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc -n user-{user-user1} exec $(oc -n user-{user-user1} get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi
+oc -n {gpuaas_borrow_namespace} exec $(oc -n {gpuaas_borrow_namespace} get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi
 ----
 +
 您應該看到 8 張 NVIDIA GB200 NVL GPU 列在 `nvidia-smi` 的輸出表格中，每一行代表一張模擬 GPU。
@@ -163,19 +163,19 @@ oc get lq,cq,workload -A
 +
 [source,text,subs="attributes"]
 ----
-NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
-{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
+NAMESPACE                 NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+{gpuaas_borrow_namespace}   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
 
 NAMESPACE   NAME                                             COHORT       PENDING
             clusterqueue.kueue.x-k8s.io/unreserved           unreserved   0
 
-NAMESPACE      NAME                                                  QUEUE        ADMITTED   AGE
-{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s
+NAMESPACE                 NAME                                                  QUEUE        ADMITTED   AGE
+{gpuaas_borrow_namespace}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s
 ----
 +
 重點觀察：
 +
-* **LocalQueue** `unreserved` 在 `{user-user1}` 命名空間中有 1 個已接受的工作負載。
+* **LocalQueue** `unreserved` 在 `{gpuaas_borrow_namespace}` 命名空間中有 1 個已接受的工作負載。
 * **ClusterQueue** `unreserved` 屬於 `unreserved` Cohort，可與預約佇列共享 GPU 資源。
 * **Workload** 顯示 `ADMITTED=True`，表示 Kueue 已允許此工作負載使用 GPU。
 
@@ -185,7 +185,7 @@ image::qs-user1-workload-running.png[GPU Booking 顯示 8 張 GPU 被 {user-user
 
 === 驗證
 
-* Deployment `gpu-fake-gpu` 在 `user-{user-user1}` 命名空間中正常運行
+* Deployment `gpu-fake-gpu` 在 `{gpuaas_borrow_namespace}` 命名空間中正常運行
 * `nvidia-smi` 顯示 8 張 GPU 已分配
 * GPU Booking 頁面顯示 8/8 張 GPU 全部被占用
 
@@ -259,18 +259,18 @@ oc get lq,cq,workload -A
 +
 [source,text,subs="attributes"]
 ----
-NAMESPACE      NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
-{user-user1}   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
-{user-user2}   localqueue.kueue.x-k8s.io/reserved         {user-user2}   0         1
+NAMESPACE                  NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
+{gpuaas_borrow_namespace}   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
+{gpuaas_reserve_namespace}  localqueue.kueue.x-k8s.io/reserved         {user-user2}   0         1
 
 NAMESPACE   NAME                                             COHORT       PENDING
             clusterqueue.kueue.x-k8s.io/unreserved           unreserved   2
             clusterqueue.kueue.x-k8s.io/{user-user2}         unreserved   0
 
-NAMESPACE      NAME                                                          QUEUE        RESERVED IN    ADMITTED   AGE
-{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
-{user-user1}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
-{user-user2}   workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     {user-user2}   True       16s
+NAMESPACE                  NAME                                                          QUEUE        RESERVED IN    ADMITTED   AGE
+{gpuaas_borrow_namespace}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
+{gpuaas_borrow_namespace}   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
+{gpuaas_reserve_namespace}  workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     {user-user2}   True       16s
 ----
 +
 這個輸出顯示搶占（Preemption）正在發生：
@@ -306,7 +306,7 @@ oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc -n user-{user-user1} get pods
+oc -n {gpuaas_borrow_namespace} get pods
 ----
 +
 預期輸出：
@@ -348,7 +348,7 @@ image::qs-preemption-user1.png[GPU Booking 顯示搶占發生：{user-user2} 的
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc -n user-{user-user1} get pods
+oc -n {gpuaas_borrow_namespace} get pods
 ----
 +
 預期輸出：
@@ -380,7 +380,7 @@ image::qs-cancel-booking.png[GPU Booking 的 My Bookings 頁面顯示 Cancel All
 [source,console,role=execute,subs=attributes+]
 ----
 oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
-oc -n user-{user-user2} get cq,lq,hardwareprofile
+oc -n {gpuaas_reserve_namespace} get cq,lq,hardwareprofile
 ----
 +
 預期輸出：
@@ -416,7 +416,7 @@ oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc -n user-{user-user1} delete deployment gpu-fake-gpu
+oc -n {gpuaas_borrow_namespace} delete deployment gpu-fake-gpu
 ----
 +
 預期輸出：
@@ -442,7 +442,7 @@ oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc -n user-{user-user2} delete pvc fake-gpu-workbench-storage
+oc -n {gpuaas_reserve_namespace} delete pvc fake-gpu-workbench-storage
 ----
 +
 預期輸出：
@@ -454,8 +454,8 @@ persistentvolumeclaim "fake-gpu-workbench-storage" deleted
 
 === 驗證
 
-* `user-{user-user1}` 命名空間中沒有殘留的 Deployment
-* `user-{user-user2}` 命名空間中沒有殘留的 PVC
+* `{gpuaas_borrow_namespace}` 命名空間中沒有殘留的 Deployment
+* `{gpuaas_reserve_namespace}` 命名空間中沒有殘留的 PVC
 * GPU Booking 頁面的格子全部空白
 
 == 驗證檢查點

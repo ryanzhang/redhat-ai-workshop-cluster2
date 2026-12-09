@@ -5,6 +5,8 @@ metadata:
   name: redhat-ods-operator
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 ---
 apiVersion: operators.coreos.com/v1
 kind: OperatorGroup
@@ -13,6 +15,8 @@ metadata:
   namespace: redhat-ods-operator
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   upgradeStrategy: Default
 ---
@@ -23,10 +27,40 @@ metadata:
   namespace: redhat-ods-operator
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   name: rhods-operator
   channel: {{ .Values.rhoai.channel }}
   source: {{ .Values.rhoai.source }}
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
+---
+# DataScienceCluster: wave 5 — requires RHOAI Operator CRD (wave 0 Subscription).
+apiVersion: datasciencecluster.opendatahub.io/v1
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  components:
+    dashboard:
+      managementState: Managed
+    kserve:
+      managementState: Managed
+      serving:
+        managementState: Managed
+    modelregistry:
+      managementState: Managed
+    trustyai:
+      managementState: Managed
+      eval:
+        lmeval:
+          permitCodeExecution: allow
+          permitOnline: allow
+    mlflowoperator:
+      managementState: Managed
 {{- end }}

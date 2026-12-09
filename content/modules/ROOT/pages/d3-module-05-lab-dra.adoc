@@ -1,0 +1,177 @@
+= Lab 3-E：DRA GPU 共享配置（60 分鐘）
+:navtitle: DRA GPU 共享配置
+
+Kubernetes 1.32 引入了 **Dynamic Resource Allocation（DRA）**，提供比 `nvidia.com/gpu` 設備插件更細粒度的 GPU 分配方式。DRA 允許工作負載以宣告式方式請求 GPU 資源切片（MIG Slice、time-slice partition），並由資源驅動動態分配，無需節點標籤。
+
+本 Lab 在獨立節點上配置 DRA 模式（GPUCluster），與 Lab 3-A/3-B 使用的 ClusterPolicy（device plugin）模式並行運行，互不干擾。
+
+[IMPORTANT]
+====
+**ClusterPolicy（device plugin）和 GPUCluster（DRA）不能同時管理同一節點。**
+
+本 Lab 使用 `ws-dra-lab` 命名空間，由學員自行建立。叢集中其他節點繼續以 ClusterPolicy 模式運行（供 Lab 3-A、3-B、KServe InferenceService 使用）。
+====
+
+== 學習目標
+
+完成本 Lab 後，您將能夠：
+
+* 理解 DRA 與傳統設備插件的差異
+* 建立 `GPUCluster` CR，將指定節點切換到 DRA 模式
+* 使用 `ResourceClaim` 和 `ResourceClaimTemplate` 宣告 GPU 資源請求
+* 在 DRA 模式下部署使用 GPU 的 Pod，並觀察資源分配
+
+== 技術背景
+
+=== DRA vs 設備插件
+
+[cols="1,2,2",options="header"]
+|===
+| | 設備插件（ClusterPolicy） | DRA（GPUCluster）
+
+| Kubernetes 版本 | 1.10+ | 1.32+（GA）
+| 分配粒度 | 整張 GPU（`nvidia.com/gpu: 1`）| GPU Slice、MIG、時間切片
+| 請求方式 | Resource requests/limits | ResourceClaim / ResourceClaimTemplate
+| 動態分配 | 否（靜態標籤） | 是（驅動動態分配）
+| RHOAI 支援 | ✅ KServe InferenceService | 🔄 預覽中
+|===
+
+== 前置條件
+
+* 至少一個未被 ClusterPolicy 管理的工作節點（確認 `feature.node.kubernetes.io/pci-10de.present` 標籤存在）
+* 叢集管理員權限
+
+== 練習 1：建立 DRA 命名空間
+
+[IMPORTANT]
+====
+本 Lab 的命名空間由學員自行建立（與其他 Lab 不同）。
+====
+
+[source,console,role=execute,subs=attributes+]
+----
+oc new-project ws-dra-lab
+----
+
+== 練習 2：部署 GPUCluster（DRA 模式）
+
+GPUCluster CR 告訴 GPU Operator 以 DRA 模式管理指定節點上的 GPU。
+
+. 查詢可用的 GPU 節點：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc get nodes -l feature.node.kubernetes.io/pci-10de.present=true
+----
+
+. 建立 GPUCluster，指定 DRA 節點（將 `<node-name>` 替換為上面查到的節點名稱）：
++
+[source,console,role=execute,subs=attributes+]
+----
+cat << 'EOF' | oc apply -f -
+apiVersion: nvidia.com/v1alpha1
+kind: GPUCluster
+metadata:
+  name: gpu-dra-cluster
+  namespace: nvidia-gpu-operator
+spec:
+  driver:
+    enabled: true
+  resourceDriver:
+    enabled: true
+  nodeSelector:
+    kubernetes.io/hostname: <node-name>
+EOF
+----
+
+. 等待 GPUCluster 就緒：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc wait gpucluster/gpu-dra-cluster -n nvidia-gpu-operator --for=condition=Ready --timeout=300s
+----
+
+=== 驗證
+
+[source,console,role=execute,subs=attributes+]
+----
+oc get resourceslice -A | grep nvidia
+----
+
+預期看到 DRA 節點的 ResourceSlice 資源，表示 GPU 已被 DRA 驅動管理。
+
+== 練習 3：以 ResourceClaim 請求 GPU
+
+DRA 使用 `ResourceClaim` 替代傳統的 resource requests。
+
+. 建立 ResourceClaimTemplate（允許每個 Pod 動態分配一張 GPU Slice）：
++
+[source,console,role=execute,subs=attributes+]
+----
+cat << 'EOF' | oc apply -n ws-dra-lab -f -
+apiVersion: resource.k8s.io/v1beta1
+kind: ResourceClaimTemplate
+metadata:
+  name: gpu-slice-template
+spec:
+  spec:
+    devices:
+      requests:
+      - name: gpu
+        deviceClassName: nvidia.com/gpu
+EOF
+----
+
+. 部署使用 DRA GPU 的測試 Pod：
++
+[source,console,role=execute,subs=attributes+]
+----
+cat << 'EOF' | oc apply -n ws-dra-lab -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dra-gpu-test
+spec:
+  resourceClaims:
+  - name: gpu
+    resourceClaimTemplateName: gpu-slice-template
+  containers:
+  - name: test
+    image: nvcr.io/nvidia/cuda:12.9.1-base-ubi9
+    command: ["nvidia-smi"]
+    resources:
+      claims:
+      - name: gpu
+  restartPolicy: Never
+EOF
+----
+
+. 等待 Pod 完成並查看輸出：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc wait pod/dra-gpu-test -n ws-dra-lab --for=condition=Succeeded --timeout=120s
+oc logs pod/dra-gpu-test -n ws-dra-lab
+----
+
+=== 驗證
+
+* Pod 顯示 `Succeeded` 狀態
+* `nvidia-smi` 輸出顯示 GPU 已分配（DRA 模式）
+* `oc get resourceclaim -n ws-dra-lab` 顯示 claim 已分配
+
+== 驗證檢查點
+
+* DRA 和設備插件的主要差異是什麼？
+* 為什麼 DRA 模式和 ClusterPolicy 不能在同一節點共存？
+* ResourceClaim 和 resource limits 中的 `nvidia.com/gpu: 1` 有什麼區別？
+
+.參考答案
+[%collapsible]
+====
+* DRA 支援細粒度、動態分配（Slice、MIG partition），設備插件只能分配整張 GPU。
+* 兩者都要安裝自己的驅動程式和 DaemonSet，共存會導致衝突。
+* ResourceClaim 是由 DRA 驅動動態分配的資源物件，Pod 完成後自動釋放；`nvidia.com/gpu` 是靜態整數計數，由設備插件管理。
+====
+
+繼續至 xref:d3-module-06-lab-llmd-optional.adoc[Lab 3-F：llm-d 分散式推理【選修】]，或 xref:90-cleanup.adoc[環境清理]。

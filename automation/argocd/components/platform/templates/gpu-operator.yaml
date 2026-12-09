@@ -7,6 +7,8 @@ metadata:
   namespace: openshift-marketplace
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   displayName: Certified Operators (GPU operator)
   image: {{ .Values.gpuOperator.extraCatalogImage }}
@@ -23,6 +25,8 @@ metadata:
   name: nvidia-gpu-operator
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 ---
 apiVersion: operators.coreos.com/v1
 kind: OperatorGroup
@@ -31,6 +35,8 @@ metadata:
   namespace: nvidia-gpu-operator
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   targetNamespaces: [nvidia-gpu-operator]
 ---
@@ -41,6 +47,8 @@ metadata:
   namespace: nvidia-gpu-operator
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   name: gpu-operator-certified
   channel: {{ .Values.gpuOperator.channel }}
@@ -48,35 +56,17 @@ spec:
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
 ---
-# NVIDIADriver: loads the GPU kernel driver on nodes labelled by NFD.
-# ArgoCD will retry until the CRD exists (GPU Operator must be Succeeded first).
-apiVersion: nvidia.com/v1alpha1
-kind: NVIDIADriver
-metadata:
-  name: gpu-driver
-  namespace: nvidia-gpu-operator
-  labels:
-    app.kubernetes.io/part-of: {{ .Values.partOf }}
-spec:
-  driverType: gpu
-  repository: nvcr.io/nvidia
-  image: driver
-  version: "{{ .Values.gpuOperator.driverDigest }}"
-  nodeSelector:
-    feature.node.kubernetes.io/pci-10de.present: "true"
-  tolerations:
-  - key: nvidia.com/gpu
-    operator: Exists
-    effect: NoSchedule
----
 # ClusterPolicy: enables NVIDIA device plugin (nvidia.com/gpu resource).
 # Compatible with KServe InferenceService. Cannot coexist with GPUCluster (DRA).
+# Wave 5: requires GPU Operator CRD to be registered first (wave 0 Subscription).
 apiVersion: nvidia.com/v1
 kind: ClusterPolicy
 metadata:
   name: gpu-cluster-policy
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
 spec:
   operator:
     defaultRuntime: crio
@@ -86,11 +76,7 @@ spec:
       operator: Exists
       effect: NoSchedule
   driver:
-    # Keep enabled false and let NVIDIADriver/gpu-driver install the driver.
-    # useNvidiaDriverCRD must stay true. Without it the operator marks that
-    # CR disabled, and a GPU node added later never advertises nvidia.com/gpu.
-    enabled: false
-    useNvidiaDriverCRD: true
+    enabled: true
   toolkit:
     enabled: true
   devicePlugin:

@@ -5,6 +5,8 @@ metadata:
   name: openshift-nfd
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 ---
 apiVersion: operators.coreos.com/v1
 kind: OperatorGroup
@@ -13,6 +15,8 @@ metadata:
   namespace: openshift-nfd
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   targetNamespaces: [openshift-nfd]
 ---
@@ -23,6 +27,8 @@ metadata:
   namespace: openshift-nfd
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   name: nfd
   channel: {{ .Values.nfd.channel }}
@@ -30,6 +36,7 @@ spec:
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
 ---
+# NodeFeatureDiscovery: wave 5 — requires NFD Operator CRD (wave 0 Subscription).
 apiVersion: nfd.openshift.io/v1
 kind: NodeFeatureDiscovery
 metadata:
@@ -37,6 +44,8 @@ metadata:
   namespace: openshift-nfd
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
 spec:
   operand:
     imagePullPolicy: IfNotPresent
