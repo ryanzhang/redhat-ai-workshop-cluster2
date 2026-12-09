@@ -174,7 +174,7 @@ for username, password in [%s]:
     res = json.load(r.urlopen(r.Request(base + '/users?username=' + username, headers=hdrs), context=ctx))
     if any(u['username'] == username for u in res):
         print('user ' + username + ' already exists'); continue
-    body = json.dumps({'username': username, 'enabled': True, 'credentials': [{'type': 'password', 'value': password, 'temporary': False}]}).encode()
+    body = json.dumps({'username': username, 'enabled': True, 'emailVerified': True, 'firstName': username, 'lastName': 'Workshop', 'email': username + '@workshop.local', 'requiredActions': [], 'credentials': [{'type': 'password', 'value': password, 'temporary': False}]}).encode()
     try:
         r.urlopen(r.Request(base + '/users', body, hdrs, method='POST'), context=ctx)
         print('created user ' + username)
