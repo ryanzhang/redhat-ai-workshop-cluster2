@@ -48,4 +48,4 @@ asciidoc:
     openshift_console_url: 'https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com'
     openshift_ai_url: 'https://rh-ai.apps.%GUID%.sandbox.opentlc.com'
     showroom_namespace: 'workshop-showroom'
-    lab_repo_url: 'https://github.com/hultzj/rhoai-3day-field-workshop'
+    lab_repo_url: 'https://github.com/ryanzhang/redhat-ai-workshop-cluster2'
