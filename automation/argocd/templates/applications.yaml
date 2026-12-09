@@ -61,6 +61,8 @@ spec:
     - /spec/components/trainer
     - /spec/components/trainingoperator
     - /spec/components/workbenches
+    - /spec/components/modelregistry/registriesNamespace
+    - /spec/components/trustyai/mcpGuardrailsMode
   - group: dscinitialization.opendatahub.io
     kind: DSCInitialization
     jsonPointers:
