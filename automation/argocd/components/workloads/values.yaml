@@ -18,7 +18,7 @@ minio:
   buckets:
     - mlflow-artifacts
     - openshift
-  mcImage: quay.io/minio/mc:RELEASE.2024-11-21T17-21-54Z
+  mcImage: quay.io/howang/minio-standard:latest
 
 servingRuntime:
   enabled: true
