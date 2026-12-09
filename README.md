@@ -1,7 +1,5 @@
 # Red Hat AI 3-Day Field Enablement Workshop
 
-Click [https://ryanzhang.github.io/rhoai-3day-field-workshop/modules/index.html](https://ryanzhang.github.io/redhat-ai-workshop-cluster2/index.html) to view the showroom 
-
 - **RHDP:** order *Field Sourced Content - OpenShift Base* (multinode, OpenShift AI base workload) with
   *Existing Gitops Repo?* checked: GitOps Repo `https://github.com/ryanzhang/redhat-ai-workshop-cluster2`,
 

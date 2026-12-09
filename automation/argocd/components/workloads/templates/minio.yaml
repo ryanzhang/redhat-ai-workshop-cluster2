@@ -50,9 +50,10 @@ spec:
                 sleep 2
               done
               {{- range .Values.minio.users }}
+              {{- $userName := .name }}
               mc admin user add local {{ .name }} {{ .password }} 2>/dev/null || true
               {{- range .policies }}
-              mc admin policy attach local {{ . }} --user {{ $.name }} 2>/dev/null || true
+              mc admin policy attach local {{ . }} --user {{ $userName }} 2>/dev/null || true
               {{- end }}
               {{- end }}
               {{- range .Values.minio.buckets }}
