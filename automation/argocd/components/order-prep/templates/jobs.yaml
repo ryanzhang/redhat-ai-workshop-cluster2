@@ -144,3 +144,42 @@ json.dump(m, sys.stdout)
 ` .Values.gpu.instanceType (int .Values.gpu.volumeSize) .Values.partOf }}
 {{- include "orderprep.job" (dict "root" . "name" "add-gpu-node" "script" $gpu) }}
 {{- end }}
+{{- $pyUsers := list }}
+{{- range .Values.sso.users }}
+{{- $pyUsers = append $pyUsers (printf "('%s', '%s')" .username .password) }}
+{{- end }}
+{{- $sso := printf `
+KC_URL=%s
+REALM=%s
+NS=%s
+SECRET=%s
+export KC_URL REALM
+
+KC_ADMIN=$(oc get secret "$SECRET" -n "$NS" -o jsonpath='{.data.username}' | base64 -d)
+KC_PASS=$(oc get secret "$SECRET" -n "$NS" -o jsonpath='{.data.password}' | base64 -d)
+
+export TOKEN=$(python3 -c "
+import urllib.request as r, urllib.parse, json, ssl
+ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+d = urllib.parse.urlencode({'client_id':'admin-cli','username':'$KC_ADMIN','password':'$KC_PASS','grant_type':'password'}).encode()
+print(json.load(r.urlopen(r.Request('$KC_URL/realms/master/protocol/openid-connect/token', d), context=ctx))['access_token'])
+")
+
+python3 -c "
+import urllib.request as r, json, ssl, sys, os
+ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+hdrs = {'Authorization': 'Bearer ' + os.environ['TOKEN'], 'Content-Type': 'application/json'}
+base = os.environ['KC_URL'] + '/admin/realms/' + os.environ['REALM']
+for username, password in [%s]:
+    res = json.load(r.urlopen(r.Request(base + '/users?username=' + username, headers=hdrs), context=ctx))
+    if any(u['username'] == username for u in res):
+        print('user ' + username + ' already exists'); continue
+    body = json.dumps({'username': username, 'enabled': True, 'credentials': [{'type': 'password', 'value': password, 'temporary': False}]}).encode()
+    try:
+        r.urlopen(r.Request(base + '/users', body, hdrs, method='POST'), context=ctx)
+        print('created user ' + username)
+    except r.error.HTTPError as e:
+        print('failed ' + username + ': ' + str(e.read()), file=sys.stderr); sys.exit(1)
+"
+` .Values.sso.serviceUrl .Values.sso.realm .Values.sso.namespace .Values.sso.adminSecretName (join ", " $pyUsers) }}
+{{- include "orderprep.job" (dict "root" . "name" "create-sso-users" "script" $sso) }}

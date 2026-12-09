@@ -30,6 +30,27 @@ metadata:
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ .Values.partOf }}-order-prep}
 subjects:
   - {kind: ServiceAccount, name: order-prep, namespace: {{ .Values.namespace }}}
+---
+# Read the Keycloak admin secret to call the Admin REST API for user creation.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Values.partOf }}-order-prep-sso
+  namespace: {{ .Values.sso.namespace }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ .Values.sso.adminSecretName }}]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Values.partOf }}-order-prep-sso
+  namespace: {{ .Values.sso.namespace }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ .Values.partOf }}-order-prep-sso}
+subjects:
+  - {kind: ServiceAccount, name: order-prep, namespace: {{ .Values.namespace }}}
 {{- if .Values.gpu.enabled }}
 ---
 # Read the worker MachineSets and create the GPU one, in openshift-machine-api only.

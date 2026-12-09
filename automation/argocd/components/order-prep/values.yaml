@@ -11,3 +11,14 @@ gpu:
   enabled: true
   instanceType: g6.2xlarge
   volumeSize: 200
+
+sso:
+  namespace: keycloak
+  realm: sso
+  adminSecretName: keycloak-initial-admin
+  serviceUrl: https://keycloak-service.keycloak.svc:8443
+  users:
+    - username: user1
+      password: openshift
+    - username: user2
+      password: openshift
