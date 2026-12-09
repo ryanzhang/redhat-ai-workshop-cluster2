@@ -28,6 +28,22 @@ catalog for the GPU Operator and NFD; RHCL next to an existing standalone Author
   lab's Subscriptions installed (and the dependency operators OLM added with them), and the
   namespaces the lab created. It is safe to re-run if it stops part way.
 
+## Lab Namespaces
+
+All namespaces are pre-created by ArgoCD. Students do not need to create them manually.
+
+| Namespace | Lab | 用途 | ArgoCD 管理 |
+|-----------|-----|------|------------|
+| `ws-model-onboarding` | 全部 | Qwen2.5-1.5B InferenceService | ✅ |
+| `ws-eval` | Lab 2-B | EvalHub（平台共用） | ✅ |
+| `s3-storage` | Lab 2-B | MinIO（MLflow artifacts 存储） | ✅ |
+| `rhoai-model-registries` | Lab 2-A | Model Registry（RHOAI 自建） | 🔄 |
+| `ws-gpu-lab` | Lab 3-A | GPU 共享策略練習 | ✅ |
+| `ws-kueue1` | Lab 3-B | Kueue user1（借用者）工作負載 | ✅ |
+| `ws-kueue2` | Lab 3-B | Kueue user2（預約者）工作負載 | ✅ |
+| `ws-guard` | Lab 3-C | NemoGuardrail runtime（平台共用） | ✅ |
+| `ws-dra-lab` | Lab 3-E | DRA 配置練習（學員自建） | ❌ |
+
 ## Repository layout
 
 | Path | What |
