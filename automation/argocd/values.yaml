@@ -48,5 +48,10 @@ deployer:
   domain: ""
   apiUrl: ""
 
+workloads:
+  enabled: true
+  namespace: ws-model-onboarding
+  values: {}
+
 fieldContent:
   deploymentType: helm

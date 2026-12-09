@@ -1,0 +1,59 @@
+partOf: field-content
+
+namespaces:
+  - ws-model-onboarding
+  - s3-storage
+  - ws-eval
+  - ws-guard
+  - ws-kueue1
+  - ws-kueue2
+
+minio:
+  enabled: true
+  namespace: s3-storage
+  image: quay.io/howang/minio-standard:latest
+  storageSize: 10Gi
+  rootUser: minioadmin
+  rootPassword: minioadmin
+  buckets:
+    - mlflow-artifacts
+    - openshift
+  mcImage: quay.io/minio/mc:RELEASE.2024-11-21T17-21-54Z
+
+servingRuntime:
+  enabled: true
+  namespace: ws-model-onboarding
+  name: vllm-qwen
+  image: "registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:4c2ac1728091ff8f6fbd83f01c014041f27fc9b30219d18f9c73abc3db9ddaa1"
+  args:
+    gpuMemoryUtilization: "0.5"
+    maxModelLen: "4096"
+  resources:
+    requests:
+      cpu: "2"
+      memory: 6Gi
+    limits:
+      cpu: "4"
+      memory: 8Gi
+
+inferenceService:
+  enabled: true
+  namespace: ws-model-onboarding
+  name: qwen2-5-1-5b-instruct
+  storageUri: "oci://quay.io/rh-demos/modelcar-qwen2-5-1-5b-instruct:1.0"
+  resources:
+    requests:
+      cpu: "2"
+      memory: 6Gi
+      gpu: "1"
+    limits:
+      cpu: "4"
+      memory: 8Gi
+      gpu: "1"
+
+evalHub:
+  enabled: true
+  namespace: ws-eval
+  name: evalhub
+  database:
+    type: sqlite

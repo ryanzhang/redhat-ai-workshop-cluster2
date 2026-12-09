@@ -1,0 +1,5 @@
+apiVersion: v2
+name: workloads
+description: Workshop workloads — MinIO, EvalHub, ServingRuntime, InferenceService
+type: application
+version: 0.1.0

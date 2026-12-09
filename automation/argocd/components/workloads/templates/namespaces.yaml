@@ -1,0 +1,11 @@
+{{- range .Values.namespaces }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ . }}
+  labels:
+    app.kubernetes.io/part-of: {{ $.Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+{{- end }}

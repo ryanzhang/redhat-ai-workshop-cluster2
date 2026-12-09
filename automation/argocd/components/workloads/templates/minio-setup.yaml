@@ -1,0 +1,33 @@
+{{- if .Values.minio.enabled }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: minio-bucket-setup
+  namespace: {{ .Values.minio.namespace }}
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mc
+          image: {{ .Values.minio.mcImage }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              until mc alias set minio http://minio.{{ .Values.minio.namespace }}.svc.cluster.local:9000 \
+                {{ .Values.minio.rootUser }} {{ .Values.minio.rootPassword }}; do
+                echo "MinIO not ready, retrying in 5s..."
+                sleep 5
+              done
+              {{- range .Values.minio.buckets }}
+              mc mb --ignore-existing minio/{{ . }}
+              {{- end }}
+              echo "All buckets created."
+{{- end }}

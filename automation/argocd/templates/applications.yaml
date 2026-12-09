@@ -49,7 +49,6 @@ spec:
     - /spec/components/kserve/wva
     - /spec/components/kserve/rawDeploymentServiceConfig
     - /spec/components/kserve/modelsAsService
-    - /spec/components/aigateway
     - /spec/components/aipipelines
     - /spec/components/feastoperator
     - /spec/components/kueue
@@ -98,6 +97,34 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .Values.orderPrep.namespace }}
+{{- include "lab.syncPolicy" . }}
+{{- end }}
+{{- if .Values.workloads.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .Release.Name }}-workloads
+  namespace: {{ .Values.argocd.namespace }}
+  labels:
+    demo.redhat.com/application: field-content
+    app.kubernetes.io/part-of: {{ .Release.Name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.argocd.project }}
+  source:
+    repoURL: {{ $repo }}
+    targetRevision: {{ .Values.gitops.revision | quote }}
+    path: {{ .Values.gitops.basePath }}/components/workloads
+    helm:
+      valuesObject:
+        {{- toYaml (merge (dict "partOf" .Release.Name) .Values.workloads.values) | nindent 8 }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Values.workloads.namespace }}
 {{- include "lab.syncPolicy" . }}
 {{- end }}
 {{- if .Values.showroom.enabled }}

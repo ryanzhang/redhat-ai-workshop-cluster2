@@ -1,6 +1,7 @@
 www
 node_modules
 plan
+report/
 
 history/
 prep/**/models/

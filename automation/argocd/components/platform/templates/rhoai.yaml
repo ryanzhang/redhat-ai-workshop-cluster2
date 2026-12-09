@@ -80,5 +80,9 @@ spec:
           permitCodeExecution: allow
           permitOnline: allow
     mlflowoperator:
-      managementState: Removed
+      managementState: Managed
+    aigateway:
+      managementState: Managed
+      modelsAsAService:
+        managementState: Managed
 {{- end }}

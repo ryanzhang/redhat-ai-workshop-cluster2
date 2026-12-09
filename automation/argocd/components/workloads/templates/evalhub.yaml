@@ -1,0 +1,16 @@
+{{- if .Values.evalHub.enabled }}
+---
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: {{ .Values.evalHub.name }}
+  namespace: {{ .Values.evalHub.namespace }}
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  database:
+    type: {{ .Values.evalHub.database.type }}
+{{- end }}

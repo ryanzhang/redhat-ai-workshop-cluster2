@@ -1,0 +1,46 @@
+{{- if .Values.servingRuntime.enabled }}
+---
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  name: {{ .Values.servingRuntime.name }}
+  namespace: {{ .Values.servingRuntime.namespace }}
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  multiModel: false
+  supportedModelFormats:
+    - name: vLLM
+      autoSelect: true
+  containers:
+    - name: kserve-container
+      image: {{ .Values.servingRuntime.image }}
+      command: ["python", "-m", "vllm.entrypoints.openai.api_server"]
+      args:
+        - "--model=/mnt/models"
+        - "--served-model-name={{`{{.Name}}`}}"
+        - "--port=8080"
+        - "--gpu-memory-utilization={{ .Values.servingRuntime.args.gpuMemoryUtilization }}"
+        - "--max-model-len={{ .Values.servingRuntime.args.maxModelLen }}"
+      env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+      resources:
+        requests:
+          cpu: {{ .Values.servingRuntime.resources.requests.cpu | quote }}
+          memory: {{ .Values.servingRuntime.resources.requests.memory }}
+        limits:
+          cpu: {{ .Values.servingRuntime.resources.limits.cpu | quote }}
+          memory: {{ .Values.servingRuntime.resources.limits.memory }}
+      volumeMounts:
+        - name: shm
+          mountPath: /dev/shm
+  volumes:
+    - name: shm
+      emptyDir:
+        medium: Memory
+        sizeLimit: 2Gi
+{{- end }}

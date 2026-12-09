@@ -1,0 +1,37 @@
+{{- if .Values.inferenceService.enabled }}
+---
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: {{ .Values.inferenceService.name }}
+  namespace: {{ .Values.inferenceService.namespace }}
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    networking.kserve.io/visibility: exposed
+    serving.kserve.io/deploymentMode: RawDeployment
+    argocd.argoproj.io/sync-wave: "10"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  predictor:
+    deploymentStrategy:
+      type: Recreate
+    model:
+      runtime: {{ .Values.servingRuntime.name }}
+      modelFormat:
+        name: vLLM
+      storageUri: {{ .Values.inferenceService.storageUri | quote }}
+      resources:
+        requests:
+          cpu: {{ .Values.inferenceService.resources.requests.cpu | quote }}
+          memory: {{ .Values.inferenceService.resources.requests.memory }}
+          nvidia.com/gpu: {{ .Values.inferenceService.resources.requests.gpu | quote }}
+        limits:
+          cpu: {{ .Values.inferenceService.resources.limits.cpu | quote }}
+          memory: {{ .Values.inferenceService.resources.limits.memory }}
+          nvidia.com/gpu: {{ .Values.inferenceService.resources.limits.gpu | quote }}
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+{{- end }}
