@@ -42,6 +42,10 @@ showroom:
     repoUrl: https://github.com/rhpds/field-sourced-content-template.git
     revision: 24ab4baf372d3dbe6b31a7532f8ad8683b5a22c6
     path: examples/helm/components/showroom
+  # Git ref (branch, tag, or commit hash) for the content repo. Changing this value triggers
+  # a Deployment rolling update so the showroom pod re-clones and rebuilds the site.
+  # Set to a specific commit hash after pushing content changes to force a reload.
+  contentRevision: "main"
   # Unused while terminal is false; pinned anyway so turning it on cannot pull a moving tag.
   terminalImage: quay.io/rhpds/openshift-showroom-terminal-ocp:4.22-2026-09-14-060546@sha256:c0a85c5b62a9081208f44b01dfbe4a411369dbe42079a3d6fe2312824e4a1054
 
