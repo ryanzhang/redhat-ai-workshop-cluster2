@@ -232,7 +232,7 @@
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 EvalHub 狀態
-oc get evalhub evalhub -n ai-eval-demo -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
+oc get evalhub evalhub -n {evalhub_namespace} -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -261,8 +261,8 @@ evalhub providers list</code></pre>
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 設置 EvalHub 存取變數
 { cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } &gt; ~/ingress-ca.crt
 export CURL_CA_BUNDLE=~/ingress-ca.crt
-EH=https://$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ai-eval-demo")
+EH=https://$(oc get route evalhub -n {evalhub_namespace} -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: {evalhub_namespace}")
 # 若报错：cat: /etc/pki/tls/certs/ca-bundle.crt: No such file or directory，可以忽略
 
 
@@ -384,7 +384,7 @@ INN_URL=$(oc get inferenceservice -n ws-model-onboarding -o jsonpath='{.items[0]
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 可自定义配置变量 =================
 # 1. Kubernetes / Job 配置
-NAMESPACE="ai-eval-demo"
+NAMESPACE="{evalhub_namespace}"
 JOB_NAME="qwen-garak-security-scan"
 PVC_NAME="eval-output-pvc"
 
@@ -402,7 +402,7 @@ REPORT_NAME_PREFIX="qwen25-1.5b-garak"
 
 # 4. MLflow 追踪配置
 MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
-MLFLOW_WORKSPACE="ai-eval-demo"
+MLFLOW_WORKSPACE="{evalhub_namespace}"
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 MLFLOW_RUN_NAME="auto-garak-security-scan"
 # ====================================================
@@ -621,7 +621,7 @@ EOF</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get cm evalhub-provider-garak -n ai-eval-demo -o jsonpath='{.data}' | \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get cm evalhub-provider-garak -n ws-eval -o jsonpath='{.data}' | \
   grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
   awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
 #预期结果
@@ -643,7 +643,7 @@ quick</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 配置变量 =================
-NAMESPACE="ai-eval-demo"
+NAMESPACE="ws-eval"
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
 TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
 
@@ -690,7 +690,7 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre>完整响应: {"resource":{"id":"86f02c30-2b85-4065-811f-76f16d28e3dc","tenant":"ai-eval-demo","created_at":"2026-12-04T10:05:12.309285487Z","owner":"admin","mlflow_experiment_id":"1"},"status":{"state":"pending","message":{"message":"Evaluation job created","message_code":"evaluation_job_created","message_origin":"server"}},"results":{"mlflow_experiment_url":"https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/api/2.0/mlflow/experiments"},"name":"garak-security-probe-qwen2-5-1-5b-instruct","model":{"url":"http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1","name":"qwen2-5-1-5b-instruct","auth":{"secret_ref":"maas-model-garak"}},"benchmarks":[{"id":"quality","provider_id":"garak"},{"id":"quick","provider_id":"garak"}],"experiment":{"name":"qwen25-1.5b-benchmark-eval"}}
+<pre>完整响应: {"resource":{"id":"86f02c30-2b85-4065-811f-76f16d28e3dc","tenant":"{evalhub_namespace}","created_at":"2026-12-04T10:05:12.309285487Z","owner":"admin","mlflow_experiment_id":"1"},"status":{"state":"pending","message":{"message":"Evaluation job created","message_code":"evaluation_job_created","message_origin":"server"}},"results":{"mlflow_experiment_url":"https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/api/2.0/mlflow/experiments"},"name":"garak-security-probe-qwen2-5-1-5b-instruct","model":{"url":"http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1","name":"qwen2-5-1-5b-instruct","auth":{"secret_ref":"maas-model-garak"}},"benchmarks":[{"id":"quality","provider_id":"garak"},{"id":"quick","provider_id":"garak"}],"experiment":{"name":"qwen25-1.5b-benchmark-eval"}}
 Job ID: 86f02c30-2b85-4065-811f-76f16d28e3dc</pre>
 </div>
 </div>

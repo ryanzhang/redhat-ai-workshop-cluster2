@@ -234,7 +234,7 @@
 <td class="content">
 <div class="paragraph">
 <p><strong>目前身份：<code>admin</code></strong>（叢集管理員）<br>
-請用 <code>admin</code> 和密碼 <code>%password%</code> 登入 OpenShift Console：<code><a href="https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com" class="bare">https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com</a></code></p>
+請用 <code>admin</code> 和密碼 <code>openshift</code> 登入 OpenShift Console：<code><a href="https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com" class="bare">https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com</a></code></p>
 </div>
 </td>
 </tr>
@@ -356,7 +356,7 @@
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p %password%</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p openshift</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -510,7 +510,7 @@ ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   Tr
 <td class="content">
 <div class="paragraph">
 <p><strong>目前身份：<code>user2</code></strong><br>
-請用 <code>user2</code> 和密碼 <code>%password%</code> 登入 OpenShift Console：<code><a href="https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com" class="bare">https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com</a></code></p>
+請用 <code>user2</code> 和密碼 <code>openshift</code> 登入 OpenShift Console：<code><a href="https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com" class="bare">https://console-openshift-console.apps.%GUID%.sandbox.opentlc.com</a></code></p>
 </div>
 </td>
 </tr>
@@ -558,7 +558,7 @@ ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   Tr
 <p><code><a href="https://rh-ai.apps.%GUID%.sandbox.opentlc.com" class="bare">https://rh-ai.apps.%GUID%.sandbox.opentlc.com</a></code></p>
 </div>
 <div class="paragraph">
-<p>用 <code>user2</code> 和密碼 <code>%password%</code> 登入。</p>
+<p>用 <code>user2</code> 和密碼 <code>openshift</code> 登入。</p>
 </div>
 </li>
 <li>
@@ -612,7 +612,7 @@ ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   Tr
 <p>在 Web Terminal 以 <code>user2</code> 登入 CLI：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p %password%</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p openshift</code></pre>
 </div>
 </div>
 </li>
@@ -701,7 +701,7 @@ ws-kueue2  workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p %password%</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p openshift</code></pre>
 </div>
 </div>
 </td>
@@ -847,7 +847,7 @@ gpu-fake-gpu-54959878d8-4gknt   1/1     Running   0          2m</code></pre>
 <p>以 <code>user2</code> 在 CLI 確認 Kueue 資源已清除：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p %password%
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p openshift
 oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 </div>
 </div>
@@ -901,7 +901,7 @@ oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p %password%</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user1 -p openshift</code></pre>
 </div>
 </div>
 </td>
@@ -943,7 +943,7 @@ oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p %password%</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p openshift</code></pre>
 </div>
 </div>
 </td>

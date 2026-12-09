@@ -221,12 +221,7 @@
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">OCP_PASSWORD="F5I61fIAn1c7d0PG"
-OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
-OCP_USER="admin"
-oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true
-
-new-project ws-guard &gt;/dev/null 2&gt;&amp;1 || oc project ws-guard
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">new-project ws-guard &gt;/dev/null 2&gt;&amp;1 || oc project ws-guard
 NAMESPACE="ws-guard"
 
 oc apply -n ws-guard -f - &lt;&lt;'EOF'
@@ -766,20 +761,20 @@ curl -sk -X POST $GUARDRAILS_ROUTE/v1/chat/completions \
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 命名空间与资源变量 =================
 GUARD_NS="ws-guard"
-EVAL_NS="ai-eval-demo"
+EVAL_NS="{evalhub_namespace}"
 SA_NAME="nemo-guardrails-service-account"
 GUARD_SVC="nemo-standard-guardrails"
 # ====================================================
 
-# 1. 确保调用方命名空间 (ai-eval-demo) 存在该 ServiceAccount
+# 1. 确保调用方命名空间 ({evalhub_namespace}) 存在该 ServiceAccount
 oc create sa "${SA_NAME}" -n "${EVAL_NS}" --dry-run=client -o yaml | oc apply -f -
 
-# 2. 在 NeMo 所在的 ws-guard 命名空间中，授予 ai-eval-demo 的 SA (及 default SA) view 权限
+# 2. 在 NeMo 所在的 ws-guard 命名空间中，授予 {evalhub_namespace} 的 SA (及 default SA) view 权限
 #    (OpenShift OAuth Proxy 依据此权限放行跨命名空间访问)
 oc policy add-role-to-user view "system:serviceaccount:${EVAL_NS}:${SA_NAME}" -n "${GUARD_NS}"
 oc policy add-role-to-user view "system:serviceaccount:${EVAL_NS}:default" -n "${GUARD_NS}"
 
-# 3. 从 ai-eval-demo 为该 SA 签发长效 Token
+# 3. 从 {evalhub_namespace} 为该 SA 签发长效 Token
 USER_TOKEN=$(oc create token "${SA_NAME}" -n "${EVAL_NS}" --duration=836h)
 
 # 4. 验证该 Token 能否访问 ws-guard 下的 NeMo Guardrails (预期返回 200)
@@ -792,7 +787,7 @@ oc run curl-token-check --rm -i --restart=Never \
   -H "Authorization: Bearer ${USER_TOKEN}" \
   "https://${GUARD_SVC}.${GUARD_NS}.svc.cluster.local:${GUARD_PORT}/v1/rails/configs"
 
-# 5. 获取集群内部 Service CA 证书并重建 ai-eval-demo 下的 api-token-secret
+# 5. 获取集群内部 Service CA 证书并重建 {evalhub_namespace} 下的 api-token-secret
 CA_CRT=$(oc get configmap openshift-service-ca.crt -n "${EVAL_NS}" -o jsonpath='{.data.service-ca\.crt}')
 
 oc delete secret api-token-secret -n "${EVAL_NS}" --ignore-not-found

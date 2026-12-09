@@ -250,14 +250,7 @@
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 如果有必要，请重新登录集群
-OCP_PASSWORD="${OCP_PASSWORD:?Set OCP_PASSWORD before continuing}"
-OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
-OCP_USER="admin"
-oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true
-
-
-oc get cm evalhub-provider-guidellm -n ai-eval-demo -o jsonpath='{.data}' | \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get cm evalhub-provider-guidellm -n ws-eval -o jsonpath='{.data}' | \
   grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
   awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
 #预期结果
@@ -321,7 +314,7 @@ throughput</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 配置变量 =================
-NAMESPACE="ai-eval-demo"
+NAMESPACE="ws-eval"
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
 TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
 
@@ -378,7 +371,7 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 <pre>{
   "resource": {
     "id": "bd5bfe57-4756-4809-9255-16c98e7d000a",
-    "tenant": "ai-eval-demo",
+    "tenant": "{evalhub_namespace}",
     "created_at": "2026-12-07T10:05:22.85300154Z",
     "owner": "admin",
     "mlflow_experiment_id": "1"
@@ -424,7 +417,7 @@ Job ID: bd5bfe57-4756-4809-9255-16c98e7d000a</pre>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">NAMESPACE="ai-eval-demo"
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">NAMESPACE="{evalhub_namespace}"
 EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
 TOKEN=$(oc whoami -t)
 H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
