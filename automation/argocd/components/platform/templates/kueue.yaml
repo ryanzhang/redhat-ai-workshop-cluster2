@@ -34,4 +34,18 @@ spec:
   source: {{ .Values.kueue.source }}
   sourceNamespace: openshift-marketplace
   installPlanApproval: Automatic
+---
+# Kueue CR triggers the operator to install Kueue itself (kueue.x-k8s.io CRDs + controllers).
+# wave 5: Subscription (wave 0) must be fully installed before creating this CR.
+apiVersion: kueue.openshift.io/v1
+kind: Kueue
+metadata:
+  name: cluster
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementState: Managed
 {{- end }}

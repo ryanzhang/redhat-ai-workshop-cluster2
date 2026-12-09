@@ -1,7 +1,7 @@
 # Values for the Showroom automation repository's vendored chart 0.0.80.
 # Install the chart directly so the original all-worker labeling Job is excluded.
 environment:
-  openshift: false
+  openshift: true
 
 gpuOperator:
   enabled: false

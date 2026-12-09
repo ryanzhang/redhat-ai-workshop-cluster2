@@ -27,6 +27,23 @@ patches:
       - op: add
         path: /metadata/namespace
         value: gpu-operator
+  # Isolate fake device-plugin to fakegpu CPU nodes only — never touch the real GPU node.
+  # Real GPU node has nvidia.com/gpu.deploy.device-plugin=true (chart default selector),
+  # which would cause fake device-plugin to co-exist with NVIDIA GPU Operator there.
+  - target:
+      kind: DaemonSet
+      name: device-plugin
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/nodeSelector
+        value:
+          gpulab.example.com/pool: showroom
+      - op: replace
+        path: /spec/template/spec/tolerations
+        value:
+          - key: gpulab.example.com/pool
+            value: showroom
+            effect: NoSchedule
   - target:
       kind: Service
     patch: |-
