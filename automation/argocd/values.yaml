@@ -33,6 +33,8 @@ platform:
 showroom:
   enabled: true
   namespace: workshop-showroom
+  # Private repo HTTPS clone URL with PAT; defaults to gitops.repoUrl if empty.
+  contentRepoUrl: "https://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@github.com/ryanzhang/redhat-ai-workshop-cluster2.git"
   # Off: participants are cluster-admins, and the Showroom URL has no login.
   terminal: false
   # Upstream chart, referenced (not copied) and pinned to a commit.

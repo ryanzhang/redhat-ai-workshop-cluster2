@@ -186,7 +186,7 @@ spec:
         showroom:
           namespace: {{ .Values.showroom.namespace }}
           content:
-            repoUrl: {{ $repo | quote }}
+            repoUrl: {{ .Values.showroom.contentRepoUrl | default $repo | quote }}
             repoRef: {{ .Values.gitops.revision | quote }}
           terminal:
             enabled: {{ .Values.showroom.terminal }}
