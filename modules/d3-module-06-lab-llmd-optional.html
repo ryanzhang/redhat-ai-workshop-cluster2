@@ -186,7 +186,7 @@
 <h2 id="_技術背景"><a class="anchor" href="#_技術背景"></a>技術背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過護欄實驗建立的 <code>shared-l40s</code> 共享一塊 L40S。<code>--gpu-memory-utilization=0.40 --max-model-len=8192 --enable-prefix-caching</code> 把每個副本的顯存目標降下來，這樣第二個副本才起得來。具體占多少顯存，以這次啟動日誌為準。</p>
+<p>EPP 的評分是多個插件評分器的加權總和：隊列長度、KV cache 利用率、近似前綴緩存匹配，以及針對無 Pod 曾處理過的 prompt 的最近最少使用（LRU）打破平局機制。兩個副本通過護欄實驗建立的 <code>shared-l4</code> 共享一塊 L4。<code>--gpu-memory-utilization=0.40 --max-model-len=8192 --enable-prefix-caching</code> 把每個副本的顯存目標降下來，這樣第二個副本才起得來。具體占多少顯存，以這次啟動日誌為準。</p>
 </div>
 <div class="admonitionblock note">
 <table>
@@ -224,16 +224,16 @@
 <h2 id="_練習_1確認單副本還在"><a class="anchor" href="#_練習_1確認單副本還在"></a>練習 1：確認單副本還在</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>護欄實驗留下的 <code>LLMInferenceService</code> 正用 <code>shared-l40s</code> 占用 L40S。不要刪除它。第二個副本會掛到同一個 ResourceClaim 上。</p>
+<p>護欄實驗留下的 <code>LLMInferenceService</code> 正用 <code>shared-l4</code> 占用 L4。不要刪除它。第二個副本會掛到同一個 ResourceClaim 上。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-models -o jsonpath='replicas {.spec.replicas} ready {.status.conditions[?(@.type=="Ready")].status}{"\n"}'
-oc get resourceclaim shared-l40s -n ws-models</code></pre>
+oc get resourceclaim shared-l4 -n ws-models</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>預期結果：<code>replicas 1 ready True</code>，並且 <code>shared-l40s</code> 存在。</p>
+<p>預期結果：<code>replicas 1 ready True</code>，並且 <code>shared-l4</code> 存在。</p>
 </div>
 </div>
 </div>
@@ -249,7 +249,7 @@ oc apply -n ws-models -f - &lt;&lt;EOF
 apiVersion: resource.k8s.io/v1
 kind: ResourceClaim
 metadata:
-  name: shared-l40s
+  name: shared-l4
 spec:
   devices:
     requests:
@@ -274,7 +274,7 @@ spec:
     tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
     resourceClaims:
     - name: gpu
-      resourceClaimName: shared-l40s
+      resourceClaimName: shared-l4
     containers:
     - name: main
       env:
@@ -456,7 +456,7 @@ oc get pod "$VICTIM" -n ws-models -o name 2&gt;/dev/null || echo "$VICTIM is gon
 <p>同一組請求落在同一個副本上，而且該副本的 <code>prefix_cache_hits</code> 上升。這說明調度器在利用前綴緩存，而不是把 10 個請求隨機拆開。</p>
 </li>
 <li>
-<p>它們共享一塊 L40S。若不降低利用率目標，第二個副本會在 vLLM 的空閒顯存檢查裡起不來。</p>
+<p>它們共享一塊 L4。若不降低利用率目標，第二個副本會在 vLLM 的空閒顯存檢查裡起不來。</p>
 </li>
 </ul>
 </div>

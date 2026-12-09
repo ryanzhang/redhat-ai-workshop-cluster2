@@ -249,13 +249,13 @@
 <div class="ulist">
 <ul>
 <li>
-<p>一個專用的 OpenShift 5.0 叢集，已安裝 OpenShift AI 3.5.4，含一個帶 NVIDIA L40S 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。</p>
+<p>一個專用的 OpenShift 5.0 叢集，已安裝 OpenShift AI 3.5.4，含一個帶 NVIDIA L4 的 GPU 節點，以及由 OpenShift GitOps 安裝的工作坊所需 Operator。</p>
 </li>
 <li>
-<p>第一天開始時，專案 <code>ws-models</code> 裡已經有一個 Ready 的 <code>LLMInferenceService/qwen2-5-1-5b-instruct</code>（單副本，使用這塊 L40S）。學員不在實驗裡從頭建立它。第一天最後一步會刪除它，把 GPU 讓出來。</p>
+<p>第一天開始時，專案 <code>ws-models</code> 裡已經有一個 Ready 的 <code>LLMInferenceService/qwen2-5-1-5b-instruct</code>（單副本，使用這塊 L4）。學員不在實驗裡從頭建立它。第一天最後一步會刪除它，把 GPU 讓出來。</p>
 </li>
 <li>
-<p>第三天的 Kueue 使用 CPU worker 上預先裝好的假 GPU、GPU Booking 和 Kueue，以及兩個預先建好的使用者 <code>user1</code>、<code>user2</code>。這條路徑不改真實的 L40S 節點。</p>
+<p>第三天的 Kueue 使用 CPU worker 上預先裝好的假 GPU、GPU Booking 和 Kueue，以及兩個預先建好的使用者 <code>user1</code>、<code>user2</code>。這條路徑不改真實的 L4 節點。</p>
 </li>
 <li>
 <p>您的使用者，在本叢集中具有叢集管理員權限。Kueue 會暫時改登入上述兩個使用者，結束時要登回這個管理員。</p>
