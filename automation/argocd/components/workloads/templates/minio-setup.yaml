@@ -16,18 +16,90 @@ spec:
     spec:
       restartPolicy: OnFailure
       containers:
-        - name: mc
-          image: {{ .Values.minio.mcImage }}
-          command: ["/bin/sh", "-c"]
+        - name: bucket-init
+          image: registry.access.redhat.com/ubi9/python-311:latest
+          command: ["python3", "-c"]
           args:
             - |
-              until mc alias set minio http://minio.{{ .Values.minio.namespace }}.svc.cluster.local:9000 \
-                {{ .Values.minio.rootUser }} {{ .Values.minio.rootPassword }}; do
-                echo "MinIO not ready, retrying in 5s..."
-                sleep 5
-              done
-              {{- range .Values.minio.buckets }}
-              mc mb --ignore-existing minio/{{ . }}
-              {{- end }}
-              echo "All buckets created."
+              import http.client, hmac, hashlib, datetime, time, sys
+
+              HOST = "minio.{{ .Values.minio.namespace }}.svc.cluster.local:9000"
+              ACCESS_KEY = "{{ .Values.minio.rootUser }}"
+              SECRET_KEY = "{{ .Values.minio.rootPassword }}"
+              BUCKETS = [{{ range .Values.minio.buckets }}"{{ . }}",{{ end }}]
+
+              def sign(key, msg):
+                  return hmac.new(key, msg.encode(), hashlib.sha256).digest()
+
+              def signing_key(secret, date, region="us-east-1", service="s3"):
+                  k = sign(("AWS4" + secret).encode(), date)
+                  k = sign(k, region)
+                  k = sign(k, service)
+                  return sign(k, "aws4_request")
+
+              def put_bucket(bucket):
+                  t = datetime.datetime.utcnow()
+                  amz_date = t.strftime("%Y%m%dT%H%M%SZ")
+                  date_stamp = t.strftime("%Y%m%d")
+                  region = "us-east-1"
+                  payload_hash = hashlib.sha256(b"").hexdigest()
+
+                  canon = "\n".join([
+                      "PUT",
+                      "/" + bucket,
+                      "",
+                      "host:" + HOST,
+                      "x-amz-content-sha256:" + payload_hash,
+                      "x-amz-date:" + amz_date,
+                      "",
+                      "host;x-amz-content-sha256;x-amz-date",
+                      payload_hash,
+                  ])
+                  scope = f"{date_stamp}/{region}/s3/aws4_request"
+                  sts = "\n".join([
+                      "AWS4-HMAC-SHA256",
+                      amz_date,
+                      scope,
+                      hashlib.sha256(canon.encode()).hexdigest(),
+                  ])
+                  sig = hmac.new(signing_key(SECRET_KEY, date_stamp), sts.encode(), hashlib.sha256).hexdigest()
+                  auth = (f"AWS4-HMAC-SHA256 Credential={ACCESS_KEY}/{scope},"
+                          f" SignedHeaders=host;x-amz-content-sha256;x-amz-date,"
+                          f" Signature={sig}")
+
+                  conn = http.client.HTTPConnection(HOST)
+                  conn.request("PUT", "/" + bucket, headers={
+                      "Host": HOST,
+                      "x-amz-date": amz_date,
+                      "x-amz-content-sha256": payload_hash,
+                      "Authorization": auth,
+                  })
+                  resp = conn.getresponse()
+                  resp.read()
+                  return resp.status
+
+              # Wait for MinIO to be ready
+              print("Waiting for MinIO...")
+              for i in range(60):
+                  try:
+                      c = http.client.HTTPConnection(HOST, timeout=3)
+                      c.request("GET", "/minio/health/ready")
+                      if c.getresponse().status == 200:
+                          print("MinIO is ready")
+                          break
+                  except Exception as e:
+                      pass
+                  time.sleep(5)
+              else:
+                  print("MinIO not ready after 5 minutes", file=sys.stderr)
+                  sys.exit(1)
+
+              # Create buckets
+              for bucket in BUCKETS:
+                  status = put_bucket(bucket)
+                  if status in (200, 409):
+                      print(f"✅ bucket '{bucket}' ready (HTTP {status})")
+                  else:
+                      print(f"⚠️  bucket '{bucket}' returned HTTP {status}")
+              print("Done")
 {{- end }}

@@ -18,7 +18,6 @@ minio:
   buckets:
     - mlflow-artifacts
     - openshift
-  mcImage: docker.io/minio/mc:latest
 
 servingRuntime:
   enabled: true
