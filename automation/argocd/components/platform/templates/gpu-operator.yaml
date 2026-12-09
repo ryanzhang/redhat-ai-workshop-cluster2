@@ -67,6 +67,7 @@ metadata:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
   annotations:
     argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   operator:
     defaultRuntime: crio
