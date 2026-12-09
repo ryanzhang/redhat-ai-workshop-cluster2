@@ -95,6 +95,26 @@ _版本：{workshop_version}_
 | `{gpuaas_borrow_user}`（借用公共池）、`{gpuaas_reserve_user}`（持有預約）
 |===
 
+== 講師操作：重啟 Showroom 更新教材
+
+當教材內容（本 Showroom 頁面）更新後，需要重啟 Showroom Pod 讓它重新拉取最新版本。
+
+[source,bash]
+----
+oc delete pod -n workshop-showroom -l app.kubernetes.io/name=showroom
+----
+
+Pod 刪除後約 1-2 分鐘，新 Pod 啟動並自動從 Git 拉取最新教材重新編譯。重新整理瀏覽器即可看到更新內容。
+
+[TIP]
+====
+確認新 Pod 已 Ready：
+[source,bash]
+----
+oc get pod -n workshop-showroom -w
+----
+====
+
 == 練習之間的依賴關係
 
 請在同一個 Web Terminal 會話中，從頭到尾依序執行每個模組。後續練習會使用同一模組中前面練習定義的 Shell 變數和輔助函數。
