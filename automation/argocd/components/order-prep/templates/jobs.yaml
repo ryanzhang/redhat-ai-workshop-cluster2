@@ -144,6 +144,38 @@ json.dump(m, sys.stdout)
 ` .Values.gpu.instanceType (int .Values.gpu.volumeSize) .Values.partOf }}
 {{- include "orderprep.job" (dict "root" . "name" "add-gpu-node" "script" $gpu) }}
 {{- end }}
+{{- if .Values.fakegpu.enabled }}
+---
+{{- $fakegpu := printf `
+NS=openshift-machine-api
+ms=$(oc get machinesets -n $NS -o name)
+if grep -q -- '-fakegpu-' <<<"$ms"; then echo "FakeGPU MachineSet present"; exit 0; fi
+src=$(grep -m1 worker <<<"$ms" || true)
+[ -n "$src" ] || { echo "no worker MachineSet"; exit 1; }
+oc get "$src" -n $NS -o json | INSTANCE=%s VOLUME=%d PARTOF=%s python3 -c '
+import json, os, sys
+m = json.load(sys.stdin)
+n = m["metadata"]["name"]
+name = n.replace("-worker-", "-fakegpu-", 1) if "-worker-" in n else n + "-fakegpu"
+for k in ("uid", "resourceVersion", "creationTimestamp", "generation", "managedFields", "annotations"):
+    m["metadata"].pop(k, None)
+m.pop("status", None)
+m["metadata"]["name"] = name
+m["metadata"].setdefault("labels", {})["app.kubernetes.io/part-of"] = os.environ["PARTOF"]
+s = m["spec"]
+s["replicas"] = 1
+s["selector"]["matchLabels"]["machine.openshift.io/cluster-api-machineset"] = name
+s["template"]["metadata"]["labels"]["machine.openshift.io/cluster-api-machineset"] = name
+s["template"]["spec"].setdefault("metadata", {}).setdefault("labels", {})["gpulab.example.com/pool"] = "showroom"
+s["template"]["spec"]["taints"] = [{"key": "gpulab.example.com/pool", "value": "showroom", "effect": "NoSchedule"}]
+p = s["template"]["spec"]["providerSpec"]["value"]
+p["instanceType"] = os.environ["INSTANCE"]
+p["blockDevices"][0]["ebs"]["volumeSize"] = int(os.environ["VOLUME"])
+json.dump(m, sys.stdout)
+' | oc create -f -
+` .Values.fakegpu.instanceType (int .Values.fakegpu.volumeSize) .Values.partOf }}
+{{- include "orderprep.job" (dict "root" . "name" "add-fakegpu-node" "script" $fakegpu) }}
+{{- end }}
 {{- $pyUsers := list }}
 {{- range .Values.sso.users }}
 {{- $pyUsers = append $pyUsers (printf "('%s', '%s')" .username .password) }}

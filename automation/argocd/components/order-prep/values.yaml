@@ -12,6 +12,11 @@ gpu:
   instanceType: g6.2xlarge
   volumeSize: 200
 
+fakegpu:
+  enabled: true
+  instanceType: m5.xlarge
+  volumeSize: 50
+
 sso:
   namespace: keycloak
   realm: sso

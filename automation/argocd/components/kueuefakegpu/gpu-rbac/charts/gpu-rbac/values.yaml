@@ -1,0 +1,225 @@
+---
+dynamicGpuConfig: true
+
+reservations:
+  h200: {}
+
+gpuConfig:
+  resources:
+    - name: "H200 Full GPU"
+      type: "nvidia.com/gpu"
+      count: 8
+      share: 0.0625
+      gpuEquivalent: 1.0
+    - name: "MIG 3g.93gb"
+      type: "nvidia.com/mig-3g.93gb"
+      count: 16
+      share: 0.03125
+      gpuEquivalent: 0.5
+    - name: "MIG 2g.47gb"
+      type: "nvidia.com/mig-2g.47gb"
+      count: 16
+      share: 0.015625
+      gpuEquivalent: 0.25
+    - name: "MIG 1g.23gb"
+      type: "nvidia.com/mig-1g.23gb"
+      count: 56
+      share: 0.0078125
+      gpuEquivalent: 0.125
+  totalCpu: 316
+  totalMemory: 3460
+
+totalResources:
+  h200:
+    cpu: 316
+    memory: 3460
+    nvidia.com/gpu:
+      count: 8
+      share: 0.0625
+    nvidia.com/mig-3g.93gb:
+      count: 16
+      share: 0.03125
+    nvidia.com/mig-2g.47gb:
+      count: 16
+      share: 0.015625
+    nvidia.com/mig-1g.23gb:
+      count: 56
+      share: 0.0078125
+
+
+clusterRoles:
+  - name: kueue-cluster-visibility
+    rules:
+      - apiGroups:
+          - kueue.x-k8s.io
+        resources:
+          - cohorts
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - kueue.x-k8s.io
+        resources:
+          - clusterqueues
+          - localqueues
+          - topologies
+          - workloads
+          - resourceflavors
+          - workloadpriorityclasses
+        verbs:
+          - get
+          - list
+          - watch
+      - apiGroups:
+          - kueue.x-k8s.io
+        resources:
+          - clusterqueues/status
+          - localqueues/status
+          - topologies/status
+          - workloads/status
+          - resourceflavors/status
+          - workloadpriorityclasses/status
+        verbs:
+          - get
+
+clusterRoleBindings:
+  - name: kueue-cluster-visibility
+    clusterRole: kueue-cluster-visibility
+    groups:
+      - users
+
+namespaces:
+  - name: maas
+    labels:
+      opendatahub.io/dashboard: "true"
+      kueue-managed: "true"
+      kueue.openshift.io/managed: "true"
+      rhai-tmm.dev/owner: "admin"
+    annotations:
+      openshift.io/display-name: MaaS Models Deployment
+      openshift.io/description: >
+        A managed namespace for MaaS Model Deployment
+      openshift.io/requester: gitops
+    includeUnreserved: true
+
+roleBindings:
+
+localQueues:
+
+clusterQueues:
+  default:
+    resourceGroups:
+      - flavors:
+          default-flavor:
+            cpu: 32
+            memory: 128Gi
+
+cohorts: {}
+
+topologies:
+  default:
+    levels:
+      - nodeLabel: topology.kubernetes.io/zone
+      - nodeLabel: kubernetes.io/hostname
+
+resourceFlavors:
+  default-flavor: {}
+  h200:
+    nodeLabels:
+      node.kubernetes.io/instance-type: m7i.8xlarge
+    tolerations:
+      - key: nvidia.com/gpu
+        effect: NoSchedule
+        operator: Equal
+        value: h200
+    topologyName: default
+
+workloadPriorityClasses:
+  high-priority:
+    value: 10000
+    description: High priority usage, associated with the h200-priority ClusterQueue
+
+hardwareProfiles:
+  default-profile:
+    displayName: Default (CPU only)
+    description: >-
+      This profile offers access to the CPU-only worker nodes in this cluster
+      and is suitable for use with CPU-based workbenches, pipelines, etc.
+    cpu: 4
+    mem: 18Gi
+  unreserved-gpu:
+    displayName: GB300 GPU (Unreserved)
+    description: >-
+      This profile offers access to an entire GB300 from GPU workers, drawing
+      from the unreserved pool of resources (limited availability and first
+      come, first served)
+    cpu: 28
+    mem: 110Gi
+    gpu:
+      identifier: nvidia.com/gpu
+      displayName: GB300 GPU
+      max: 32
+    localQueue: unreserved
+  unreserved-mig-93gb:
+    displayName: 93GB Slice (Unreserved)
+    description: >-
+      This profile offers access to a 93GB MIG slice from GPU workers, drawing
+      from the unreserved pool of resources (limited availability and first
+      come, first served)
+    cpu: 14
+    mem: 93Gi
+    gpu:
+      identifier: nvidia.com/mig-3g.93gb
+      displayName: 93GB MIG Slice
+      max: 16
+    localQueue: unreserved
+  unreserved-mig-47gb:
+    displayName: 47GB Slice (Unreserved)
+    description: >-
+      This profile offers access to a 47GB MIG slice from GPU workers, drawing
+      from the unreserved pool of resources (limited availability and first
+      come, first served)
+    cpu: 8
+    mem: 47Gi
+    gpu:
+      identifier: nvidia.com/mig-2g.47gb
+      displayName: 47GB MIG Slice
+      max: 16
+    localQueue: unreserved
+  unreserved-mig-23gb:
+    displayName: 23GB Slice (Unreserved)
+    description: >-
+      This profile offers access to a 23GB MIG slice from GPU workers, drawing
+      from the unreserved pool of resources (limited availability and first
+      come, first served)
+    cpu: 4
+    mem: 23Gi
+    gpu:
+      identifier: nvidia.com/mig-1g.23gb
+      displayName: 23GB MIG Slice
+      max: 56
+    localQueue: unreserved
+
+userNamespaces:
+  labels:
+    opendatahub.io/dashboard: "true"
+    kueue-managed: "true"
+    kueue.openshift.io/managed: "true"
+    rhai-tmm.dev/owner: "{{ lower .username }}"
+  annotations:
+    openshift.io/display-name: "User {{ title .username }} Project"
+    openshift.io/description: >
+      A managed namespace for {{ .username }} to self-serve resources
+    openshift.io/requester: gitops
+  clusterRoles:
+    - admin
+  localQueues:
+    - name: default
+      clusterQueue: default
+    - name: unreserved
+      clusterQueue: unreserved
+  htpasswdUsers: []
+  users:
+    - user1
+    - user2

@@ -110,6 +110,57 @@ spec:
         - /spec/predictor/tolerations
 {{- include "lab.syncPolicy" . }}
 {{- end }}
+{{- if .Values.kueuefakegpu.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .Release.Name }}-kueuefakegpu
+  namespace: {{ .Values.argocd.namespace }}
+  labels:
+    demo.redhat.com/application: field-content
+    app.kubernetes.io/part-of: {{ .Release.Name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.argocd.project }}
+  source:
+    repoURL: {{ $repo }}
+    targetRevision: {{ .Values.gitops.revision | quote }}
+    path: {{ .Values.gitops.basePath }}/components/kueuefakegpu
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gpu-operator
+  ignoreDifferences:
+    - group: kueue.x-k8s.io
+      kind: Cohort
+      name: showroom-gpu
+      jsonPointers: [/spec/resourceGroups]
+    - group: kueue.x-k8s.io
+      kind: ClusterQueue
+      name: showroom-reserved
+      jsonPointers: [/spec/resourceGroups]
+    - group: kueue.x-k8s.io
+      kind: ClusterQueue
+      name: showroom-reserved-user1
+      jsonPointers: [/spec/resourceGroups]
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true
+      - CreateNamespace=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m
+{{- end }}
 {{- if .Values.showroom.enabled }}
 ---
 apiVersion: argoproj.io/v1alpha1

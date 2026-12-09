@@ -1,0 +1,38 @@
+dynamicGpuConfig: false
+
+userNamespaces:
+  labels:
+    opendatahub.io/dashboard: "true"
+    kueue.openshift.io/managed: "true"
+    gpulab.example.com/lab: showroom
+  annotations:
+    openshift.io/node-selector: gpulab.example.com/pool=showroom
+  clusterRoles:
+    - admin
+  localQueues: []
+  users:
+    - user1
+    - user2
+
+clusterRoles:
+  - name: kueue-showroom-visibility
+    rules:
+      - apiGroups: [kueue.x-k8s.io]
+        resources: [clusterqueues, localqueues, workloads, resourceflavors, cohorts, topologies, workloadpriorityclasses]
+        verbs: [get, list, watch]
+
+clusterRoleBindings:
+  - name: kueue-showroom-visibility
+    clusterRole: kueue-showroom-visibility
+    groups:
+      - users
+
+namespaces: []
+roleBindings: []
+localQueues: []
+clusterQueues: {}
+cohorts: {}
+resourceFlavors: {}
+workloadPriorityClasses: {}
+hardwareProfiles: {}
+reservations: {}

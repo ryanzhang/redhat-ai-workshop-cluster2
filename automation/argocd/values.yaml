@@ -53,5 +53,8 @@ workloads:
   namespace: ws-model-onboarding
   values: {}
 
+kueuefakegpu:
+  enabled: true
+
 fieldContent:
   deploymentType: helm
