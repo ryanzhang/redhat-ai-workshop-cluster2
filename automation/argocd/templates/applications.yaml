@@ -41,33 +41,6 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .Values.platform.namespace }}
-  ignoreDifferences:
-  - group: datasciencecluster.opendatahub.io
-    kind: DataScienceCluster
-    jsonPointers:
-    - /spec/components/kserve/nim
-    - /spec/components/kserve/wva
-    - /spec/components/kserve/rawDeploymentServiceConfig
-    - /spec/components/kserve/modelsAsService
-    - /spec/components/aigateway
-    - /spec/components/aipipelines
-    - /spec/components/feastoperator
-    - /spec/components/kueue
-    - /spec/components/llamastackoperator
-    - /spec/components/mcplifecycleoperator
-    - /spec/components/ogx
-    - /spec/components/ray
-    - /spec/components/sparkoperator
-    - /spec/components/trainer
-    - /spec/components/trainingoperator
-    - /spec/components/workbenches
-    - /spec/components/modelregistry/registriesNamespace
-    - /spec/components/trustyai/mcpGuardrailsMode
-  - group: dscinitialization.opendatahub.io
-    kind: DSCInitialization
-    jsonPointers:
-    - /spec/monitoring/metrics
-    - /spec/serviceMesh
 {{- include "lab.syncPolicy" . }}
 {{- end }}
 {{- /* RHDP order only by default: the order injects guid, make bootstrap does not. */}}
