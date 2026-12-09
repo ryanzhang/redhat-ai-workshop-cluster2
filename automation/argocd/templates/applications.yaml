@@ -49,6 +49,7 @@ spec:
     - /spec/components/kserve/wva
     - /spec/components/kserve/rawDeploymentServiceConfig
     - /spec/components/kserve/modelsAsService
+    - /spec/components/aigateway
     - /spec/components/aipipelines
     - /spec/components/feastoperator
     - /spec/components/kueue
