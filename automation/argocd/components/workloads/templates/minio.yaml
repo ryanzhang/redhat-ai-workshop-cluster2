@@ -40,12 +40,33 @@ spec:
       containers:
         - name: minio
           image: {{ .Values.minio.image }}
-          command: ["minio", "server", "/data", "--console-address", ":9090"]
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              minio server /data --console-address :9090 &
+              PID=$!
+              until mc alias set local http://localhost:9000 \
+                {{ .Values.minio.rootUser }} {{ .Values.minio.rootPassword }} 2>/dev/null; do
+                sleep 2
+              done
+              {{- range .Values.minio.users }}
+              mc admin user add local {{ .name }} {{ .password }} 2>/dev/null || true
+              {{- range .policies }}
+              mc admin policy attach local {{ . }} --user {{ $.name }} 2>/dev/null || true
+              {{- end }}
+              {{- end }}
+              {{- range .Values.minio.buckets }}
+              mc mb --ignore-existing local/{{ . }}
+              {{- end }}
+              echo "MinIO init complete"
+              wait $PID
           env:
             - name: MINIO_ROOT_USER
               value: {{ .Values.minio.rootUser | quote }}
             - name: MINIO_ROOT_PASSWORD
               value: {{ .Values.minio.rootPassword | quote }}
+            - name: MINIO_SITE_REGION
+              value: {{ .Values.minio.region | quote }}
           ports:
             - containerPort: 9000
               name: s3
@@ -58,13 +79,13 @@ spec:
             httpGet:
               path: /minio/health/ready
               port: 9000
-            initialDelaySeconds: 10
+            initialDelaySeconds: 15
             periodSeconds: 5
           livenessProbe:
             httpGet:
               path: /minio/health/live
               port: 9000
-            initialDelaySeconds: 15
+            initialDelaySeconds: 20
             periodSeconds: 10
       volumes:
         - name: data

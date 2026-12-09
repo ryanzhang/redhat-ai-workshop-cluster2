@@ -15,9 +15,17 @@ minio:
   storageSize: 10Gi
   rootUser: minioadmin
   rootPassword: minioadmin
+  region: openshift
   buckets:
     - mlflow-artifacts
     - openshift
+  users:
+    - name: openshift
+      password: openshift
+      policies:
+        - consoleAdmin
+        - diagnostics
+        - readwrite
 
 servingRuntime:
   enabled: true
