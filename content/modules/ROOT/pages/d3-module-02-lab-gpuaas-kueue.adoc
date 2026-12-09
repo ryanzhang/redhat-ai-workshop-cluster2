@@ -43,7 +43,7 @@ NOTE: 本 Lab 使用的是**模擬 GPU**（NVIDIA GB200 NVL），運行在 CPU �
 [IMPORTANT]
 ====
 **目前身份：`{user-admin}`**（叢集管理員） +
-請用 `{user-admin}` 和密碼 `{password}` 登入 OpenShift Console：`{openshift_console_url}`
+請用 `{user-admin}` 和密碼 `{user_password}` 登入 OpenShift Console：`{openshift_console_url}`
 ====
 
 === 部署 NVIDIA GB200 NVL Profile
@@ -96,7 +96,7 @@ image::qs-empty-bookings.png[GPU Booking 顯示空的拓撲,link=self,window=bla
 
 [source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {user_password}
 ----
 
 看到 `Login successful` 以及可存取的專案清單，表示登入成功。
@@ -194,7 +194,7 @@ image::qs-user1-workload-running.png[GPU Booking 顯示 8 張 GPU 被 {user-user
 [IMPORTANT]
 ====
 **目前身份：`{user-user2}`** +
-請用 `{user-user2}` 和密碼 `{password}` 登入 OpenShift Console：`{openshift_console_url}`
+請用 `{user-user2}` 和密碼 `{user_password}` 登入 OpenShift Console：`{openshift_console_url}`
 ====
 
 === 建立 GPU 預約
@@ -219,7 +219,7 @@ image::qs-booking-confirmed.png[格子列表顯示 {user-user2} 的預約和 {us
 +
 `{openshift_ai_url}`
 +
-用 `{user-user2}` 和密碼 `{password}` 登入。
+用 `{user-user2}` 和密碼 `{user_password}` 登入。
 
 . 點選 **Projects**，選擇 **User {user-user2} Project**。
 
@@ -245,7 +245,7 @@ image::qs-workbench-running.png[RHOAI Workbench 處於 Ready 狀態,link=self,wi
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {user_password}
 ----
 
 . 確認 Kueue 資源狀態：
@@ -298,7 +298,7 @@ NAMESPACE                  NAME                                                 
 
 [source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {user_password}
 ----
 ====
 
@@ -379,7 +379,7 @@ image::qs-cancel-booking.png[GPU Booking 的 My Bookings 頁面顯示 Cancel All
 +
 [source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {user_password}
 oc -n {gpuaas_reserve_namespace} get cq,lq,hardwareprofile
 ----
 +
@@ -408,7 +408,7 @@ No "reserved" resources found in {user-user2} namespace.
 
 [source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {password}
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user1} -p {user_password}
 ----
 ====
 
@@ -434,7 +434,7 @@ deployment.apps "gpu-fake-gpu" deleted
 
 [source,console,role=execute,subs=attributes+]
 ----
-oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {password}
+oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u {user-user2} -p {user_password}
 ----
 ====
 

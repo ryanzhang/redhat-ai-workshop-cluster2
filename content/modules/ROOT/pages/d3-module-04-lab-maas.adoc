@@ -232,7 +232,6 @@ TIP: 如果 bronze 全部返回 `401`，通常是 Key 沒有完整複製；如�
 
 `curl` 只能看到一串狀態碼。如果想直觀地看到 token 用量如何撞上訂閱上限、又在窗口重置後恢復，可以使用 MaaS Client 控制台插件。
 
-IMPORTANT: MaaS Client 是為本工作坊開發的自定義 OpenShift Console 動態插件，*不是* Red Hat 官方插件，也不屬於 OpenShift 或 OpenShift AI 產品，不提供官方支持。插件由講師預先安裝；如果 OpenShift 控制台左側導航欄中沒有 *MaaS Client*，請跳過本步驟。
 
 . 打開 OpenShift 控制台（`https://console-openshift-console.{cluster_domain}`），在左側導航欄展開 *MaaS Client*，點擊 *Console*。
 . 在 *Configuration* 中填寫：

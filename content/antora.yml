@@ -19,6 +19,7 @@ asciidoc:
     # Lab attributes: every name or version used on more than one page.
     gpu_namespace: 'ws-gpu-lab'
     model_namespace: 'ws-models'
+    evalhub_namespace: 'ws-eval'
     registry_name: 'field-registry'
     registry_namespace: 'rhoai-model-registries'
     model_name: 'qwen2-5-1-5b-instruct'
