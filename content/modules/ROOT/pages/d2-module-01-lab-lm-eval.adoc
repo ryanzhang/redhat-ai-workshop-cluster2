@@ -107,7 +107,7 @@ redhat-ods-applications   service/odh-dashboard-mlflow-ui                       
 oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
   --from-literal=AWS_ACCESS_KEY_ID=openshift \
   --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
-  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio-svc.s3-storage.svc.cluster.local:9000
+  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio.s3-storage.svc.cluster.local:9000
 
 cat << 'EOF' | oc apply -f -
 apiVersion: mlflow.opendatahub.io/v1
