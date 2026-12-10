@@ -42,6 +42,18 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 
 [source,bash,role="execute",subs="attributes+"]
 ----
+# 修复
+oc patch evalhub evalhub -n ws-eval --type merge -p '{
+  "spec": {
+    "env": [
+      {
+        "name": "MLFLOW_TRACKING_URI",
+        "value": "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+      }
+    ]
+  }
+}'
+
 # 確認 EvalHub 狀態
 evalhub_namespace=ws-eval
 oc get evalhub evalhub -n $evalhub_namespace -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
@@ -389,6 +401,13 @@ quick
 ----
 
 提交garak安全评估任务：
+
+----
+oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
+  --from-literal=AWS_ACCESS_KEY_ID=openshift \
+  --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
+  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio.s3-storage.svc.cluster.local:9000
+----
 
 
 [source,bash,role="execute",subs="attributes+"]
