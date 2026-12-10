@@ -463,6 +463,7 @@ Job ID: 86f02c30-2b85-4065-811f-76f16d28e3dc
 ----
 
 同时，可以在MLFlow中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。
+注意，页面中选择ws-eval（与截图的ai-eval-demo不同，后面如果还有类似截图，也请以ws-eval为准）
 
 image::image-lmeval-garak-result.png[image-lmeval-garak-result]
 
