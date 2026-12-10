@@ -417,7 +417,7 @@ Job ID: bd5bfe57-4756-4809-9255-16c98e7d000a</pre>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">NAMESPACE="{evalhub_namespace}"
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">NAMESPACE="ws-eval"
 EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
 TOKEN=$(oc whoami -t)
 H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")

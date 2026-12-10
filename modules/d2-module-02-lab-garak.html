@@ -232,7 +232,7 @@
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 EvalHub 狀態
-oc get evalhub evalhub -n {evalhub_namespace} -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
+oc get evalhub evalhub -n ws-eval -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -261,8 +261,8 @@ evalhub providers list</code></pre>
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 設置 EvalHub 存取變數
 { cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } &gt; ~/ingress-ca.crt
 export CURL_CA_BUNDLE=~/ingress-ca.crt
-EH=https://$(oc get route evalhub -n {evalhub_namespace} -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: {evalhub_namespace}")
+EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
+H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
 # 若报错：cat: /etc/pki/tls/certs/ca-bundle.crt: No such file or directory，可以忽略
 
 
@@ -384,7 +384,7 @@ INN_URL=$(oc get inferenceservice -n ws-model-onboarding -o jsonpath='{.items[0]
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 可自定义配置变量 =================
 # 1. Kubernetes / Job 配置
-NAMESPACE="{evalhub_namespace}"
+NAMESPACE="ws-eval"
 JOB_NAME="qwen-garak-security-scan"
 PVC_NAME="eval-output-pvc"
 
@@ -402,7 +402,7 @@ REPORT_NAME_PREFIX="qwen25-1.5b-garak"
 
 # 4. MLflow 追踪配置
 MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
-MLFLOW_WORKSPACE="{evalhub_namespace}"
+MLFLOW_WORKSPACE="ws-eval"
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 MLFLOW_RUN_NAME="auto-garak-security-scan"
 # ====================================================
