@@ -43,7 +43,8 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 [source,bash,role="execute",subs="attributes+"]
 ----
 # 確認 EvalHub 狀態
-oc get evalhub evalhub -n {evalhub_namespace} -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
+evalhub_namespace=ws-eval
+oc get evalhub evalhub -n $evalhub_namespace -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
 ----
 
 預期結果：`phase Ready, providers ["lm-evaluation-harness","guidellm","garak"]`
