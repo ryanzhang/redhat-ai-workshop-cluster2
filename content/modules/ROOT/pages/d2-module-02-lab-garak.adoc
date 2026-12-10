@@ -40,7 +40,7 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 
 確認 EvalHub 已部署且 garak provider 可用：
 
-[source,bash,role="execute"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 # 確認 EvalHub 狀態
 oc get evalhub evalhub -n {evalhub_namespace} -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
@@ -61,7 +61,7 @@ evalhub providers list
 
 image::02-garak-providers-list.png[02-garak-providers-list.png]
 
-[source,bash,role="execute"] 
+[source,bash,role="execute",subs="attributes+"]
 ----
 # 設置 EvalHub 存取變數
 { cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
@@ -149,7 +149,7 @@ INN_URL=$(oc get inferenceservice -n ws-model-onboarding -o jsonpath='{.items[0]
 
 
 
-[source,bash,role="execute"]
+[source,bash,role="execute",subs="attributes+"]
 ----
 
 

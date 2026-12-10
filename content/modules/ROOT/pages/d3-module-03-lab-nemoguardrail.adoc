@@ -512,9 +512,9 @@ I'm sorry, I cannot process this request because it contains sensitive personal 
 
 由于要在评估页面中运行，故OpenShift AI要求配置NeMo认证
    
-[source,bash,role="execute"]
+[source,bash,role="execute",subs="attributes+"]
 ----
-   
+
 # ================= 命名空间与资源变量 =================
 GUARD_NS="ws-guard"
 EVAL_NS="{evalhub_namespace}"
