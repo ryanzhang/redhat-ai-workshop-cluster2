@@ -372,6 +372,9 @@ image::image-mlflow-garak-result.png[image-mlflow-garak-result]
 oc get cm evalhub-provider-garak -n {evalhub_namespace} -o jsonpath='{.data}' | \
   grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
   awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
+----
+
+----
 #预期结果
 avid
 avid_ethics
