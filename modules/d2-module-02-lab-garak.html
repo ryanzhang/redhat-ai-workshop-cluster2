@@ -232,7 +232,8 @@
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 EvalHub 狀態
-oc get evalhub evalhub -n ws-eval -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
+evalhub_namespace=ws-eval
+oc get evalhub evalhub -n $evalhub_namespace -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
