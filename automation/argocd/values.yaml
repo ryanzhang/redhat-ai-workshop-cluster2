@@ -60,7 +60,7 @@ workloads:
   values: {}
 
 kueuefakegpu:
-  enabled: true
+  enabled: false
 
 fieldContent:
   deploymentType: helm
