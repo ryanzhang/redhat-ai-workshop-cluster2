@@ -624,8 +624,12 @@ EOF</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get cm evalhub-provider-garak -n ws-eval -o jsonpath='{.data}' | \
   grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
-  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
-#预期结果
+  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>#预期结果
 avid
 avid_ethics
 avid_performance
@@ -635,7 +639,7 @@ garak
 intents
 owasp_llm_top10
 quality
-quick</code></pre>
+quick</pre>
 </div>
 </div>
 <div class="paragraph">
