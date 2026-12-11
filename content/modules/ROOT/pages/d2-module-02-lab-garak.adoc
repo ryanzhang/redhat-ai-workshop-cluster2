@@ -177,11 +177,14 @@ EOF
 
 * 获取 MLflow 内部访问地址：（以及外部 Route 地址用于向客户展示 UI）。
 
-```bash
+----
 oc get svc -n redhat-ods-applications | grep mlflow
+----
+
+----
  # 预期显示如下：
 mlflow   ClusterIP   172.30.160.237   <none>        8443/TCP            20s
-```
+----
 
 若为 HTTPS / kube-rbac-proxy 端口（如 `8443`）： https://mlflow.redhat-ods-applications.svc.cluster.local:8443
 
@@ -194,10 +197,13 @@ POD=$(oc get pods -n ${NAMESPACE} -l app=rhods-dashboard --field-selector=status
 
 # 测试mlflow正常运行
 oc exec -n ${NAMESPACE} "${POD}" -- curl -ksS https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
+```
+----
 # 预期返回
 Defaulted container "rhods-dashboard" out of: rhods-dashboard, kube-rbac-proxy, core-bff
 OK
-```
+----
+
 
 从Openshift首页中，如果看到右上角出现MLFlow图标，点击即可进入MLFlow UI。
 
