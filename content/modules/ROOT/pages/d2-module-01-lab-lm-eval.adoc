@@ -93,6 +93,17 @@ RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Ga
 ```bash
 oc new-project ai-eval-demo
 
+# 1. 在 Dashboard 配置中启用单模型部署 (Enable model serving)
+oc patch odhdashboardconfig odh-dashboard-config \
+  -n redhat-ods-applications \
+  --type='merge' \
+  -p '{"spec":{"dashboardConfig":{"disableKServe":false}}}'
+
+# 2. 确保底层 DataScienceCluster 的 KServe 组件已开启
+oc patch datasciencecluster default-dsc \
+  --type='merge' \
+  -p '{"spec":{"components":{"kserve":{"managementState":"Managed"}}}}'
+
 oc patch dsc default-dsc --type='merge' -p '{
   "spec": {
     "components": {
