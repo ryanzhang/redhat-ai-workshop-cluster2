@@ -113,6 +113,11 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   driverType: gpu
+  repository: nvcr.io/nvidia
+  image: driver
+  version: "{{ .Values.gpuOperator.driverDigest }}"
+  nodeSelector:
+    feature.node.kubernetes.io/pci-10de.present: "true"
   tolerations:
   - key: nvidia.com/gpu
     operator: Exists
