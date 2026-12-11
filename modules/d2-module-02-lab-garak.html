@@ -662,7 +662,8 @@ quick</pre>
 <pre>oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
   --from-literal=AWS_ACCESS_KEY_ID=openshift \
   --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
-  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio.s3-storage.svc.cluster.local:9000</pre>
+  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio.s3-storage.svc.cluster.local:9000 \
+  --dry-run=client -o yaml | oc apply -f -</pre>
 </div>
 </div>
 <div class="listingblock execute">
@@ -684,7 +685,19 @@ TOKEN=$(oc whoami -t)
 H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
 # ============================================
 
-BENCHMARKS_JSON=$(jq -Rn --arg p "${GARAK_PROBES}" '$p | split(",") | map({id: ., provider_id: "garak"})')
+# BENCHMARKS_JSON=$(jq -Rn --arg p "${GARAK_PROBES}" '$p | split(",") | map({id: ., provider_id: "garak"})')
+BENCHMARKS_JSON=$(jq -Rn --arg p "${GARAK_PROBES}" '
+  $p | split(",") | map({
+    id: .,
+    provider_id: "garak",
+    parameters: {
+      timeout: 1800,
+      generations: 1,
+      parallel_requests: 16
+    }
+  })
+')
+
 
 JOB_RESPONSE=$(jq -n \
   --arg name "garak-security-probe-${TARGET_MODEL_NAME}" \
