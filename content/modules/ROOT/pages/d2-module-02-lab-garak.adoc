@@ -33,10 +33,281 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 
 [TIP]
 ====
-本 Lab 需要依赖上一个lab：lm-eval 的环境准备章节，所以请确保上述环境已经完成并正常运行。
+本 Lab 需要依赖上一个lab：lm-eval 的环境准备章节，所以请确保上述环境已经完成并正常运行，如果garak早于lm-eval做，那么请首先完成下面的环境准备章节。
 ====
 
+
 == 環境準備
+
+```bash
+# 如果有必要，请重新登录集群
+OCP_PASSWORD="F5I61fIAn1c7d0PG"
+OCP_API="https://api.ocp.tdc88.sandbox694.opentlc.com:6443"
+OCP_USER="admin"
+oc login "${OCP_API}" -u "${OCP_USER}" -p "${OCP_PASSWORD}" --insecure-skip-tls-verify=true
+
+```
+
+
+=== 1. 部署 MinIO 作為 MLflow 的 artifacts 存儲
+```bash
+oc apply -f https://raw.githubusercontent.com/ryanzhang/redhat-ai-workshop-cluster2/refs/heads/update/d2/content/modules/ROOT/minio-dev.yaml
+
+oc expose svc/minio-svc --name=minio-s3 --port=9000 -n minio-store
+
+# 输出route地址，给到MINIO_HOST环境变量备用
+oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}'
+MINIO_HOST=$(oc get route minio-s3 -n minio-store -o jsonpath='{.spec.host}')
+
+# 输出MINIO_URL环境变量，打开URL可访问MinIO Web UI
+MINIO_URL=$(oc get route minio -n minio-store -o jsonpath='{.spec.host}')
+echo $MINIO_URL
+```
+[TIP]
+====
+通过$MINIO_URL打开MinIO Web UI，若出现“Application is not available”，请注意将浏览器地址栏中的“https://”改为“http://”，并使用以下凭据登录：minioadmin/minioadmin
+====
+
+==== 创建必要的Minio配置
+
+* 在Administror - Configuration - Region - Server Location中，输入openshift，点击save，创建region。
+
+此时，页面上方出现“The instance needs to be restarted for configuration changes to take effect.”，请点击restart，重启后，等待20秒左右，刷新页面即可（或许还需要手动改一下https到http）。
+
+* 在Administror - Identity - Users - Create a User, 用户名和密码，都输入openshift，Policy选中“consoleAdmin，diagnostics，readwrite”，然后点击 Save，即可。
+
+* 在Administror - Buckets - Create Bucket，输入Bucket Name：openshfit，点击Create Bucket即可。
+
+* 在Administror - Buckets - Create Bucket，输入Bucket Name：mlflow-artifacts，点击Create Bucket即可。
+
+
+=== 2.配置 EvalHub 需要的 MLflow 集成
+
+RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。
+
+==== 1. 创建目标 Namespace 并开启TrustyAI
+
+```bash
+oc new-project ai-eval-demo
+
+# 1. 在 Dashboard 配置中启用单模型部署 (Enable model serving)
+oc patch odhdashboardconfig odh-dashboard-config \
+  -n redhat-ods-applications \
+  --type='merge' \
+  -p '{"spec":{"dashboardConfig":{"disableKServe":false}}}'
+
+# 2. 确保底层 DataScienceCluster 的 KServe 组件已开启
+oc patch datasciencecluster default-dsc \
+  --type='merge' \
+  -p '{"spec":{"components":{"kserve":{"managementState":"Managed"}}}}'
+
+oc patch dsc default-dsc --type='merge' -p '{
+  "spec": {
+    "components": {
+      "trustyai": {
+        "managementState": "Managed",
+        "eval": {
+          "lmeval": {
+            "permitCodeExecution": "allow",
+            "permitOnline": "allow"
+          }
+        }
+      }
+    }
+  }
+}'
+```
+
+==== 2.部署MLFlow并且**确认 MLflow Tracking URI**：
+
+* 检查集群内是否已部署 MLflow（例如在 `redhat-ods-applications` 或 `ai-eval-demo` 命名空间中）：
+
+```bash
+oc get svc,route -A | grep -i mlflow
+```
+如果返回结果为空，则运行以下脚本安装和确认：
+
+```bash
+oc patch datasciencecluster default-dsc \
+  --type=merge \
+  -p '{"spec":{"components":{"mlflowoperator":{"managementState":"Managed"}}}}'
+
+# 等待几分钟，运行以下脚本确认
+oc get svc,route -A | grep -i mlflow
+
+# 预期显示如下：
+redhat-ods-applications   service/mlflow-operator-controller-manager-metrics-service             ClusterIP      172.30.218.3     <none>   8443/TCP   7h40m
+redhat-ods-applications   service/odh-dashboard-mlflow-ui                                        ClusterIP      172.30.136.34    <none>   8343/TCP   7h40m
+
+```
+
+
+* 创建一个演示用 `MLflow` 实例（使用本地 SQLite + 本地/PVC 存储，无需额外配置外部数据库，适合演示环境）：：
+
+```bash
+oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
+  --from-literal=AWS_ACCESS_KEY_ID=openshift \
+  --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
+  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio-svc.minio-store.svc.cluster.local:9000
+
+cat << 'EOF' | oc apply -f -
+apiVersion: mlflow.opendatahub.io/v1
+kind: MLflow
+metadata:
+  name: mlflow
+  namespace: redhat-ods-applications
+spec:
+  storage:
+    accessModes:
+      - ReadWriteOnce
+    resources:
+      requests:
+        storage: 5Gi
+  backendStoreUri: "sqlite:////mlflow/mlflow.db"
+  artifactsDestination: "s3://mlflow-artifacts"
+  serveArtifacts: true
+  envFrom:
+    - secretRef:
+        name: mlflow-s3-secret
+EOF
+
+
+```
+
+
+* 获取 MLflow 内部访问地址：（以及外部 Route 地址用于向客户展示 UI）。
+
+```bash
+oc get svc -n redhat-ods-applications | grep mlflow
+ # 预期显示如下：
+mlflow   ClusterIP   172.30.160.237   <none>        8443/TCP            20s
+```
+
+若为 HTTPS / kube-rbac-proxy 端口（如 `8443`）： https://mlflow.redhat-ods-applications.svc.cluster.local:8443
+
+
+
+```bash
+
+NAMESPACE="redhat-ods-applications"
+POD=$(oc get pods -n ${NAMESPACE} -l app=rhods-dashboard --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+
+# 测试mlflow正常运行
+oc exec -n ${NAMESPACE} "${POD}" -- curl -ksS https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
+# 预期返回
+Defaulted container "rhods-dashboard" out of: rhods-dashboard, kube-rbac-proxy, core-bff
+OK
+```
+
+从Openshift首页中，如果看到右上角出现MLFlow图标，点击即可进入MLFlow UI。
+
+image::image-mlflow-ui.png[image-mlflow-ui]
+
+
+
+=== 3.配置 EvalHub 实例（CR）
+
+在 `ai-eval-demo` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
+
+==== 创建EvalHub必须的数据库
+从软件目录中，搜索"postgresql"，选择"PostgreSQL"模版，点击"实例化模版"。
+
+image::image-create-postgres.png[image-create-postgres]
+参数如下：
+
+* Database Service Name： postgresql
+* PostgreSQL Connection Username: evalhub
+* PostgreSQL Connection Password: password
+* PostgreSQL Connection Database Name: evalhub
+* 其它都用默认值即可。
+
+
+image::image-20261124171651271.png[image-20261124171651271]
+
+点击“创建”即可。
+
+* 用以下yaml创建Secret和EvalHub CR：
+
+```yaml
+cat << 'EOF' | oc apply -f -
+apiVersion: v1
+kind: Secret
+metadata:
+  name: evalhub-db-credentials
+type: Opaque
+stringData:
+  db-url: "postgres://evalhub:password@postgresql.ai-eval-demo.svc.cluster.local:5432/evalhub"
+EOF
+
+# 创建EvalHub CR
+cat << 'EOF' | oc apply -f -
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: evalhub
+spec:
+  replicas: 1
+  database:
+    type: postgresql
+    secret: evalhub-db-credentials
+  providers:
+    - lm-evaluation-harness
+    - garak
+    - guidellm
+  collections:
+    - safety-and-fairness-v1
+  env:
+    - name: MLFLOW_TRACKING_URI
+      value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+EOF
+```
+
+应用并等待 EvalHub API 服务与 Provider Pod 就绪：
+
+```bash
+oc get pods -n ai-eval-demo -l app=eval-hub
+# 预期显示如下：
+NAME                      READY   STATUS    RESTARTS   AGE
+evalhub-b47cbf8bc-5xfl9   2/2     Running   0          57s
+
+# 打开evalhub页面
+oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}'
+HOST=$(oc get route evalhub -n ai-eval-demo -o jsonpath='{.spec.host}')
+
+```
+
+=== 4.打开Evaluation页面菜单
+
+```
+oc patch odhdashboardconfig odh-dashboard-config \
+  -n redhat-ods-applications \
+  --type='merge' \
+  -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'
+```
+
+**配置 TrustyAI 允许评估任务在线拉取数据与模型（关键配置）**：
+
+* 默认情况下，处于安全考虑，TrustyAI Operator 禁止评估 Pod 访问外网下载 HuggingFace 数据集或运行自定义代码。
+* 以下修改基于演示原因，强行允许评估Pod访问外网和执行代码。请注意，生产环境中应严格限制评估任务的网络访问和代码执行权限。
+
+```bash
+# 禁用operator的自带覆盖
+oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0
+
+oc patch configmap trustyai-service-operator-config -n redhat-ods-applications \
+  --type merge -p '{"data":{"lmes-allow-online":"true","lmes-allow-code-execution":"true"}}'
+
+# 重启 TrustyAI Operator 使配置生效
+oc rollout restart deployment/trustyai-service-operator-controller-manager -n redhat-ods-applications
+```
+
+[TIP]
+====
+oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0，会禁用OpenShift AI的大部分组件的更新，故，做完了后，建议重新启用。
+====
+
+
+== 環境準備2
 
 確認 EvalHub 已部署且 garak provider 可用：
 
