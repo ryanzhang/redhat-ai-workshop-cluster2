@@ -41,6 +41,11 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .Values.platform.namespace }}
+  ignoreDifferences:
+    - group: nvidia.com
+      kind: ClusterPolicy
+      jsonPointers:
+        - /spec/driver/kernelModuleType
 {{- include "lab.syncPolicy" . }}
 {{- end }}
 {{- /* RHDP order only by default: the order injects guid, make bootstrap does not. */}}
