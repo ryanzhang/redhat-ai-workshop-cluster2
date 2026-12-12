@@ -10,11 +10,18 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "10"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    opendatahub.io/template-enabled: "true"
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
 spec:
   multiModel: false
   supportedModelFormats:
     - name: vLLM
       autoSelect: true
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
   containers:
     - name: kserve-container
       image: {{ .Values.servingRuntime.image }}
