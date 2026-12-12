@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Lab D1 GuideLLM 测试脚本
-# 验证：EvalHub GuideLLM 任务可提交、完成、并返回有效性能指标
+# Lab 1-B GuideLLM 性能基线 测试脚本
+# 验证：EvalHub GuideLLM 任务可提交、完成并返回有效性能指标
 # 用法：bash scripts/test/lab-d1-guidellm.sh [--keep]
 # 前置：bash scripts/check-cluster.sh 已通过
-# 无需清理（EvalHub job 不创建 K8s 资源）
+#
+# ⚠️  已知问题：EvalHub sidecar 对 vLLM kserve-workload-svc（HTTPS port 8000）
+#    的 TLS 验证失败（x509: certificate signed by unknown authority）。
+#    当 EvalHub operator 支持 model TLS 配置后此限制将解除。
+#    在此之前，Step 5 指标验证预计 FAIL；Steps 1-4 仍可验证基础路径。
 
 set -uo pipefail
 
@@ -15,15 +19,16 @@ PASS=0; FAIL=0
 ok()   { echo "  ✅ $*"; PASS=$((PASS+1)); }
 fail() { echo "  🔴 FAIL: $*"; FAIL=$((FAIL+1)); }
 info() { echo "  ℹ️  $*"; }
+warn() { echo "  ⚠️  $*"; }
 
 NAMESPACE="ws-eval"
 MODEL_NS="ws-model-onboarding"
 MODEL_NAME="qwen2-5-1-5b-instruct"
-MODEL_URI="http://${MODEL_NAME}-predictor.${MODEL_NS}.svc.cluster.local:8080/v1"
+MODEL_URI="https://${MODEL_NAME}-kserve-workload-svc.${MODEL_NS}.svc.cluster.local:8000/v1"
 JOB_TIMEOUT=300   # 最多等待 5 分钟
 
 echo ""
-echo "=== D1 GuideLLM Lab 测试 ==="
+echo "=== Lab 1-B GuideLLM 性能基线 测试 ==="
 echo ""
 
 # ---------------------------------------------------------------------------
@@ -46,10 +51,16 @@ if [[ -z "$TOKEN" ]]; then
   fail "oc whoami -t 失败，请先 oc login"
   exit 1
 fi
-H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+
+EH_PHASE=$(oc get evalhub evalhub -n "$NAMESPACE" -o jsonpath='{.status.phase}' 2>/dev/null || true)
+if [[ "$EH_PHASE" == "Ready" ]]; then
+  ok "EvalHub CR phase: Ready"
+else
+  fail "EvalHub CR phase: ${EH_PHASE}（期望 Ready）"
+fi
 
 # ---------------------------------------------------------------------------
-# Step 2: 验证 GuideLLM provider ConfigMap 存在且包含 quick_perf_test
+# Step 2: 验证 GuideLLM provider ConfigMap 及 quick_perf_test benchmark
 # ---------------------------------------------------------------------------
 echo ""
 echo "2. 检查 evalhub-provider-guidellm ConfigMap..."
@@ -57,13 +68,29 @@ echo "2. 检查 evalhub-provider-guidellm ConfigMap..."
 CM_DATA=$(oc get cm evalhub-provider-guidellm -n "$NAMESPACE" -o jsonpath='{.data}' 2>/dev/null || true)
 if [[ -z "$CM_DATA" ]]; then
   fail "evalhub-provider-guidellm ConfigMap 不存在（ns=${NAMESPACE}）"
+  echo ""
+  echo "🔴 GuideLLM provider 未注册，请检查 EvalHub CR spec.providers"
+  exit 1
+fi
+ok "evalhub-provider-guidellm ConfigMap 存在"
+
+if echo "$CM_DATA" | grep -q "quick_perf_test"; then
+  ok "quick_perf_test benchmark 已注册"
 else
-  ok "evalhub-provider-guidellm ConfigMap 存在"
-  if echo "$CM_DATA" | grep -q "quick_perf_test"; then
-    ok "quick_perf_test benchmark 已注册"
-  else
-    fail "quick_perf_test 未在 ConfigMap 中找到"
-  fi
+  fail "quick_perf_test 未在 ConfigMap 中找到"
+fi
+
+# 验证 provider 已激活
+ACTIVE_PROVIDERS=$(curl -sSk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
+  "${EH}/api/v1/evaluations/providers" 2>/dev/null \
+  | python3 -c "import json,sys; items=json.load(sys.stdin).get('items',[]); print(' '.join(i.get('resource',{}).get('id','') for i in items))" 2>/dev/null || true)
+
+if echo "$ACTIVE_PROVIDERS" | grep -q "guidellm"; then
+  ok "guidellm provider 已激活（active providers: ${ACTIVE_PROVIDERS}）"
+else
+  fail "guidellm 未出现在激活 provider 列表中（got: ${ACTIVE_PROVIDERS}）"
 fi
 
 # ---------------------------------------------------------------------------
@@ -72,49 +99,46 @@ fi
 echo ""
 echo "3. 提交 GuideLLM quick_perf_test 任务..."
 
-BENCHMARKS_JSON=$(jq -Rn --arg p "quick_perf_test" '
-  $p | split(",") | map({
-    id: .,
-    provider_id: "guidellm",
-    parameters: {
-      rate: 2,
-      max_requests: 5,
-      max_seconds: 30
-    }
-  })
-' 2>/dev/null || true)
+JOB_JSON=$(python3 -c "
+import json
+print(json.dumps({
+  'name': 'lab-test-guidellm',
+  'model': {'url': '${MODEL_URI}', 'name': '${MODEL_NAME}'},
+  'experiment': {'name': 'lab-test-guidellm'},
+  'benchmarks': [{
+    'id': 'quick_perf_test',
+    'provider_id': 'guidellm',
+    'parameters': {'rate': 2, 'max_requests': 5, 'max_seconds': 30}
+  }]
+}))" 2>/dev/null || true)
 
-if [[ -z "$BENCHMARKS_JSON" ]]; then
-  fail "jq 命令失败，请确认 jq 已安装"
+if [[ -z "$JOB_JSON" ]]; then
+  fail "无法生成 job JSON（python3 不可用？）"
   exit 1
 fi
 
-JOB_RESPONSE=$(jq -n \
-  --arg name "lab-test-guidellm-$(date +%s)" \
-  --arg u "${MODEL_URI}" \
-  --arg m "${MODEL_NAME}" \
-  --arg exp "lab-test-guidellm" \
-  --argjson b "${BENCHMARKS_JSON}" \
-  '{
-    name: $name,
-    model: { url: $u, name: $m },
-    experiment: { name: $exp },
-    benchmarks: $b
-  }' | curl -sSk "${H[@]}" -H "Content-Type: application/json" \
-    -X POST "${EH}/api/v1/evaluations/jobs" -d @- 2>/dev/null || true)
+JOB_RESPONSE=$(echo "$JOB_JSON" | curl -sSk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
+  -H "Content-Type: application/json" \
+  -X POST "${EH}/api/v1/evaluations/jobs" \
+  -d @- 2>/dev/null || true)
 
-JOB_ID=$(echo "${JOB_RESPONSE}" | jq -r '.resource.id // .id // empty' 2>/dev/null || true)
+JOB_ID=$(echo "$JOB_RESPONSE" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+print(d.get('resource',{}).get('id','') or d.get('id',''))" 2>/dev/null || true)
 
 if [[ -z "$JOB_ID" ]]; then
   fail "任务提交失败，未获取到 Job ID"
   info "Response: ${JOB_RESPONSE}"
-else
-  ok "任务提交成功，Job ID: ${JOB_ID}"
-  INITIAL_STATE=$(echo "${JOB_RESPONSE}" | jq -r '.status.state // "unknown"' 2>/dev/null || true)
-  info "初始状态: ${INITIAL_STATE}"
+  exit 1
 fi
+ok "任务提交成功，Job ID: ${JOB_ID}"
 
-[[ -z "$JOB_ID" ]] && { echo ""; echo "🔴 无法继续，Job 提交失败"; exit 1; }
+INITIAL_STATE=$(echo "$JOB_RESPONSE" | python3 -c "
+import json,sys; d=json.load(sys.stdin); print(d.get('status',{}).get('state','unknown'))" 2>/dev/null || true)
+info "初始状态: ${INITIAL_STATE}"
 
 # ---------------------------------------------------------------------------
 # Step 4: 等待任务完成
@@ -125,8 +149,12 @@ echo "4. 等待 GuideLLM 任务完成（最多 ${JOB_TIMEOUT}s）..."
 FINAL_STATE=""
 ELAPSED=0
 while [[ $ELAPSED -lt $JOB_TIMEOUT ]]; do
-  RES=$(curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}" 2>/dev/null || true)
-  STATE=$(echo "$RES" | jq -r '.status.state // "unknown"' 2>/dev/null || true)
+  RES=$(curl -sSk \
+    -H "Authorization: Bearer ${TOKEN}" \
+    -H "X-Tenant: ${NAMESPACE}" \
+    "${EH}/api/v1/evaluations/jobs/${JOB_ID}" 2>/dev/null || true)
+  STATE=$(echo "$RES" | python3 -c "
+import json,sys; d=json.load(sys.stdin); print(d.get('status',{}).get('state','unknown'))" 2>/dev/null || true)
   case "$STATE" in
     completed|failed|cancelled)
       FINAL_STATE="$STATE"
@@ -145,7 +173,21 @@ echo ""
 if [[ "$FINAL_STATE" == "completed" ]]; then
   ok "任务状态: completed"
 elif [[ "$FINAL_STATE" == "failed" ]]; then
-  ok "任务状态: failed（GuideLLM pass=false 是正常结果，表示未达 RPS 阈值，不代表脚本错误）"
+  # 区分 failed 原因：有指标 → pass_criteria 未达标（正常）；无指标 → 执行错误（TLS/连接问题）
+  HAS_METRICS=$(echo "$RES" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+bs=d.get('results',{}).get('benchmarks',[])
+has=any(b.get('metrics') for b in bs)
+print('yes' if has else 'no')" 2>/dev/null || echo "no")
+  if [[ "$HAS_METRICS" == "yes" ]]; then
+    ok "任务状态: failed（性能未达 pass_criteria 阈值，属于正常评估结果）"
+  else
+    warn "任务状态: failed 且无指标数据"
+    warn "已知原因：EvalHub sidecar model TLS 验证失败（x509: certificate signed by unknown authority）"
+    warn "请等待 EvalHub operator 支持 model.insecure_skip_verify 配置"
+    FAIL=$((FAIL+1))
+  fi
 elif [[ -z "$FINAL_STATE" ]]; then
   fail "任务在 ${JOB_TIMEOUT}s 内未完成（超时）"
   exit 1
@@ -154,39 +196,56 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Step 5: 验证结果包含有效性能指标
+# Step 5: 验证性能指标
 # ---------------------------------------------------------------------------
 echo ""
 echo "5. 验证性能指标..."
 
-FINAL_RES=$(curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}" 2>/dev/null || true)
+FINAL_RES=$(curl -sSk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
+  "${EH}/api/v1/evaluations/jobs/${JOB_ID}" 2>/dev/null || true)
 
-# 验证 benchmarks 结果存在
-BENCH_COUNT=$(echo "$FINAL_RES" | jq '.results.benchmarks | length' 2>/dev/null || echo "0")
-if [[ "${BENCH_COUNT:-0}" -gt 0 ]]; then
+BENCH_COUNT=$(echo "$FINAL_RES" | python3 -c "
+import json,sys; d=json.load(sys.stdin); print(len(d.get('results',{}).get('benchmarks',[])))" 2>/dev/null || echo "0")
+
+if [[ "${BENCH_COUNT}" -gt 0 ]]; then
   ok "results.benchmarks 存在（${BENCH_COUNT} 条）"
 else
-  fail "results.benchmarks 为空或不存在"
+  fail "results.benchmarks 为空（job 未产生性能数据）"
 fi
 
-# 验证关键指标字段
 for METRIC in output_tokens_per_second mean_ttft_ms requests_per_second; do
-  VAL=$(echo "$FINAL_RES" | jq -r ".results.benchmarks[0].metrics.${METRIC} // empty" 2>/dev/null || true)
-  if [[ -n "$VAL" && "$VAL" != "null" ]]; then
+  VAL=$(echo "$FINAL_RES" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+bs=d.get('results',{}).get('benchmarks',[])
+val=bs[0].get('metrics',{}).get('${METRIC}') if bs else None
+print(val if val is not None else '')" 2>/dev/null || true)
+  if [[ -n "$VAL" && "$VAL" != "None" ]]; then
     ok "指标 ${METRIC}: ${VAL}"
   else
     fail "指标 ${METRIC} 缺失"
   fi
 done
 
-# 打印摘要行（与 Lab 预期格式一致）
-SUMMARY=$(echo "$FINAL_RES" | jq -r '
-  .results.benchmarks[] |
-  "Benchmark: \(.id) | Pass: \(.test.pass) | RPS: \(.metrics.requests_per_second) | OutTok/s: \(.metrics.output_tokens_per_second | round) | TTFT: \(.metrics.mean_ttft_ms | round)ms"
-' 2>/dev/null || true)
+SUMMARY=$(echo "$FINAL_RES" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+for b in d.get('results',{}).get('benchmarks',[]):
+    bid=b.get('id','?')
+    m=b.get('metrics',{})
+    rps=m.get('requests_per_second','N/A')
+    toks=m.get('output_tokens_per_second')
+    ttft=m.get('mean_ttft_ms')
+    p=b.get('test',{}).get('pass','N/A')
+    toks_str=round(toks) if toks else 'N/A'
+    ttft_str=round(ttft) if ttft else 'N/A'
+    print(f'Benchmark: {bid} | Pass: {p} | RPS: {rps} | OutTok/s: {toks_str} | TTFT: {ttft_str}ms')
+" 2>/dev/null || true)
 if [[ -n "$SUMMARY" ]]; then
   echo ""
-  echo "  📊 结果摘要："
+  echo "  📊 性能指标摘要："
   echo "  ${SUMMARY}"
 fi
 
@@ -200,9 +259,9 @@ echo "================================"
 echo ""
 
 if [[ "$FAIL" -gt 0 ]]; then
-  echo "🔴 D1 GuideLLM 测试未通过，请修复以上 FAIL 项。"
+  echo "🔴 Lab 1-B GuideLLM 测试未通过，请修复以上 FAIL 项。"
   exit 1
 else
-  echo "✅ D1 GuideLLM 测试通过。"
+  echo "✅ Lab 1-B GuideLLM 测试通过。"
   exit 0
 fi
