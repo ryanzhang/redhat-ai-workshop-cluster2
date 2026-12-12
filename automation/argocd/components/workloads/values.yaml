@@ -33,7 +33,9 @@ servingRuntime:
   name: vllm-qwen
   image: "registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:4c2ac1728091ff8f6fbd83f01c014041f27fc9b30219d18f9c73abc3db9ddaa1"
   args:
-    gpuMemoryUtilization: "0.80"
+    # 0.40 × 24 GB (L4) = 9.6 GB per pod.
+    # With timeslicing replicas=2, Qwen + Granite each claim 9.6 GB → 19.2 GB combined ≤ 24 GB.
+    gpuMemoryUtilization: "0.40"
     maxModelLen: "8192"
   resources:
     requests:

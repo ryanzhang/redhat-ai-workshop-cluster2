@@ -1,138 +1,273 @@
-= Model Registry 治理記錄
-:navtitle: Model Registry 治理記錄
+= Model Registry — 注册模型全流程
+:navtitle: Lab 2-A：Model Registry 注册模型（45 分鐘）
 
 
-== 技術背景
+== 技术背景
 
-Model Registry 是治理記錄的核心。它不只是一個模型版本管理系統，更是一個**治理證據中心**：
+Model Registry 是 AI 治理的核心证据库。模型从「存在」到「可信任」，需要在 Registry 中留下完整的可追溯记录：
 
 [cols="1,2",options="header"]
 |===
-| 記錄類型 | 內容
+| 记录层级 | 内容
 
-| 安全評估記錄
-| garak 探測結果、攻擊成功率、評估時間戳
-
-| 質量基線記錄
-| lm-eval 基準分數（arc_easy、mmlu 等）、標準誤差
-
-| 性能基線記錄
-| GuideLLM 測試的 TTFT、吞吐量、GPU 利用率
-
-| Model Card
-| 模型描述、適用場景、已知局限性、使用限制
+| Registered Model | 模型基本信息、任务类型、使用许可
+| Model Version | 版本号、描述、评估结果标签、自定义属性
+| Model Artifact | 实际存储位置（S3/OCI URI）、格式类型
+| InferenceService | 部署记录 — 哪个版本部署在哪个端点
 |===
 
-當審計員問「這個模型為什麼可以上線？」時，Model Registry 應能提供完整的證據鏈回答。
+当审计员问「这个模型为什么可以上线？」时，Model Registry 应能提供从注册到评估到部署的完整证据链回答。
 
-.第一次接觸 Model Registry？
+.第一次接触 Model Registry？
 [%collapsible]
 ====
-* *Model Registry* — OpenShift AI 中管理模型元數據和版本的服務；每個模型版本有獨立記錄。
-* *Model Card* — 標準化的模型說明文件，包含能力、局限性、評估結果和使用指引。
-* *Registered Model* — Model Registry 中的一個模型條目，可包含多個版本。
-* *Model Version* — 特定模型快照的記錄，包含 URI、評估結果和元數據。
+* *Registered Model* — 模型条目，代表一类模型（如 Granite 4.0 Tiny FP8）。
+* *Model Version* — 特定模型快照的记录，包含 URI、评估结果和元数据。
+* *Model Artifact* — 版本中实际的模型文件存储地址（S3/OCI URI）。
+* *Model Catalog* — 平台预加载的模型目录，包含官方支持的模型元数据和存储 URI。
 ====
 
-== 學習目標
+== 学习目标
 
-* 在 OpenShift AI 中查看 Model Registry 的模型記錄結構。
-* 理解安全評估、質量基線、性能基線如何匯聚到同一個模型版本記錄。
-* 了解 Model Card 的關鍵欄位及其填充方式。
-* 能夠回答：「如果審計員來問，能拿出什麼證據？」
+完成本模块后，您将能够：
 
-== 環境變量設定
+* 在 Model Catalog 中找到目标模型及其存储 URI
+* 通过 OpenShift AI Dashboard UI 将模型注册到 Model Registry
+* 通过 CLI 验证注册结果，理解 Registered Model / Version / Artifact 三层关系
+* 了解如何为部署带鉴权的 InferenceService 记录部署证据
 
-[source,bash,role="execute"]
-----
-# Model Registry 信息
-REGISTRY_NS="ws-model-registry"       # Model Registry 所在 namespace
-REGISTRY_NAME="model-registry"        # Model Registry 实例名称
-MODEL_NAME="qwen2-5-1-5b-instruct"   # 目标模型名称
-----
-
-NOTE: 本 Lab 主要通过 OpenShift AI Dashboard 操作，bash 命令作为辅助查询。
-
-== 練習 1：查看 Model Registry 中的模型記錄
-
+== 环境变量设定
 
 [source,bash,role="execute"]
 ----
-# 列出 Model Registry 中的所有已注冊模型
-oc get registeredmodels -n ${REGISTRY_NS} -o wide
+# Model Registry 信息（平台已预装，无需创建）
+REGISTRY_NS="rhoai-model-registries"
+REGISTRY_NAME="model-registry"
+
+# 目标模型（Granite 4.0 Tiny FP8）
+GRANITE_CATALOG_ID="granite-4.0-h-tiny-FP8-dynamic"
+GRANITE_IS_NAME="granite-4-0-tiny-fp8"
+GRANITE_MODEL_NS="ws-model-onboarding"
 ----
 
-預期結果：列出已注冊的模型，包含模型名稱、創建時間和狀態。
+NOTE: 本 Lab 的 ModelRegistry 实例（`model-registry`）已由平台预装。学员无需创建 Registry CR，直接注册模型即可。
 
-[source,bash,role="execute"]
-----
-# 查看特定模型版本的詳細記錄
-oc get modelversions -n ${REGISTRY_NS} -l registered-model-name=${MODEL_NAME} -o yaml | \
-  grep -A 50 'metadata:'
-----
+== 练习 1：通过 Console UI 查找 Granite 4.0 Tiny FP8
 
-預期結果：模型版本記錄，包含 URI、描述和元數據標籤。
+在 OpenShift AI Dashboard 中操作：
 
-== 練習 2：通過 OpenShift AI Dashboard 查看 Model Card
+. 点击左侧导航 → *Models* → *Model Catalog*
+. 在搜索框中输入 `granite-4.0`，找到 **Granite 4.0 Tiny FP8 (Dynamic Quantization)**
+. 点击模型卡片，查看详情页面
+. 记录页面中显示的 **Model Location（Storage URI）** — 格式为 `oci://...`
 
 [NOTE]
 ====
-講師將在 OpenShift AI Dashboard 中展示 Model Registry 的 UI 介面。學員跟隨觀察以下內容。
+这个 URI 在练习 2 注册时需要填写。如果 Console 没有直接显示 URI，可展开下方的 CLI 查询方式。
 ====
 
-在 OpenShift AI 控制台中：
-
-. 前往 *Model Registry* → 選擇 `${REGISTRY_NAME}`
-. 點擊模型名稱 → 選擇最新版本
-. 查看以下欄位：
-   * **Description** — 模型用途和特性說明
-   * **Labels** — 標籤（如評估狀態、合規狀態）
-   * **Custom properties** — 自定義元數據（如評估分數、掃描結果摘要）
-
-預期結果：能看到模型版本記錄，包含評估結果標籤。
-
-== 練習 3：理解完整證據鏈
-
-第一天的三個評估構成這個模型的治理記錄。下面的數字只說明記錄長什麼樣，不是本叢集上測到的分數：
-
-[source]
+.（可选）通过 CLI 获取 Storage URI
+[%collapsible]
+====
+[source,bash,role="execute"]
 ----
-模型版本記錄（Model Registry）
-├── 安全評估（第一天 garak）
-│   └── prompt_injection 與 xss 的 hit_rate
-├── 性能基線（第一天 GuideLLM）
-│   └── TTFT、吞吐量、GPU 利用率
-└── 質量基線（第一天 lm-eval）
-    └── arc_easy 的 acc 與 acc_stderr
+# 通过 Model Catalog API 查找 Granite 模型并提取 URI
+GRANITE_URI=$(oc exec -n ${REGISTRY_NS} deploy/model-catalog -c catalog -- \
+  curl -s "http://localhost:8080/api/model_catalog/v1alpha1/models?q=granite-4.0-h-tiny-FP8&pageSize=5" \
+  | jq -r '.models[] | select(.id == "granite-4.0-h-tiny-FP8-dynamic") | .artifacts[0].uri // .uri // empty')
+
+echo "Granite Storage URI: ${GRANITE_URI}"
+----
+
+如果模型 ID 路径不同，可先查看完整响应：
+
+[source,bash,role="execute"]
+----
+oc exec -n ${REGISTRY_NS} deploy/model-catalog -c catalog -- \
+  curl -s "http://localhost:8080/api/model_catalog/v1alpha1/models?q=granite-4.0-h-tiny-FP8&pageSize=5" \
+  | jq '.'
+----
+====
+
+✅ 记录 Storage URI，练习 2 注册时需要填写此地址。
+
+== 练习 2：通过 UI 将 Granite 模型注册到 Model Registry
+
+[NOTE]
+====
+本练习通过 OpenShift AI Dashboard UI 操作。讲师将展示完整流程，截图将在课后补充到本 Lab 中。
+====
+
+在 OpenShift AI Dashboard 中操作：
+
+=== 步骤 1：进入 Model Registry
+
+. 点击左侧导航 → *Model Registry*
+. 在顶部下拉菜单中选择 `model-registry`（位于 `rhoai-model-registries` 命名空间）
+
+=== 步骤 2：创建 Registered Model
+
+. 点击右上角 *Register model*
+. 填写以下信息：
++
+[cols="1,2",options="header"]
+|===
+| 字段 | 填写值
+
+| Model name | `granite-4-0-tiny-fp8`
+| Model framework | `vLLM`
+| Task type | `Text generation`
+|===
+. 点击 *Next*
+
+=== 步骤 3：创建 Model Version
+
+. 填写版本信息：
++
+[cols="1,2",options="header"]
+|===
+| 字段 | 填写值
+
+| Version name | `v1.0`
+| Description | `Granite 4.0 Tiny FP8 Dynamic Quantization — initial registration`
+|===
+. 点击 *Next*
+
+=== 步骤 4：添加 Model Artifact
+
+. 在 Location type 选择 *URI*
+. 在 URI 字段填写练习 1 中查到的 `GRANITE_URI` 值
+. 点击 *Register model*
+
+✅ 预期结果：Model Registry 中出现新注册的 `granite-4-0-tiny-fp8` 模型条目。
+
+== 练习 3：通过 CLI 验证注册结果
+
+[source,bash,role="execute"]
+----
+# 验证 Registered Model 已创建
+oc get registeredmodels -n ${REGISTRY_NS}
+----
+
+预期结果：列表中包含 `granite-4-0-tiny-fp8`（新建）和 `qwen2-5-1-5b-instruct`（已有）。
+
+[source,bash,role="execute"]
+----
+# 查看 Granite 模型版本详情
+oc get modelversions -n ${REGISTRY_NS} \
+  -l registered-model-name=${GRANITE_IS_NAME} -o yaml
 ----
 
 [source,bash,role="execute"]
 ----
-# 查看 MLflow 中匯聚的評估記錄
-ML_URL=$(oc get mlflow mlflow -o jsonpath='{.status.address.url}')
-echo "MLflow UI: $ML_URL"
+# 查看模型 Artifact（确认存储 URI 已记录）
+oc get modelartifacts -n ${REGISTRY_NS} \
+  -l registered-model-name=${GRANITE_IS_NAME} \
+  -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.spec.uri}{"\n"}{end}'
 ----
 
-預期結果：MLflow URL，可在瀏覽器中查看 `qwen-evals` 實驗下的評估 run。
+预期结果：显示刚才注册的 OCI URI，与练习 1 中查到的 `GRANITE_URI` 一致。
 
-== 討論問題
+[source,bash,role="execute"]
+----
+# 对比：查看已有的 Qwen 模型记录（Day 1 评估的基础模型）
+oc get registeredmodels,modelversions -n ${REGISTRY_NS}
+----
 
-* 你們的模型現在有沒有類似這樣的完整記錄？
-* 如果審計員來問，能拿出什麼證據？
-* Model Card 的哪些欄位對你們的業務合規最重要？
-* 誰應該負責維護 Model Registry 中的記錄——平台團隊還是 AI 建設團隊？
+== 练习 4（可选）：部署带鉴权的 Granite InferenceService
 
-== 驗證檢查點
+.展开：部署 Granite InferenceService（with auth）
+[%collapsible]
+====
 
-完成本模組後，確認您能回答以下問題：
+启用 `security.opendatahub.io/enable-auth: "true"` 时，kube-rbac-proxy 会拦截所有未携带有效 token 的请求，返回 401。这是生产环境部署的推荐做法。
 
-* Model Registry 中的一條模型記錄包含哪些類型的治理證據？
-* 如果審計員詢問「這個模型的安全掃描結果在哪裡」，應如何從 Model Registry 中找到答案？
-* Model Card 的哪些欄位來自第一天的評估記錄，哪些仍要人工填寫？
+[source,bash,role="execute"]
+----
+# 确认 GRANITE_URI 已设置（如果新开终端，需重新执行练习 1 的提取命令）
+echo "Storage URI: ${GRANITE_URI}"
+----
 
-== 第二天學習成果
+[source,bash,role="execute"]
+----
+cat << EOF | oc apply -f -
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: ${GRANITE_IS_NAME}
+  namespace: ${GRANITE_MODEL_NS}
+  annotations:
+    security.opendatahub.io/enable-auth: "true"
+    networking.kserve.io/visibility: exposed
+    openshift.io/display-name: "Granite 4.0 Tiny FP8"
+spec:
+  predictor:
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+    model:
+      modelFormat:
+        name: vLLM
+      runtime: vllm-qwen
+      storageUri: "${GRANITE_URI}"
+      resources:
+        requests:
+          cpu: "2"
+          memory: 6Gi
+          nvidia.com/gpu: "1"
+        limits:
+          cpu: "4"
+          memory: 8Gi
+          nvidia.com/gpu: "1"
+EOF
+----
 
-* 在 Model Registry 裡把安全、性能、質量三條記錄對到同一個模型版本
-* 說明一次評估分數能證明什麼、不能證明什麼
+[source,bash,role="execute"]
+----
+# 等待 IS 就绪（最多 5 分钟）
+oc wait inferenceservice ${GRANITE_IS_NAME} \
+  -n ${GRANITE_MODEL_NS} \
+  --for=condition=Ready --timeout=300s
+----
 
-繼續至第三天 xref:d3-module-01-lab-gpu-sharing.adoc[Lab 3-A：GPU 共享策略]。
+验证鉴权 — 未携带 token 应返回 401：
+
+[source,bash,role="execute"]
+----
+GRANITE_ROUTE=$(oc get route ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  -o jsonpath='{.spec.host}')
+curl -si "https://${GRANITE_ROUTE}/v1/models" | head -3
+----
+
+预期结果：`HTTP/1.1 401 Unauthorized`
+
+携带 ServiceAccount token 访问：
+
+[source,bash,role="execute"]
+----
+TOKEN=$(oc create token default -n ${GRANITE_MODEL_NS})
+curl -s -H "Authorization: Bearer ${TOKEN}" \
+  "https://${GRANITE_ROUTE}/v1/models" | jq '.data[0].id'
+----
+
+预期结果：返回模型 ID（如 `"granite-4.0-h-tiny-FP8-dynamic"`）。
+
+====
+
+== 讨论问题
+
+* 你们的模型现在有没有类似这样的完整注册记录？
+* 如果审计员来问，能拿出什么证据？
+* Model Registry 中的记录，是否应该和 EvalHub 的评估结果自动关联？
+* 谁应该负责维护 Model Registry 中的记录 — 平台团队还是 AI 建设团队？
+
+== 验证检查点
+
+完成本模块后，确认您能回答以下问题：
+
+* Model Registry 中的 Registered Model、Model Version 和 Model Artifact 分别代表什么？
+* 如何从 Model Catalog 获取模型的 Storage URI？
+* 为什么生产环境部署 InferenceService 时需要启用 auth？
+
+继续至第三天 xref:d3-module-01-lab-gpu-sharing.adoc[Lab 3-A：GPU 共享策略]。

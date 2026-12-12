@@ -1,4 +1,31 @@
 {{- if .Values.gpuOperator.enabled }}
+# Timeslicing: exposes 1 physical L4 GPU as 2 virtual nvidia.com/gpu resources so
+# Qwen and Granite InferenceService pods can both schedule. Memory is NOT virtualised —
+# each pod's gpuMemoryUtilization still draws from the same 24 GB pool, so both runtimes
+# must stay at 0.40 (9.6 GB each = 19.2 GB combined, leaving 4.8 GB headroom).
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: time-slicing-config
+  namespace: nvidia-gpu-operator
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+data:
+  any: |-
+    version: v1
+    flags:
+      migStrategy: none
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: false
+        resources:
+        - name: nvidia.com/gpu
+          replicas: 2
+---
 {{- if .Values.gpuOperator.extraCatalogImage }}
 apiVersion: operators.coreos.com/v1alpha1
 kind: CatalogSource
@@ -82,6 +109,9 @@ spec:
     enabled: true
   devicePlugin:
     enabled: true
+    config:
+      name: time-slicing-config
+      default: any
   dcgmExporter:
     enabled: true
   dcgm:

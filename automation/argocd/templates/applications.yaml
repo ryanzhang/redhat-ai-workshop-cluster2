@@ -46,6 +46,7 @@ spec:
       kind: ClusterPolicy
       jsonPointers:
         - /spec/driver/kernelModuleType
+        - /spec/devicePlugin/config
 {{- include "lab.syncPolicy" . }}
 {{- end }}
 {{- /* RHDP order only by default: the order injects guid, make bootstrap does not. */}}
