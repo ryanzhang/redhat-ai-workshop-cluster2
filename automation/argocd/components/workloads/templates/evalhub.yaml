@@ -23,4 +23,9 @@ spec:
     - safety-and-fairness-v1
     - toxicity-and-ethical-principles
   tenancy: multi
+  env:
+    - name: MLFLOW_TRACKING_URI
+      value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+    - name: MLFLOW_INSECURE_SKIP_VERIFY
+      value: "true"
 {{- end }}
