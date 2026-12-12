@@ -1,0 +1,66 @@
+---
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: vllm-granite-runtime-template
+  namespace: redhat-ods-applications
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-dashboard
+    opendatahub.io/dashboard: "true"
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    openshift.io/display-name: vLLM Granite GPU ServingRuntime for KServe
+    openshift.io/provider-display-name: Red Hat, Inc.
+    description: vLLM ServingRuntime optimised for IBM Granite models with tool-calling support
+    tags: rhods,rhoai,kserve,servingruntime,granite
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["generative"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    name: vllm-granite-runtime
+    annotations:
+      openshift.io/display-name: vLLM Granite GPU ServingRuntime for KServe
+      opendatahub.io/runtime-version: v0.24.0
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+    labels:
+      opendatahub.io/dashboard: "true"
+  spec:
+    annotations:
+      opendatahub.io/kserve-runtime: vllm
+      prometheus.io/path: /metrics
+      prometheus.io/port: "8080"
+    multiModel: false
+    supportedModelFormats:
+    - autoSelect: true
+      name: vLLM
+    tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+    containers:
+    - name: kserve-container
+      image: registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:4c2ac1728091ff8f6fbd83f01c014041f27fc9b30219d18f9c73abc3db9ddaa1
+      command:
+      - python
+      - -m
+      - vllm.entrypoints.openai.api_server
+      args:
+      - --port=8080
+      - --model=/mnt/models
+      - --served-model-name={{.Name}}
+      - --gpu-memory-utilization=0.40
+      - --max-model-len=4096
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - granite
+      env:
+      - name: HF_HOME
+        value: /tmp/hf_home
+      ports:
+      - containerPort: 8080
+        protocol: TCP
