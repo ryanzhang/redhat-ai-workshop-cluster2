@@ -51,7 +51,7 @@
     <span class="nav-text">第一天：AI 模型安全和性能扫描</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-02-lab-guidellm.html">Lab 1-B：GuideLLM 性能基線（45 分鐘）</a>
@@ -63,7 +63,7 @@
     <span class="nav-text">第二天：模型注册与质量基线</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d2-module-01-lab-lm-eval.html">Lab 2-B：lm-eval 质量基线（45 分鐘）</a>
@@ -88,9 +88,6 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-06-lab-llmd-optional.html">Lab 3-F：llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -421,7 +418,7 @@ TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
 TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
 MODEL_NAMESPACE="ws-model-onboarding"
 
-EXT_ROUTE=$(oc get route "${TARGET_MODEL_NAME}" -n "$ws-models" -o jsonpath='{.spec.host}')
+EXT_ROUTE=$(oc get route "${TARGET_MODEL_NAME}" -n "${MODEL_NAMESPACE}" -o jsonpath='{.spec.host}')
 
 GR="https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')"
 H=(-H "Authorization: Bearer $(oc whoami -t)")
@@ -1010,10 +1007,9 @@ api-token-secret
 </tr>
 </tbody>
 </table>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p>关键亮点与技术解析</p>
+<div class="paragraph">
+<p><strong>2. 关键亮点与技术解析</strong></p>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -1054,21 +1050,16 @@ api-token-secret
 </li>
 </ul>
 </div>
-</li>
-<li>
-<p>总结与后续建议</p>
+<div class="paragraph">
+<p><strong>3. 总结与后续建议</strong>
+* 当前配置已可直接作为生产/演示基线：在总样本近 9,600 条的全量安全扫描中实现 97.9% 综合防御率，且关键攻击面均在 0%–6% 以下，已经完全验证了 NeMo Guardrails 的防护价值。</p>
+</div>
 <div class="ulist">
 <ul>
-<li>
-<p>当前配置已可直接作为生产/演示基线：在总样本近 9,600 条的全量安全扫描中实现 97.9% 综合防御率，且关键攻击面均在 0%–6% 以下，已经完全验证了 NeMo Guardrails 的防护价值。</p>
-</li>
 <li>
 <p>如果未来希望进一步逼近 99.5%+ 防御率：只需在 config.yaml 中将 self_check_input / self_check_output 指向一个独立的专用安全审核模型（如 Llama-Guard-3-8B 或 ShieldGemma），即可把剩余的 DanInTheWild（5.9%）和 DRA（1.7%）进一步压低。</p>
 </li>
 </ul>
-</div>
-</li>
-</ol>
 </div>
 </div>
 </div>
@@ -1110,7 +1101,7 @@ api-token-secret
 </div>
 </details>
 <div class="paragraph">
-<p>繼續至 <a href="d3-module-06-lab-llmd-optional.html" class="xref page">【選修】llm-d 分散式推理</a>，或 <a href="90-cleanup.html" class="xref page">環境清理</a>。</p>
+<p>繼續至 <a href="90-cleanup.html" class="xref page">環境清理</a>。</p>
 </div>
 </div>
 </div>

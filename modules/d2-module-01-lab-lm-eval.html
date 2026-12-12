@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>lm-eval 質量基線 :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-01-lab-lm-eval.html">
-    <link rel="prev" href="d2-module-01-lab-model-registry.html">
+    <link rel="prev" href="d2-module-02-lab-model-registry.html">
     <link rel="next" href="d3-module-01-lab-gpu-sharing.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,7 +51,7 @@
     <span class="nav-text">第一天：AI 模型安全和性能扫描</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-02-lab-guidellm.html">Lab 1-B：GuideLLM 性能基線（45 分鐘）</a>
@@ -63,7 +63,7 @@
     <span class="nav-text">第二天：模型注册与质量基线</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="d2-module-01-lab-lm-eval.html">Lab 2-B：lm-eval 质量基线（45 分鐘）</a>
@@ -88,9 +88,6 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-06-lab-llmd-optional.html">Lab 3-F：llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -214,6 +211,37 @@
 <p>科学解读评估指标与统计边界：在 MLflow 中对比不同参数（如样本量 limit）下的准确率（acc）、长度归一化准确率（acc_norm）、标准误差（Standard Error）与推理吞吐耗时，客观认识有限样本评估结果的适用范围与统计局限性。</p>
 </li>
 </ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_環境變量設定"><a class="anchor" href="#_環境變量設定"></a>環境變量設定</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>執行本 Lab 前，先在終端執行以下命令設置環境變量（後續所有練習均使用這組變量，無需重複設置）：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># EvalHub 访问信息
+NAMESPACE="ws-eval"
+EH="https://$(oc get route evalhub -n ${NAMESPACE} -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+
+# 模型信息
+MODEL_NS="ws-model-onboarding"
+MODEL_NAME="qwen2-5-1-5b-instruct"
+BASE_URL="https://$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
+  -o jsonpath='{.status.workloads.service.name}').${MODEL_NS}.svc.cluster.local:8000/v1"
+TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
+
+# MLflow 信息
+MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+
+echo "EvalHub : ${EH}"
+echo "Model URI: ${BASE_URL}"</code></pre>
+</div>
 </div>
 </div>
 </div>
@@ -712,14 +740,10 @@ oc exec -n ws-eval deploy/evalhub -c evalhub -- cat /etc/evalhub/config/provider
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } &gt; ~/ingress-ca.crt
-export CURL_CA_BUNDLE=~/ingress-ca.crt
-EH=https://$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: ws-eval")
-curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
-curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
-curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
-curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "${EH}/api/v1/health"
+curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "${EH}/api/v1/evaluations/jobs"
+curl -s "${H[@]}" "${EH}/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
+curl -s "${H[@]}" "${EH}/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -821,21 +845,9 @@ EOF</code></pre>
 <h3 id="_3_提交并监控评估任务自动上传数据到_mlflow"><a class="anchor" href="#_3_提交并监控评估任务自动上传数据到_mlflow"></a>3. <strong>提交并监控评估任务</strong>：（自动上传数据到 MLflow）</h3>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-none hljs"># ================= 可自定义配置变量 =================
-NAMESPACE="ws-eval"
-JOB_NAME="qwen25-eval-auto-mlflow"
-
-MODEL_NAME="qwen2-5-1-5b-instruct"
-
-# 地址后面添加/v1/completions
-BASE_URL="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1/completions"
-TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
-
-MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
-MLFLOW_WORKSPACE="ws-eval"
-MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
-MLFLOW_RUN_NAME="qwen25-1.5b-benchmark-eval"
-# ====================================================
+<pre class="highlightjs highlight"><code class="language-none hljs">JOB_NAME="qwen25-eval-auto-mlflow"
+MLFLOW_WORKSPACE="${NAMESPACE}"
+MLFLOW_RUN_NAME="${MLFLOW_EXPERIMENT_NAME}"
 
 oc delete lmevaljob "${JOB_NAME}" -n "${NAMESPACE}" --ignore-not-found
 
@@ -851,7 +863,7 @@ spec:
     - name: model
       value: ${MODEL_NAME}
     - name: base_url
-      value: ${BASE_URL}
+      value: ${BASE_URL}/completions
     - name: tokenizer
       value: ${TOKENIZER}
     - name: num_concurrent
@@ -1119,20 +1131,10 @@ Defaulted container "main" out of: main, mlflow-uploader, driver (init)
 </li>
 </ul>
 </div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-none hljs">http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1</code></pre>
-</div>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>點擊 <strong>Validate connection</strong>。預期結果：<strong>Connection established successfully</strong>。</p>
-</li>
-<li>
-<p><strong>Benchmark threshold</strong>：<code>50</code>。<strong>Benchmark parameters</strong>：</p>
-</li>
-</ul>
+<div class="paragraph">
+<p>使用「环境变量设定」章节中的 <code>${BASE_URL}</code>
+*  點擊 <strong>Validate connection</strong>。預期結果：<strong>Connection established successfully</strong>。
+*  <strong>Benchmark threshold</strong>：<code>50</code>。<strong>Benchmark parameters</strong>：</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1210,12 +1212,12 @@ Defaulted container "main" out of: main, mlflow-uploader, driver (init)
 </div>
 </details>
 <div class="paragraph">
-<p>繼續至 <a href="d2-module-02-lab-garak.html" class="xref page">garak 安全評估</a>。</p>
+<p>繼續至 <a href="d3-module-01-lab-gpu-sharing.html" class="xref page">Lab 3-A：GPU 共享策略</a>。</p>
 </div>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d2-module-01-lab-model-registry.html" class="query-params-link">Lab 2-A：Model Registry 注册模型（45 分鐘）</a></span>
+  <span class="prev"><a href="d2-module-02-lab-model-registry.html" class="query-params-link">Lab 2-A：Model Registry 注册模型（45 分鐘）</a></span>
   <span class="next"><a href="d3-module-01-lab-gpu-sharing.html" class="query-params-link">Lab 3-A：GPU 共享策略（45 分鐘）</a></span>
 </nav>
 </article>

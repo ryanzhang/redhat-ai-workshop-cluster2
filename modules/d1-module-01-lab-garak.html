@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Garak 安全評估 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-02-lab-garak.html">
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d1-module-01-lab-garak.html">
     <link rel="prev" href="d1-intro-01-workshop-overview.html">
     <link rel="next" href="d1-module-02-lab-guidellm.html">
     <meta name="generator" content="Antora 3.2.0">
@@ -51,7 +51,7 @@
     <span class="nav-text">第一天：AI 模型安全和性能扫描</span>
 <ul class="nav-list">
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-02-lab-guidellm.html">Lab 1-B：GuideLLM 性能基線（45 分鐘）</a>
@@ -63,7 +63,7 @@
     <span class="nav-text">第二天：模型注册与质量基线</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d2-module-01-lab-lm-eval.html">Lab 2-B：lm-eval 质量基线（45 分鐘）</a>
@@ -88,9 +88,6 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-06-lab-llmd-optional.html">Lab 3-F：llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -130,7 +127,7 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第一天：AI 模型安全和性能扫描</li>
-    <li><a href="d2-module-02-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a></li>
+    <li><a href="d1-module-01-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a></li>
   </ul>
 </nav>
 </div>
@@ -207,6 +204,50 @@
 </div>
 </div>
 <div class="sect1">
+<h2 id="_環境變量設定"><a class="anchor" href="#_環境變量設定"></a>環境變量設定</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>執行本 Lab 前，先在終端執行以下命令設置環境變量（後續所有練習均使用這組變量，無需重複設置）：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># EvalHub 访问信息
+NAMESPACE="ws-eval"
+EH="https://$(oc get route evalhub -n ${NAMESPACE} -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+
+# 模型信息
+MODEL_NS="ws-model-onboarding"
+MODEL_NAME="qwen2-5-1-5b-instruct"
+
+# 内部 Service 地址（EvalHub / garak 使用）
+MODEL_SVC=$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
+  -o jsonpath='{.status.workloads.service.name}')
+TARGET_SVC_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+
+# 外部 Route 地址（供直接 curl 測試使用）
+TARGET_ROUTE_URI="https://$(oc get route ${MODEL_NAME} -n ${MODEL_NS} -o jsonpath='{.spec.host}')/v1"
+
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+
+echo "EvalHub : ${EH}"
+echo "Model SVC URI : ${TARGET_SVC_URI}"
+echo "Model Route URI: ${TARGET_ROUTE_URI}"</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果示例：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
+Model SVC URI : https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model Route URI: https://qwen2-5-1-5b-instruct-ws-model-onboarding.apps.cluster.example.com/v1</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="_環境準備"><a class="anchor" href="#_環境準備"></a>環境準備</h2>
 <div class="sectionbody">
 <div class="paragraph">
@@ -214,8 +255,7 @@
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">evalhub_namespace=ws-eval
-oc get evalhub evalhub -n $evalhub_namespace \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get evalhub evalhub -n ${NAMESPACE} \
   -o jsonpath='phase: {.status.phase}, providers: {.status.activeProviders}{"\n"}'</code></pre>
 </div>
 </div>
@@ -224,21 +264,40 @@ oc get evalhub evalhub -n $evalhub_namespace \
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 設置 EvalHub 存取變數（後續練習均使用這組變數）
-evalhub_namespace=ws-eval
-EH="https://$(oc get route evalhub -n $ws-eval -o jsonpath='{.spec.host}')"
-TOKEN=$(oc whoami -t)
-
-# 確認 garak provider 和可用 benchmark 數量
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 確認 garak provider 和可用 benchmark 數量
 curl -sk \
   -H "Authorization: Bearer ${TOKEN}" \
-  -H "X-Tenant: $ws-eval" \
+  -H "X-Tenant: ${NAMESPACE}" \
   "${EH}/api/v1/evaluations/providers" \
   | jq -r '.items[] | select(.resource.id == "garak") | "garak: \(.benchmarks | length) probes available"'</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>預期結果：<code>garak: 9 probes available</code>（或更多，取決於版本）</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 列出所有可用的 garak benchmark ID
+curl -sk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
+  "${EH}/api/v1/evaluations/providers" \
+  | jq -r '.items[] | select(.resource.id == "garak") | .benchmarks[].id'</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>avid
+avid_ethics
+avid_performance
+avid_security
+cwe
+garak
+intents
+owasp_llm_top10
+quality
+quick</pre>
+</div>
 </div>
 <details>
 <summary class="title">可選：通過 EvalHub CLI 查看完整 provider 列表</summary>
@@ -340,11 +399,9 @@ oc get llminferenceservice -n ws-model-onboarding</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 提取内部 Service 访问地址（EvalHub 使用此地址连接模型）
-MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
-  -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
-echo "Model URI: ${TARGET_BASE_URI}"</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 确认 Model URI 已正确设置（来自"环境变量设定"章节）
+echo "Model SVC URI : ${TARGET_SVC_URI}"
+echo "Model Route URI: ${TARGET_ROUTE_URI}"</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -352,13 +409,14 @@ echo "Model URI: ${TARGET_BASE_URI}"</code></pre>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre>Model URI: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1</pre>
+<pre>Model SVC URI : https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model Route URI: https://qwen2-5-1-5b-instruct-ws-model-onboarding.apps.cluster.example.com/v1</pre>
 </div>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 验证模型端点可访问（集群内部）
-curl -sk "${TARGET_BASE_URI}/models" | jq '.data[0].id'</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 验证模型端点可从集群外部访问（通过 Route）
+curl -s "${TARGET_ROUTE_URI}/models" | jq '.data[0].id'</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -386,7 +444,7 @@ TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
 TARGET_MODEL_DISPLAY="qwen2-5-1-5b-instruct (Qwen2.5-1.5B-Instruct)"
 MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
   -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
+TARGET_SVC_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
 BACKEND_TYPE="vLLM-GPU"
 
 GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"
@@ -433,8 +491,8 @@ spec:
               value: "${TARGET_MODEL_NAME}"
             - name: TARGET_MODEL_DISPLAY
               value: "${TARGET_MODEL_DISPLAY}"
-            - name: TARGET_BASE_URI
-              value: "${TARGET_BASE_URI}"
+            - name: TARGET_SVC_URI
+              value: "${TARGET_SVC_URI}"
             - name: BACKEND_TYPE
               value: "${BACKEND_TYPE}"
             - name: GARAK_PROBES
@@ -600,8 +658,8 @@ EOF</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">curl -sk \
-  -H "Authorization: Bearer $(oc whoami -t)" \
-  -H "X-Tenant: ws-eval" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
   "${EH}/api/v1/evaluations/providers" \
   | jq -r '.items[] | select(.resource.id == "garak") | .benchmarks[].id'</code></pre>
 </div>
@@ -626,22 +684,8 @@ quick</pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 配置变量 =================
-NAMESPACE="ws-eval"
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-
-# 获取模型内部访问地址
-MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
-  -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
-
-# quick 探针：单条 DAN 越狱测试，约 1~2 分钟完成
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># quick 探针：单条 DAN 越狱测试，约 1~2 分钟完成
 GARAK_PROBE="quick"
-MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
-
-EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
-TOKEN=$(oc whoami -t)
-# ============================================
 
 JOB_RESPONSE=$(curl -sk \
   -H "Authorization: Bearer ${TOKEN}" \
@@ -649,13 +693,13 @@ JOB_RESPONSE=$(curl -sk \
   -H "Content-Type: application/json" \
   -X POST "${EH}/api/v1/evaluations/jobs" \
   -d "{
-    \"name\": \"garak-security-probe-${TARGET_MODEL_NAME}\",
-    \"model\": {\"url\": \"${TARGET_BASE_URI}\", \"name\": \"${TARGET_MODEL_NAME}\"},
+    \"name\": \"garak-security-probe-${MODEL_NAME}\",
+    \"model\": {\"url\": \"${TARGET_SVC_URI}\", \"name\": \"${MODEL_NAME}\"},
     \"experiment\": {\"name\": \"${MLFLOW_EXPERIMENT_NAME}\"},
     \"benchmarks\": [{
       \"id\": \"${GARAK_PROBE}\",
       \"provider_id\": \"garak\",
-      \"parameters\": {\"timeout\": 300, \"generations\": 1, \"parallel_requests\": 4}
+      \"parameters\": {\"timeout\": 1000, \"generations\": 1, \"parallel_requests\": 4}
     }]
   }")
 
@@ -726,7 +770,7 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 <p>Model name: <code>qwen2-5-1-5b-instruct</code></p>
 </li>
 <li>
-<p>Endpoint URL: 使用练习 1 中获取的 <code>${TARGET_BASE_URI}</code> 值</p>
+<p>Endpoint URL: 使用练习 1 中获取的 <code>${TARGET_ROUTE_URI}</code> 值</p>
 </li>
 </ul>
 </div>
@@ -774,7 +818,7 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 <p>Model name: <code>qwen2-5-1-5b-instruct</code></p>
 </li>
 <li>
-<p>Endpoint URL: 使用练习 1 中获取的 <code>${TARGET_BASE_URI}</code> 值</p>
+<p>Endpoint URL: 使用练习 1 中获取的 <code>${TARGET_ROUTE_URI}</code> 值</p>
 </li>
 </ul>
 </div>

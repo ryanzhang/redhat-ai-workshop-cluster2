@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Model Registry 治理記錄 :: Red Hat AI 培訓工作坊</title>
-    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-01-lab-model-registry.html">
+    <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d2-module-02-lab-model-registry.html">
     <link rel="prev" href="d1-module-02-lab-guidellm.html">
     <link rel="next" href="d2-module-01-lab-lm-eval.html">
     <meta name="generator" content="Antora 3.2.0">
@@ -51,7 +51,7 @@
     <span class="nav-text">第一天：AI 模型安全和性能扫描</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d2-module-02-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
+    <a class="nav-link" href="d1-module-01-lab-garak.html">Lab 1-A：Garak 安全评估（45 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d1-module-02-lab-guidellm.html">Lab 1-B：GuideLLM 性能基線（45 分鐘）</a>
@@ -63,7 +63,7 @@
     <span class="nav-text">第二天：模型注册与质量基线</span>
 <ul class="nav-list">
   <li class="nav-item is-current-page" data-depth="1">
-    <a class="nav-link" href="d2-module-01-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
+    <a class="nav-link" href="d2-module-02-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a>
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d2-module-01-lab-lm-eval.html">Lab 2-B：lm-eval 质量基线（45 分鐘）</a>
@@ -88,9 +88,6 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-06-lab-llmd-optional.html">Lab 3-F：llm-d 分散式推理【選修】</a>
   </li>
 </ul>
   </li>
@@ -130,7 +127,7 @@
   <ul>
     <li><a href="index.html">Red Hat AI 培訓工作坊</a></li>
     <li>第二天：模型注册与质量基线</li>
-    <li><a href="d2-module-01-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a></li>
+    <li><a href="d2-module-02-lab-model-registry.html">Lab 2-A：Model Registry 注册模型（45 分鐘）</a></li>
   </ul>
 </nav>
 </div>
@@ -221,12 +218,37 @@
 </div>
 </div>
 <div class="sect1">
+<h2 id="_環境變量設定"><a class="anchor" href="#_環境變量設定"></a>環境變量設定</h2>
+<div class="sectionbody">
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># Model Registry 信息
+REGISTRY_NS="ws-model-registry"       # Model Registry 所在 namespace
+REGISTRY_NAME="model-registry"        # Model Registry 实例名称
+MODEL_NAME="qwen2-5-1-5b-instruct"   # 目标模型名称</code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+本 Lab 主要通过 OpenShift AI Dashboard 操作，bash 命令作为辅助查询。
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="_練習_1查看_model_registry_中的模型記錄"><a class="anchor" href="#_練習_1查看_model_registry_中的模型記錄"></a>練習 1：查看 Model Registry 中的模型記錄</h2>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 列出 Model Registry 中的所有已注冊模型
-oc get registeredmodels -n rhoai-model-registries -o wide</code></pre>
+oc get registeredmodels -n ${REGISTRY_NS} -o wide</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -235,7 +257,7 @@ oc get registeredmodels -n rhoai-model-registries -o wide</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看特定模型版本的詳細記錄
-oc get modelversions -n rhoai-model-registries -l registered-model-name=qwen2-5-1-5b-instruct -o yaml | \
+oc get modelversions -n ${REGISTRY_NS} -l registered-model-name=${MODEL_NAME} -o yaml | \
   grep -A 50 'metadata:'</code></pre>
 </div>
 </div>
@@ -267,7 +289,7 @@ oc get modelversions -n rhoai-model-registries -l registered-model-name=qwen2-5-
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>前往 <strong>Model Registry</strong> → 選擇 <code>field-registry</code></p>
+<p>前往 <strong>Model Registry</strong> → 選擇 <code>$field-registry</code></p>
 </li>
 <li>
 <p>點擊模型名稱 → 選擇最新版本</p>
