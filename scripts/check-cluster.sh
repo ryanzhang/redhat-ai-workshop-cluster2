@@ -80,17 +80,17 @@ else
   fail "LLMInferenceService ${MODEL_NAME} 未 Ready（status=${llmisvc}）"
 fi
 
-predictor=$(oc get pods -n "$MODEL_NS" -l "component=predictor,serving.kserve.io/inferenceservice=${MODEL_NAME}" \
+predictor=$(oc get pods -n "$MODEL_NS" -l "app.kubernetes.io/name=${MODEL_NAME}" \
             --no-headers 2>/dev/null | head -1)
 if [[ -z "$predictor" ]]; then
-  fail "predictor pod 不存在（ns=${MODEL_NS}）"
+  fail "LLMInferenceService workload pod 不存在（ns=${MODEL_NS}）"
 else
   ready=$(echo "$predictor" | awk '{print $2}')
   phase=$(echo "$predictor" | awk '{print $3}')
   if [[ "$phase" == "Running" ]]; then
-    ok "predictor pod Running (${ready})"
+    ok "LLMInferenceService pod Running (${ready})"
   else
-    fail "predictor pod 状态 ${phase}（期望 Running，ready=${ready}）"
+    fail "LLMInferenceService pod 状态 ${phase}（期望 Running，ready=${ready}）"
   fi
 fi
 
