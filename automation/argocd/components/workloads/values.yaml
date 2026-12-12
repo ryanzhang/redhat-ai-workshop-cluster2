@@ -33,8 +33,8 @@ servingRuntime:
   name: vllm-qwen
   image: "registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:4c2ac1728091ff8f6fbd83f01c014041f27fc9b30219d18f9c73abc3db9ddaa1"
   args:
-    gpuMemoryUtilization: "0.5"
-    maxModelLen: "4096"
+    gpuMemoryUtilization: "0.80"
+    maxModelLen: "8192"
   resources:
     requests:
       cpu: "2"

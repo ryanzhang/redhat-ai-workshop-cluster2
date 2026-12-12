@@ -1,37 +1,40 @@
 {{- if .Values.inferenceService.enabled }}
 ---
-apiVersion: serving.kserve.io/v1beta1
-kind: InferenceService
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
 metadata:
   name: {{ .Values.inferenceService.name }}
   namespace: {{ .Values.inferenceService.namespace }}
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
   annotations:
-    networking.kserve.io/visibility: exposed
-    serving.kserve.io/deploymentMode: RawDeployment
     argocd.argoproj.io/sync-wave: "10"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # SkipDryRunOnMissingResource: CRD may not exist on first sync.
+    # Prune=false: ArgoCD creates but never deletes this resource; workshop labs
+    # may delete the model to free the GPU, ArgoCD must not recreate it.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false
 spec:
-  predictor:
-    deploymentStrategy:
-      type: Recreate
-    model:
-      runtime: {{ .Values.servingRuntime.name }}
-      modelFormat:
-        name: vLLM
-      storageUri: {{ .Values.inferenceService.storageUri | quote }}
-      resources:
-        requests:
-          cpu: {{ .Values.inferenceService.resources.requests.cpu | quote }}
-          memory: {{ .Values.inferenceService.resources.requests.memory }}
-          nvidia.com/gpu: {{ .Values.inferenceService.resources.requests.gpu | quote }}
-        limits:
-          cpu: {{ .Values.inferenceService.resources.limits.cpu | quote }}
-          memory: {{ .Values.inferenceService.resources.limits.memory }}
-          nvidia.com/gpu: {{ .Values.inferenceService.resources.limits.gpu | quote }}
+  replicas: 1
+  model:
+    uri: {{ .Values.inferenceService.storageUri | quote }}
+    name: {{ .Values.inferenceService.name }}
+  template:
     tolerations:
       - key: nvidia.com/gpu
         operator: Exists
         effect: NoSchedule
+    containers:
+      - name: main
+        env:
+          - name: VLLM_ADDITIONAL_ARGS
+            value: {{ printf "--gpu-memory-utilization=%s --max-model-len=%s --enable-prefix-caching" .Values.servingRuntime.args.gpuMemoryUtilization .Values.servingRuntime.args.maxModelLen | quote }}
+        resources:
+          requests:
+            cpu: {{ .Values.inferenceService.resources.requests.cpu | quote }}
+            memory: {{ .Values.inferenceService.resources.requests.memory }}
+            nvidia.com/gpu: {{ .Values.inferenceService.resources.requests.gpu | quote }}
+          limits:
+            cpu: {{ .Values.inferenceService.resources.limits.cpu | quote }}
+            memory: {{ .Values.inferenceService.resources.limits.memory }}
+            nvidia.com/gpu: {{ .Values.inferenceService.resources.limits.gpu | quote }}
 {{- end }}
