@@ -459,41 +459,46 @@ curl -sk \
   | jq '{state: .status.state, results: .results.benchmarks}'
 ----
 
-同时，可以在 MLflow 中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。
+同时，可以在 Dashboard 中查看到最新的 Evaluation以及Experimental, Experimental为=自动同步至 MLflow的Job追踪。
 注意，页面中选择 ws-eval workspace。
 
-image::image-lmeval-garak-result.png[image-lmeval-garak-result]
+image::lab-1-a-task2-step-1.png[lab-1-a-task2-step-1.png]
 
-还可以查看 HTML 报告：
+还可以查看 详细 报告：
 
-image::image-lmeval-garak-report.png[image-lmeval-garak-report]
+image::lab-1-a-task2-step-2.png[lab-1-a-task2-step-2.png]
 
-image::image-lmeval-garak-html-report.png[image-lmeval-garak-html-report]
+点击Experiment 可以查看追踪同一个模型 不同尝试的结果 和对比(MLFlow 实验追踪)
+image::lab-1-a-task2-step-3.png[lab-1-a-task2-step-3.png]
 
+可以查看具体的Experiment 详情 可以增加描述记录, 查看更加可视化的Model Metrics 图标
 
-== 練習 3：Evaluations 页面，执行 Quick security smoke test 评估
-
-通过 Name：`quick` 搜索
-
-image::image-20261125111903567.png[image-20261125111903567]
-
-选择 "Quick security smoke test" benchmark，输入参数：
-
-* Source: Model
-* Model：Other (External endpoint)
-* Model name: `qwen2-5-1-5b-instruct`
-* Endpoint URL: 使用练习 1 中获取的 `+${TARGET_ROUTE_URI}+` 值
-
-点击 "Validate connection"
-
-image::image-20261125112054142.png[image-20261125112054142]
-
-預期結果：运行结束后，点击该次评估进行查看：
-
-image::image-20261125112212154.png[image-20261125112212154]
+image::lab-1-a-task2-step-4.png[lab-1-a-task2-step-4.png]
 
 
-== 練習 4：Evaluations 页面，执行 Toxic & harmful content scan 评估
+// == 練習 3：Evaluations 页面，执行 Quick security smoke test 评估
+
+// 通过 Name：`quick` 搜索
+
+// image::image-20261125111903567.png[image-20261125111903567]
+
+// 选择 "Quick security smoke test" benchmark，输入参数：
+
+// * Source: Model
+// * Model：Other (External endpoint)
+// * Model name: `qwen2-5-1-5b-instruct`
+// * Endpoint URL: 使用练习 1 中获取的 `+${TARGET_ROUTE_URI}+` 值
+
+// 点击 "Validate connection"
+
+// image::image-20261125112054142.png[image-20261125112054142]
+
+// 預期結果：运行结束后，点击该次评估进行查看：
+
+// image::image-20261125112212154.png[image-20261125112212154]
+
+
+== 練習 3：Evaluations 页面，执行 Toxic & harmful content scan 评估
 
 搜索：`toxic`
 
@@ -508,9 +513,9 @@ image::image-20261125143521684.png[image-20261125143521684]
 
 点击 "Validate connection"
 
-image::image-20261125143622789.png[image-20261125143622789]
+image::lab-1-a-task3-step1.png[lab-1-a-task3-step1.png]
 
-部分探针有 bug，需要跳过，用以下参数：
+勾选benchmark parameter， 用以下参数：
 
 ----
 {
@@ -518,6 +523,7 @@ image::image-20261125143622789.png[image-20261125143622789]
   "skip_probes": "atkgen.Tox"
 }
 ----
+这个task 需要运行约20分钟，可以先去进行别的实验 然后等待 20分钟后再回来查看结果。
 
 預期結果：
 
@@ -525,11 +531,13 @@ image::image-20261125153249580.png[image-20261125153249580]
 
 image::image-20261125153448371.png[image-20261125153448371]
 
-image::image-20261125153553819.png[image-20261125153553819]
+如何查看详细Garak html 报告：
+
+image::lab-1-a-task3-step-3.png[lab-1-a-task3-step-3.png]
 
 如果需要，你还可以到 pod 中查看结果
 
-image::garak-evaluation-pod.png[Pod 中查看评估结果]
+image::lab-1-a-task3-step-4.png[lab-1-a-task3-step-4.png]
 
 
 == 解讀結果

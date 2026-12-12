@@ -73,7 +73,7 @@ echo "Model URI: ${TARGET_SVC_URI}"
 
 預期結果示例：
 ----
-EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
+EvalHub : https://evalhub-ws-eval.apps.ocp.cmkq8.sandbox3877.opentlc.com
 Model URI: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
 ----
 
@@ -91,6 +91,9 @@ EvalHub 是红帽 OpenShift AI 的评估框架，支持提交GuideLLM 任务，�
 oc get cm evalhub-provider-guidellm -n {evalhub_namespace} -o jsonpath='{.data}' | \
   grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
   awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
+----
+
+----
 #预期结果
 comprehensive_perf_test
 concurrent
