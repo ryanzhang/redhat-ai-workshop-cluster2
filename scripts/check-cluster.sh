@@ -114,20 +114,50 @@ if [[ -n "$POD_LABEL" ]]; then
   fi
 fi
 
-# Route 可达性检查（两种模式都需要 route）
-route_host=$(oc get route "$MODEL_NAME" -n "$MODEL_NS" \
-             -o jsonpath='{.spec.host}' 2>/dev/null || echo "")
-if [[ -z "$route_host" ]]; then
+# Route 配置 + 可达性检查（两种模式）
+route_json=$(oc get route "$MODEL_NAME" -n "$MODEL_NS" -o json 2>/dev/null || echo "")
+if [[ -z "$route_json" ]]; then
   fail "Route ${MODEL_NAME} 不存在（ns=${MODEL_NS}）"
 else
-  http_code=$(curl -sk -o /dev/null -w '%{http_code}' \
-              "https://${route_host}/v1/models" --max-time 10 || echo "000")
-  if [[ "$http_code" == "200" ]]; then
-    ok "Route ${MODEL_NAME} 可达（https://${route_host}/v1/models → 200）"
-  elif [[ "$http_code" == "401" || "$http_code" == "403" ]]; then
-    ok "Route ${MODEL_NAME} 可达（https://${route_host}/v1/models → ${http_code}，需认证属正常）"
+  route_host=$(echo "$route_json" | python3 -c "import sys,json; print(json.load(sys.stdin)['spec']['host'])" 2>/dev/null || echo "")
+  route_svc=$(echo "$route_json"  | python3 -c "import sys,json; print(json.load(sys.stdin)['spec']['to']['name'])" 2>/dev/null || echo "")
+  route_tls=$(echo "$route_json"  | python3 -c "import sys,json; print(json.load(sys.stdin)['spec']['tls']['termination'])" 2>/dev/null || echo "")
+
+  # 验证 Route 目标 service 和 TLS 模式与当前 IS 类型匹配
+  if [[ "$IS_KIND" == "LLMInferenceService" ]]; then
+    expected_svc="${MODEL_NAME}-kserve-workload-svc"
+    expected_tls="reencrypt"
+  elif [[ "$IS_KIND" == "InferenceService" ]]; then
+    expected_svc="${MODEL_NAME}-predictor"
+    expected_tls="edge"
   else
-    fail "Route ${MODEL_NAME} 不可达（https://${route_host}/v1/models → ${http_code}）"
+    expected_svc=""
+    expected_tls=""
+  fi
+
+  if [[ -n "$expected_svc" && "$route_svc" != "$expected_svc" ]]; then
+    fail "Route 目标 service 不匹配：实际=${route_svc}，期望=${expected_svc}（${IS_KIND} 模式）"
+  elif [[ -n "$expected_svc" ]]; then
+    ok "Route 目标 service 正确：${route_svc}（${IS_KIND} 模式）"
+  fi
+
+  if [[ -n "$expected_tls" && "$route_tls" != "$expected_tls" ]]; then
+    fail "Route TLS 不匹配：实际=${route_tls}，期望=${expected_tls}（${IS_KIND} 模式）"
+  elif [[ -n "$expected_tls" ]]; then
+    ok "Route TLS termination 正确：${route_tls}"
+  fi
+
+  # HTTP 可达性
+  if [[ -n "$route_host" ]]; then
+    http_code=$(curl -sk -o /dev/null -w '%{http_code}' \
+                "https://${route_host}/v1/models" --max-time 10 || echo "000")
+    if [[ "$http_code" == "200" ]]; then
+      ok "Route ${MODEL_NAME} 可达（https://${route_host}/v1/models → 200）"
+    elif [[ "$http_code" == "401" || "$http_code" == "403" ]]; then
+      ok "Route ${MODEL_NAME} 可达（https://${route_host}/v1/models → ${http_code}，需认证属正常）"
+    else
+      fail "Route ${MODEL_NAME} 不可达（https://${route_host}/v1/models → ${http_code}）"
+    fi
   fi
 fi
 

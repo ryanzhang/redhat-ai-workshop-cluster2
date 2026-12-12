@@ -11,8 +11,13 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "10"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    networking.kserve.io/visibility: exposed
+    serving.kserve.io/deploymentMode: RawDeployment
+    openshift.io/display-name: {{ .Values.inferenceService.name | quote }}
 spec:
   predictor:
+    deploymentStrategy:
+      type: Recreate
     tolerations:
       - key: nvidia.com/gpu
         operator: Exists
@@ -22,15 +27,15 @@ spec:
         name: vLLM
       runtime: {{ .Values.servingRuntime.name }}
       storageUri: {{ .Values.inferenceService.storageUri | quote }}
-    resources:
-      requests:
-        cpu: {{ .Values.inferenceService.resources.requests.cpu | quote }}
-        memory: {{ .Values.inferenceService.resources.requests.memory }}
-        nvidia.com/gpu: {{ .Values.inferenceService.resources.requests.gpu | quote }}
-      limits:
-        cpu: {{ .Values.inferenceService.resources.limits.cpu | quote }}
-        memory: {{ .Values.inferenceService.resources.limits.memory }}
-        nvidia.com/gpu: {{ .Values.inferenceService.resources.limits.gpu | quote }}
+      resources:
+        requests:
+          cpu: {{ .Values.inferenceService.resources.requests.cpu | quote }}
+          memory: {{ .Values.inferenceService.resources.requests.memory }}
+          nvidia.com/gpu: {{ .Values.inferenceService.resources.requests.gpu | quote }}
+        limits:
+          cpu: {{ .Values.inferenceService.resources.limits.cpu | quote }}
+          memory: {{ .Values.inferenceService.resources.limits.memory }}
+          nvidia.com/gpu: {{ .Values.inferenceService.resources.limits.gpu | quote }}
 {{- else }}
 ---
 apiVersion: serving.kserve.io/v1alpha2
