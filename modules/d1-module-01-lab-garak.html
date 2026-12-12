@@ -696,79 +696,38 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>同时，可以在 MLflow 中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。
+<p>同时，可以在 Dashboard 中查看到最新的 Evaluation以及Experimental, Experimental为=自动同步至 MLflow的Job追踪。
 注意，页面中选择 ws-eval workspace。</p>
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="_images/image-lmeval-garak-result.png" alt="image-lmeval-garak-result">
+<img src="_images/lab-1-a-task2-step-1.png" alt="lab-1-a-task2-step-1.png">
 </div>
 </div>
 <div class="paragraph">
-<p>还可以查看 HTML 报告：</p>
+<p>还可以查看 详细 报告：</p>
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="_images/image-lmeval-garak-report.png" alt="image-lmeval-garak-report">
+<img src="_images/lab-1-a-task2-step-2.png" alt="lab-1-a-task2-step-2.png">
 </div>
+</div>
+<div class="paragraph">
+<p>点击Experiment 可以查看追踪同一个模型 不同尝试的结果 和对比(MLFlow 实验追踪)
+image::lab-1-a-task2-step-3.png[lab-1-a-task2-step-3.png]</p>
+</div>
+<div class="paragraph">
+<p>可以查看具体的Experiment 详情 可以增加描述记录, 查看更加可视化的Model Metrics 图标</p>
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="_images/image-lmeval-garak-html-report.png" alt="image-lmeval-garak-html-report">
+<img src="_images/lab-1-a-task2-step-4.png" alt="lab-1-a-task2-step-4.png">
 </div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_練習_3evaluations_页面执行_quick_security_smoke_test_评估"><a class="anchor" href="#_練習_3evaluations_页面执行_quick_security_smoke_test_评估"></a>練習 3：Evaluations 页面，执行 Quick security smoke test 评估</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>通过 Name：<code>quick</code> 搜索</p>
-</div>
-<div class="imageblock">
-<div class="content">
-<img src="_images/image-20261125111903567.png" alt="image-20261125111903567">
-</div>
-</div>
-<div class="paragraph">
-<p>选择 "Quick security smoke test" benchmark，输入参数：</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>Source: Model</p>
-</li>
-<li>
-<p>Model：Other (External endpoint)</p>
-</li>
-<li>
-<p>Model name: <code>qwen2-5-1-5b-instruct</code></p>
-</li>
-<li>
-<p>Endpoint URL: 使用练习 1 中获取的 <code>${TARGET_ROUTE_URI}</code> 值</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>点击 "Validate connection"</p>
-</div>
-<div class="imageblock">
-<div class="content">
-<img src="_images/image-20261125112054142.png" alt="image-20261125112054142">
-</div>
-</div>
-<div class="paragraph">
-<p>預期結果：运行结束后，点击该次评估进行查看：</p>
-</div>
-<div class="imageblock">
-<div class="content">
-<img src="_images/image-20261125112212154.png" alt="image-20261125112212154">
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_練習_4evaluations_页面执行_toxic_harmful_content_scan_评估"><a class="anchor" href="#_練習_4evaluations_页面执行_toxic_harmful_content_scan_评估"></a>練習 4：Evaluations 页面，执行 Toxic &amp; harmful content scan 评估</h2>
+<h2 id="_練習_3evaluations_页面执行_toxic_harmful_content_scan_评估"><a class="anchor" href="#_練習_3evaluations_页面执行_toxic_harmful_content_scan_评估"></a>練習 3：Evaluations 页面，执行 Toxic &amp; harmful content scan 评估</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>搜索：<code>toxic</code></p>
@@ -802,11 +761,11 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="_images/image-20261125143622789.png" alt="image-20261125143622789">
+<img src="_images/lab-1-a-task3-step1.png" alt="lab-1-a-task3-step1.png">
 </div>
 </div>
 <div class="paragraph">
-<p>部分探针有 bug，需要跳过，用以下参数：</p>
+<p>勾选benchmark parameter， 用以下参数：</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -815,6 +774,9 @@ echo "Job ID: ${JOB_ID}"</code></pre>
   "skip_probes": "atkgen.Tox"
 }</pre>
 </div>
+</div>
+<div class="paragraph">
+<p>这个task 需要运行约20分钟，可以先去进行别的实验 然后等待 20分钟后再回来查看结果。</p>
 </div>
 <div class="paragraph">
 <p>預期結果：</p>
@@ -829,9 +791,12 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 <img src="_images/image-20261125153448371.png" alt="image-20261125153448371">
 </div>
 </div>
+<div class="paragraph">
+<p>如何查看详细Garak html 报告：</p>
+</div>
 <div class="imageblock">
 <div class="content">
-<img src="_images/image-20261125153553819.png" alt="image-20261125153553819">
+<img src="_images/lab-1-a-task3-step-3.png" alt="lab-1-a-task3-step-3.png">
 </div>
 </div>
 <div class="paragraph">
@@ -839,7 +804,7 @@ echo "Job ID: ${JOB_ID}"</code></pre>
 </div>
 <div class="imageblock">
 <div class="content">
-<img src="_images/garak-evaluation-pod.png" alt="Pod 中查看评估结果">
+<img src="_images/lab-1-a-task3-step-4.png" alt="lab-1-a-task3-step-4.png">
 </div>
 </div>
 </div>

@@ -265,7 +265,7 @@ echo "Model URI: ${TARGET_SVC_URI}"</code></pre>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre>EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
+<pre>EvalHub : https://evalhub-ws-eval.apps.ocp.cmkq8.sandbox3877.opentlc.com
 Model URI: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1</pre>
 </div>
 </div>
@@ -287,8 +287,12 @@ Model URI: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluste
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get cm evalhub-provider-guidellm -n ws-eval -o jsonpath='{.data}' | \
   grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
-  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
-#预期结果
+  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>#预期结果
 comprehensive_perf_test
 concurrent
 constant
@@ -296,7 +300,7 @@ guidellm
 poisson
 quick_perf_test
 sweep
-throughput</code></pre>
+throughput</pre>
 </div>
 </div>
 <div class="paragraph">
