@@ -46,6 +46,38 @@ GuideLLM 是一個 LLM 推理性能基準測試工具，專注於測量以下關
 * 解讀 TTFT（首 Token 時間）、吞吐量、GPU 利用率等指標的業務含義
 * 說明性能基線數據在 GPU 容量規劃和 SLA 設定中的應用
 
+== 環境變量設定
+
+執行本 Lab 前，先在終端執行以下命令設置環境變量（後續所有練習均使用這組變量，無需重複設置）：
+
+[source,bash,role="execute"]
+----
+# EvalHub 访问信息
+NAMESPACE="ws-eval"
+EH="https://$(oc get route evalhub -n ${NAMESPACE} -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
+
+# 模型信息
+MODEL_NS="ws-model-onboarding"
+MODEL_NAME="qwen2-5-1-5b-instruct"
+
+# 获取模型内部 Service 地址
+MODEL_SVC=$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
+  -o jsonpath='{.status.workloads.service.name}')
+TARGET_BASE_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+
+echo "EvalHub : ${EH}"
+echo "Model URI: ${TARGET_BASE_URI}"
+----
+
+預期結果示例：
+----
+EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
+Model URI: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+----
 
 == 練習 1：通过 EvalHub 中的Job 提交 GuideLLM 任务
 
@@ -101,22 +133,9 @@ throughput
 
 提交 GuideLLM 任务：
 
-
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
-# ================= 配置变量 =================
-NAMESPACE="{evalhub_namespace}"
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
-
 GUIDELLM_BENCHMARKS="quick_perf_test"
-
-MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
-
-EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
-TOKEN=$(oc whoami -t)
-H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
-# ============================================
 
 BENCHMARKS_JSON=$(jq -Rn --arg p "${GUIDELLM_BENCHMARKS}" '
   $p | split(",") | map({
@@ -133,7 +152,7 @@ BENCHMARKS_JSON=$(jq -Rn --arg p "${GUIDELLM_BENCHMARKS}" '
 JOB_RESPONSE=$(jq -n \
   --arg name "guidellm-performance-baseline" \
   --arg u "${TARGET_BASE_URI}" \
-  --arg m "${TARGET_MODEL_NAME}" \
+  --arg m "${MODEL_NAME}" \
   --arg exp "${MLFLOW_EXPERIMENT_NAME}" \
   --argjson b "${BENCHMARKS_JSON}" \
   '{
@@ -203,17 +222,9 @@ Job ID: bd5bfe57-4756-4809-9255-16c98e7d000a
 
 == 練習 2：等待並查看性能基線結果
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
-
-NAMESPACE="{evalhub_namespace}"
-EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
-TOKEN=$(oc whoami -t)
-H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
-
-
 # 等待 Job 完成
-
 for i in $(seq 1 60); do
   res=$(curl -sSk "${H[@]}" "${EH}/api/v1/evaluations/jobs/${JOB_ID}")
   state=$(echo "$res" | jq -r '.status.state // "unknown"')
@@ -290,7 +301,7 @@ image::image-guidellm-pod-result.png[image-guidellm-pod-result]
 * 有沒有基準性能數據用於 GPU 採購決策？
 * 性能基線應該多久重測一次？（模型更新後？GPU 環境變化後？）
 
-繼續至 xref:d2-module-01-lab-model-registry.adoc[Model Registry 治理記錄]。
+繼續至 xref:d2-module-02-lab-model-registry.adoc[Model Registry 治理記錄]。
 
 == 驗證檢查點
 

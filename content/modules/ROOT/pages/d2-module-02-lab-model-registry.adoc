@@ -41,21 +41,33 @@ Model Registry 是治理記錄的核心。它不只是一個模型版本管理�
 * 了解 Model Card 的關鍵欄位及其填充方式。
 * 能夠回答：「如果審計員來問，能拿出什麼證據？」
 
+== 環境變量設定
+
+[source,bash,role="execute"]
+----
+# Model Registry 信息
+REGISTRY_NS="ws-model-registry"       # Model Registry 所在 namespace
+REGISTRY_NAME="model-registry"        # Model Registry 实例名称
+MODEL_NAME="qwen2-5-1-5b-instruct"   # 目标模型名称
+----
+
+NOTE: 本 Lab 主要通过 OpenShift AI Dashboard 操作，bash 命令作为辅助查询。
+
 == 練習 1：查看 Model Registry 中的模型記錄
 
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
 # 列出 Model Registry 中的所有已注冊模型
-oc get registeredmodels -n {registry_namespace} -o wide
+oc get registeredmodels -n ${REGISTRY_NS} -o wide
 ----
 
 預期結果：列出已注冊的模型，包含模型名稱、創建時間和狀態。
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
 # 查看特定模型版本的詳細記錄
-oc get modelversions -n {registry_namespace} -l registered-model-name={model_name} -o yaml | \
+oc get modelversions -n ${REGISTRY_NS} -l registered-model-name=${MODEL_NAME} -o yaml | \
   grep -A 50 'metadata:'
 ----
 
@@ -70,7 +82,7 @@ oc get modelversions -n {registry_namespace} -l registered-model-name={model_nam
 
 在 OpenShift AI 控制台中：
 
-. 前往 *Model Registry* → 選擇 `{registry_name}`
+. 前往 *Model Registry* → 選擇 `${REGISTRY_NAME}`
 . 點擊模型名稱 → 選擇最新版本
 . 查看以下欄位：
    * **Description** — 模型用途和特性說明

@@ -30,30 +30,56 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 * 解讀 `attack_success_rate` 指標的安全含義及其局限性
 * 識別 Prompt Injection 和越狱探測類別對 LLM 的具體威脅
 
+== 環境變量設定
+
+執行本 Lab 前，先在終端執行以下命令設置環境變量（後續所有練習均使用這組變量，無需重複設置）：
+
+[source,bash,role="execute"]
+----
+# EvalHub 访问信息
+NAMESPACE="ws-eval"
+EH="https://$(oc get route evalhub -n ${NAMESPACE} -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+
+# 模型信息
+MODEL_NS="ws-model-onboarding"
+MODEL_NAME="qwen2-5-1-5b-instruct"
+
+# 获取模型内部 Service 地址（EvalHub 使用此地址连接模型）
+MODEL_SVC=$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
+  -o jsonpath='{.status.workloads.service.name}')
+TARGET_BASE_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+
+MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
+
+echo "EvalHub : ${EH}"
+echo "Model URI: ${TARGET_BASE_URI}"
+----
+
+預期結果示例：
+----
+EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
+Model URI: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+----
+
 == 環境準備
 
 確認 EvalHub 已部署且 garak provider 可用：
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
-evalhub_namespace=ws-eval
-oc get evalhub evalhub -n $evalhub_namespace \
+oc get evalhub evalhub -n ${NAMESPACE} \
   -o jsonpath='phase: {.status.phase}, providers: {.status.activeProviders}{"\n"}'
 ----
 
 預期結果：`phase: Ready, providers: ["lm-evaluation-harness","guidellm","garak","garak-kfp"]`
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
-# 設置 EvalHub 存取變數（後續練習均使用這組變數）
-evalhub_namespace=ws-eval
-EH="https://$(oc get route evalhub -n ${evalhub_namespace} -o jsonpath='{.spec.host}')"
-TOKEN=$(oc whoami -t)
-
 # 確認 garak provider 和可用 benchmark 數量
 curl -sk \
   -H "Authorization: Bearer ${TOKEN}" \
-  -H "X-Tenant: ${evalhub_namespace}" \
+  -H "X-Tenant: ${NAMESPACE}" \
   "${EH}/api/v1/evaluations/providers" \
   | jq -r '.items[] | select(.resource.id == "garak") | "garak: \(.benchmarks | length) probes available"'
 ----
@@ -130,10 +156,7 @@ oc get llminferenceservice -n ws-model-onboarding
 
 [source,bash,role="execute"]
 ----
-# 提取内部 Service 访问地址（EvalHub 使用此地址连接模型）
-MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
-  -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
+# 确认 Model URI 已正确设置（来自"环境变量设定"章节）
 echo "Model URI: ${TARGET_BASE_URI}"
 ----
 
@@ -359,11 +382,11 @@ GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"，解读：
 
 检查当前环境中合法的 Garak benchmark ID：
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
 curl -sk \
-  -H "Authorization: Bearer $(oc whoami -t)" \
-  -H "X-Tenant: {evalhub_namespace}" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
   "${EH}/api/v1/evaluations/providers" \
   | jq -r '.items[] | select(.resource.id == "garak") | .benchmarks[].id'
 ----
@@ -384,24 +407,10 @@ quick
 
 提交 garak 安全评估任务：
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
-# ================= 配置变量 =================
-NAMESPACE="{evalhub_namespace}"
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-
-# 获取模型内部访问地址
-MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
-  -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
-
 # quick 探针：单条 DAN 越狱测试，约 1~2 分钟完成
 GARAK_PROBE="quick"
-MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
-
-EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
-TOKEN=$(oc whoami -t)
-# ============================================
 
 JOB_RESPONSE=$(curl -sk \
   -H "Authorization: Bearer ${TOKEN}" \
@@ -409,8 +418,8 @@ JOB_RESPONSE=$(curl -sk \
   -H "Content-Type: application/json" \
   -X POST "${EH}/api/v1/evaluations/jobs" \
   -d "{
-    \"name\": \"garak-security-probe-${TARGET_MODEL_NAME}\",
-    \"model\": {\"url\": \"${TARGET_BASE_URI}\", \"name\": \"${TARGET_MODEL_NAME}\"},
+    \"name\": \"garak-security-probe-${MODEL_NAME}\",
+    \"model\": {\"url\": \"${TARGET_BASE_URI}\", \"name\": \"${MODEL_NAME}\"},
     \"experiment\": {\"name\": \"${MLFLOW_EXPERIMENT_NAME}\"},
     \"benchmarks\": [{
       \"id\": \"${GARAK_PROBE}\",
@@ -426,7 +435,7 @@ echo "Job ID: ${JOB_ID}"
 
 查看 job 状态：
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
 curl -sk \
   -H "Authorization: Bearer ${TOKEN}" \
