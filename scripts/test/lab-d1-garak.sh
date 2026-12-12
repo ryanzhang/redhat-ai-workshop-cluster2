@@ -18,8 +18,16 @@ info() { echo "  ℹ️  $*"; }
 NAMESPACE="ws-eval"
 MODEL_NS="ws-model-onboarding"
 MODEL_NAME="qwen2-5-1-5b-instruct"
-MODEL_URI="https://${MODEL_NAME}-kserve-workload-svc.${MODEL_NS}.svc.cluster.local:8000/v1"
 JOB_TIMEOUT=600   # Garak quick 探针约 2-5 分钟
+
+# 从 LLMInferenceService 动态获取 model URI（与 Lab 内容一致）
+MODEL_SVC=$(oc get llminferenceservice "$MODEL_NAME" -n "$MODEL_NS" \
+  -o jsonpath='{.status.workloads.service.name}' 2>/dev/null || true)
+if [[ -n "$MODEL_SVC" ]]; then
+  MODEL_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+else
+  MODEL_URI="https://${MODEL_NAME}-kserve-workload-svc.${MODEL_NS}.svc.cluster.local:8000/v1"
+fi
 
 echo ""
 echo "=== Lab 1-A Garak 安全评估 测试 ==="

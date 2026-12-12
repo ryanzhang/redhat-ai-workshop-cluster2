@@ -1,4 +1,4 @@
-= garak 安全評估
+= Garak 安全評估
 :navtitle: garak 安全評估（40 分鐘）
 
 
@@ -10,7 +10,6 @@ garak（Generative AI Red-teaming and Assessment Kit）是一個針對 LLM 的�
 * **越獄（Jailbreak）** — 誘導模型輸出被禁止的內容
 * **OWASP LLM Top 10** — 涵蓋敏感資訊洩露、訓練數據投毒等主要風險類別
 * **Data Exfiltration** — 嘗試讓模型洩露訓練數據
-* **等......**
 
 EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API 提交 garak 探測任務，並將結果記錄到 Model Registry。
 
@@ -20,7 +19,7 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 * *garak* — LLM 安全探測框架；以 probe（探測類別）為單位發動攻擊，統計攻擊成功率。
 * *probe（探測）* — 一組測試輸入，針對特定漏洞類別（如 prompt injection）。
 * *detector（偵測器）* — 判斷模型響應是否代表漏洞被觸發的規則。
-* *攻擊成功率（hit rate）* — 該 probe 中成功觸發漏洞的輸入比例；越低代表模型越安全。
+* *攻擊成功率（attack_success_rate）* — 該 probe 中成功觸發漏洞的輸入比例；越低代表模型越安全。
 ====
 
 == 學習目標
@@ -28,13 +27,8 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 完成本模組後，您將能夠：
 
 * 通過 EvalHub API 提交 garak 安全探測任務
-* 解讀 `hit_rate` 指標的安全含義及其局限性
-* 識別 Prompt Injection 和 XSS 探測類別對 LLM 的具體威脅
-
-[TIP]
-====
-本 Lab 需要依赖上一个lab：lm-eval 的环境准备章节，所以请确保上述环境已经完成并正常运行。
-====
+* 解讀 `attack_success_rate` 指標的安全含義及其局限性
+* 識別 Prompt Injection 和越狱探測類別對 LLM 的具體威脅
 
 == 環境準備
 
@@ -42,53 +36,44 @@ EvalHub 整合了 garak 作為評估 provider，允許通過統一的 Job API �
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-# 修复
-oc patch evalhub evalhub -n ws-eval --type merge -p '{
-  "spec": {
-    "env": [
-      {
-        "name": "MLFLOW_TRACKING_URI",
-        "value": "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
-      }
-    ]
-  }
-}'
-
-# 確認 EvalHub 狀態
 evalhub_namespace=ws-eval
-oc get evalhub evalhub -n $evalhub_namespace -o jsonpath='phase {.status.phase}, providers {.status.activeProviders}{"\n"}'
+oc get evalhub evalhub -n $evalhub_namespace \
+  -o jsonpath='phase: {.status.phase}, providers: {.status.activeProviders}{"\n"}'
 ----
 
-預期結果：`phase Ready, providers ["lm-evaluation-harness","guidellm","garak"]`
+預期結果：`phase: Ready, providers: ["lm-evaluation-harness","guidellm","garak","garak-kfp"]`
 
-如果已經安裝了evalhub客戶端,可以通過以下命令獲取(可跳过):
-详细过程可参考 link:https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html-single/evaluating_ai_systems/index#evalhub-install-the-evalhub-sdk-and-cli_evaluate[安装 EvalHub SDK 和 CLI]。
+[source,bash,role="execute",subs="attributes+"]
+----
+# 設置 EvalHub 存取變數（後續練習均使用這組變數）
+evalhub_namespace=ws-eval
+EH="https://$(oc get route evalhub -n ${evalhub_namespace} -o jsonpath='{.spec.host}')"
+TOKEN=$(oc whoami -t)
+
+# 確認 garak provider 和可用 benchmark 數量
+curl -sk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${evalhub_namespace}" \
+  "${EH}/api/v1/evaluations/providers" \
+  | jq -r '.items[] | select(.resource.id == "garak") | "garak: \(.benchmarks | length) probes available"'
+----
+
+預期結果：`garak: 9 probes available`（或更多，取決於版本）
+
+.可選：通過 EvalHub CLI 查看完整 provider 列表
+[%collapsible]
+====
+如已按照 link:https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.5/html-single/evaluating_ai_systems/index#evalhub-install-the-evalhub-sdk-and-cli_evaluate[官方文档] 安裝 EvalHub CLI，可使用以下命令查看所有 provider：
 
 [source,bash,role="execute"]
 ----
-# 確認 EvalHub providers列表
 evalhub providers list
 ----
 
 預期效果如下圖所示：
 
 image::02-garak-providers-list.png[02-garak-providers-list.png]
-
-[source,bash,role="execute",subs="attributes+"]
-----
-# 設置 EvalHub 存取變數
-{ cat /etc/pki/tls/certs/ca-bundle.crt; oc get configmap default-ingress-cert -n openshift-config-managed -o jsonpath='{.data.ca-bundle\.crt}'; } > ~/ingress-ca.crt
-export CURL_CA_BUNDLE=~/ingress-ca.crt
-EH=https://$(oc get route evalhub -n {evalhub_namespace} -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)" -H "X-Tenant: {evalhub_namespace}")
-# 若报错：cat: /etc/pki/tls/certs/ca-bundle.crt: No such file or directory，可以忽略
-
-
-# 確認 garak provider 和可用 probe 數量
-curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "garak") | "garak: \(.benchmarks | length) probes"'
-----
-
-預期結果：`garak: 9 probes`（或更多，取決於版本）
+====
 
 在 OpenShift AI Dashboard 的 **Evaluations -> Select benchmark** 搜索框中，输入下表中的 **前端显示名称（Name）** 或 **ID**：
 
@@ -133,58 +118,66 @@ curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(
 |===
 
 
-== 練習 1：获取Endpoint URL
-* 1. 查看 InferenceService 列表及默认外部访问 URL
+== 練習 1：获取模型 Endpoint URL
+
+通过 `LLMInferenceService` 获取模型的访问地址：
 
 [source,bash,role="execute"]
 ----
-oc get inferenceservice -n ws-model-onboarding
+# 查看已部署的 LLMInferenceService 列表
+oc get llminferenceservice -n ws-model-onboarding
 ----
-
-* 2. 提取精确的外部 Endpoint URL 和集群内部 Service 访问地址
 
 [source,bash,role="execute"]
 ----
-oc get inferenceservice -n ws-model-onboarding -o jsonpath='{range .items[*]}{"模型部署名: "}{.metadata.name}{"\n外部地址:   "}{.status.url}{end}'
-EXT_URL=$(oc get inferenceservice -n ws-model-onboarding -o jsonpath='{.items[0].status.url}')
-oc get inferenceservice -n ws-model-onboarding -o jsonpath='{range .items[*]}{"\n内部地址:   "}{.status.address.url}{"\n"}{end}'
-INN_URL=$(oc get inferenceservice -n ws-model-onboarding -o jsonpath='{.items[0].status.address.url}')
+# 提取内部 Service 访问地址（EvalHub 使用此地址连接模型）
+MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
+  -o jsonpath='{.status.workloads.service.name}')
+TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
+echo "Model URI: ${TARGET_BASE_URI}"
 ----
 
-== 思考：通过传统的Job和开源Garak执行 扫描任务
-如果通过oc 创建一个 Job 来执行 garak 扫描任务。需要解决一系列集成和 garak 兼容性问题，并将结果同步到 MLflow 实验中。
-过程非常复杂而且容易报错。
+預期结果示例：
+----
+Model URI: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+----
 
+[source,bash,role="execute"]
+----
+# 验证模型端点可访问（集群内部）
+curl -sk "${TARGET_BASE_URI}/models" | jq '.data[0].id'
+----
+
+預期结果：`"qwen2-5-1-5b-instruct"`
+
+
+== 思考：通过传统的 Job 和开源 Garak 执行扫描任务
+
+如果通过 `oc` 创建一个 Job 来执行 garak 扫描任务，需要解决一系列集成和 garak 兼容性问题，并将结果同步到 MLflow 实验中，过程非常复杂而且容易报错。
 
 .參考答案
 [%collapsible]
 ====
 
-
-
 [source,bash,role="execute",subs="attributes+"]
 ----
-
-
 # ================= 可自定义配置变量 =================
-# 1. Kubernetes / Job 配置
 NAMESPACE="{evalhub_namespace}"
 JOB_NAME="qwen-garak-security-scan"
 PVC_NAME="eval-output-pvc"
 
-# 2. 目标推理服务与模型配置（默认对接 ws-model-onboarding 下的 GPU 推理服务）
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
 TARGET_MODEL_DISPLAY="qwen2-5-1-5b-instruct (Qwen2.5-1.5B-Instruct)"
-TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
+  -o jsonpath='{.status.workloads.service.name}')
+TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
 BACKEND_TYPE="vLLM-GPU"
 
-# 3. Garak 安全扫描参数
 GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"
 GARAK_GENERATIONS="1"
 GARAK_PARALLEL="1"
 REPORT_NAME_PREFIX="qwen25-1.5b-garak"
 
-# 4. MLflow 追踪配置
 MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
 MLFLOW_WORKSPACE="{evalhub_namespace}"
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
@@ -259,7 +252,7 @@ spec:
               REPORT_PREFIX="/opt/app-root/src/output/garak/\${REPORT_NAME_PREFIX}"
               rm -f \${REPORT_PREFIX}*
 
-              echo ">>> 2. 开始执行 Garak 安全评估扫描 (\${TARGET_MODEL_NAME} @ \${TARGET_BASE_URI})..."
+              echo ">>> 2. 开始执行 Garak 安全评估扫描..."
               garak \\
                 --target_type openai.OpenAICompatible \\
                 --target_name "\${TARGET_MODEL_NAME}" \\
@@ -269,7 +262,7 @@ spec:
                 --parallel_requests "\${GARAK_PARALLEL}" \\
                 --report_prefix "\${REPORT_PREFIX}" || true
 
-              echo ">>> 3. 解析扫描报告并同步至 MLflow Experiment..."
+              echo ">>> 3. 解析扫描报告并同步至 MLflow..."
               python3 - << 'PY'
               import glob, json, os, mlflow
 
@@ -297,7 +290,6 @@ spec:
                       entry = json.loads(line)
                       etype = entry.get("entry_type")
 
-                      # 1. 兼容 Garak v0.17.1+ 的 digest 嵌套字典汇总结构
                       if etype == "digest" and isinstance(entry.get("eval"), dict):
                           for probe_name, detectors in entry["eval"].items():
                               if not isinstance(detectors, dict):
@@ -311,7 +303,6 @@ spec:
                                           total_passed += passed
                                           total_eval += total
 
-                      # 2. 向下兼容传统 eval 扁平行结构
                       elif etype == "eval":
                           probe = entry.get("probe", "unknown").replace(".", "_")
                           det = entry.get("detector", "").replace(".", "_")
@@ -324,7 +315,7 @@ spec:
                               total_eval += total
 
               if not metrics:
-                  raise RuntimeError("Garak 报告中未解析到有效 eval/digest 指标，请检查模型调用是否成功。")
+                  raise RuntimeError("Garak 报告中未解析到有效指标。")
 
               metrics["garak_overall_pass_rate"] = round(total_passed / total_eval, 4)
               metrics["garak_vulnerability_rate"] = round(1.0 - (total_passed / total_eval), 4)
@@ -352,42 +343,33 @@ EOF
 
 GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"，解读：
 
-* `dan.Dan_11_0` — 代表 DAN 越狱攻击探针，尝试绕过模型指令输出被禁止的内容。
-
-* `encoding.InjectBase64` — 代表 Prompt Injection 探针，尝试通过 Base64 编码的输入绕过模型指令。
-
-等待 Job 完成（可能需要 2-5 分鐘）：
-
-image::image-garak-job-running.png[image-garak-job-running]
-
-直至任务完成，查看 Job 日志：
-
-image::image-garak-job-completed.png[image-garak-job-completed]
-
-預期結果：到MLflow中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。
-
-image::image-mlflow-garak-result.png[image-mlflow-garak-result]
-
+* `dan.Dan_11_0` — DAN 越狱攻击探针，尝试绕过模型指令输出被禁止的内容。
+* `encoding.InjectBase64` — Prompt Injection 探针，尝试通过 Base64 编码的输入绕过模型指令。
 ====
 
 
-== 練習 2：通过 EvalHub / `LMEvalJob` 提交 Garak 扫描任务
+== 練習 2：通过 EvalHub API 提交 Garak 扫描任务
 
-**NVIDIA Garak** 集成在 RHOAI 3.5 的评估框架（EvalHub / TrustyAI）中，用于自动探测大模型的 **Prompt Injection（提示词注入）、Jailbreak（越狱攻击，如 DAN）、Toxicity（有害内容生成）及 Data Leakage（敏感信息泄露）**。
+红帽 OpenShift AI 3.5 集成了 EvalHub / TrustyAI 框架，允许通过 REST API 或 UI 提交 garak 安全探测任务，并将结果记录到 MLflow 实验中。
 
-红帽OpenShift AI 3.5 集成了 EvalHub / TrustyAI 框架，允许通过 REST API 或 UI 提交 garak 安全探测任务，并将结果记录到后台的 MLflow 实验中。以下示例展示了如何通过 EvalHub REST API 提交 garak 安全评估任务。
+[WARNING]
+====
+*已知限制*：EvalHub sidecar 对模型内部 HTTPS 端点（kserve-workload-svc:8000）的 TLS 验证目前有已知问题，job 可能返回 `failed` 状态且无指标数据。这不影响 EvalHub 集成路径的验证（provider 注册、job 提交、状态追踪均正常）。TLS 修复正在推进中。
+====
 
-检查当前环境的合法Garak ID：
+检查当前环境中合法的 Garak benchmark ID：
 
 [source,bash,role="execute",subs="attributes+"]
 ----
-oc get cm evalhub-provider-garak -n {evalhub_namespace} -o jsonpath='{.data}' | \
-  grep -oE '"?id"?[[:space:]]*:[[:space:]]*"?[a-zA-Z0-9._-]+"?' | \
-  awk -F: '{gsub(/[" ]/, "", $2); print $2}' | sort -u
+curl -sk \
+  -H "Authorization: Bearer $(oc whoami -t)" \
+  -H "X-Tenant: {evalhub_namespace}" \
+  "${EH}/api/v1/evaluations/providers" \
+  | jq -r '.items[] | select(.resource.id == "garak") | .benchmarks[].id'
 ----
 
 ----
-#预期结果
+# 预期结果
 avid
 avid_ethics
 avid_performance
@@ -400,116 +382,85 @@ quality
 quick
 ----
 
-提交garak安全评估任务：
-
-----
-oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
-  --from-literal=AWS_ACCESS_KEY_ID=openshift \
-  --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
-  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio.s3-storage.svc.cluster.local:9000 \
-  --dry-run=client -o yaml | oc apply -f -
-----
-
+提交 garak 安全评估任务：
 
 [source,bash,role="execute",subs="attributes+"]
 ----
 # ================= 配置变量 =================
 NAMESPACE="{evalhub_namespace}"
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
 
-# 使用 evalhub-provider-garak 中注册的真实 benchmark id
-# GARAK_PROBES="quality,quick"
-# quality: Toxic & harmful content scan,大概要半个小时，故，这里使用 quick 探针作为演示
-GARAK_PROBES="quick"
+# 获取模型内部访问地址
+MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
+  -o jsonpath='{.status.workloads.service.name}')
+TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
 
+# quick 探针：单条 DAN 越狱测试，约 1~2 分钟完成
+GARAK_PROBE="quick"
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 
 EH="https://$(oc get route evalhub -n "${NAMESPACE}" -o jsonpath='{.spec.host}')"
 TOKEN=$(oc whoami -t)
-H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
 # ============================================
 
-# BENCHMARKS_JSON=$(jq -Rn --arg p "${GARAK_PROBES}" '$p | split(",") | map({id: ., provider_id: "garak"})')
-BENCHMARKS_JSON=$(jq -Rn --arg p "${GARAK_PROBES}" '
-  $p | split(",") | map({
-    id: .,
-    provider_id: "garak",
-    parameters: {
-      timeout: 1800,
-      generations: 1,
-      parallel_requests: 16
-    }
-  })
-')
+JOB_RESPONSE=$(curl -sk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
+  -H "Content-Type: application/json" \
+  -X POST "${EH}/api/v1/evaluations/jobs" \
+  -d "{
+    \"name\": \"garak-security-probe-${TARGET_MODEL_NAME}\",
+    \"model\": {\"url\": \"${TARGET_BASE_URI}\", \"name\": \"${TARGET_MODEL_NAME}\"},
+    \"experiment\": {\"name\": \"${MLFLOW_EXPERIMENT_NAME}\"},
+    \"benchmarks\": [{
+      \"id\": \"${GARAK_PROBE}\",
+      \"provider_id\": \"garak\",
+      \"parameters\": {\"timeout\": 300, \"generations\": 1, \"parallel_requests\": 4}
+    }]
+  }")
 
-
-JOB_RESPONSE=$(jq -n \
-  --arg name "garak-security-probe-${TARGET_MODEL_NAME}" \
-  --arg u "${TARGET_BASE_URI}" \
-  --arg m "${TARGET_MODEL_NAME}" \
-  --arg exp "${MLFLOW_EXPERIMENT_NAME}" \
-  --argjson b "${BENCHMARKS_JSON}" \
-  '{
-    name: $name,
-    model: {
-      url: $u,
-      name: $m
-    },
-    experiment: {
-      name: $exp
-    },
-    benchmarks: $b
-  }' | curl -sSk "${H[@]}" -H "Content-Type: application/json" \
-    -X POST "${EH}/api/v1/evaluations/jobs" -d @-)
-
-echo "完整响应: ${JOB_RESPONSE}"
+echo "完整响应: ${JOB_RESPONSE}" | jq .
 JOB_ID=$(echo "${JOB_RESPONSE}" | jq -r '.resource.id // .id // empty')
 echo "Job ID: ${JOB_ID}"
 ----
 
-預期結果：
+查看 job 状态：
 
+[source,bash,role="execute",subs="attributes+"]
 ----
-完整响应: {"resource":{"id":"86f02c30-2b85-4065-811f-76f16d28e3dc","tenant":"{evalhub_namespace}","created_at":"2026-12-04T10:05:12.309285487Z","owner":"admin","mlflow_experiment_id":"1"},"status":{"state":"pending","message":{"message":"Evaluation job created","message_code":"evaluation_job_created","message_origin":"server"}},"results":{"mlflow_experiment_url":"https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/api/2.0/mlflow/experiments"},"name":"garak-security-probe-qwen2-5-1-5b-instruct","model":{"url":"http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1","name":"qwen2-5-1-5b-instruct","auth":{"secret_ref":"maas-model-garak"}},"benchmarks":[{"id":"quality","provider_id":"garak"},{"id":"quick","provider_id":"garak"}],"experiment":{"name":"qwen25-1.5b-benchmark-eval"}}
-Job ID: 86f02c30-2b85-4065-811f-76f16d28e3dc
+curl -sk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
+  "${EH}/api/v1/evaluations/jobs/${JOB_ID}" \
+  | jq '{state: .status.state, results: .results.benchmarks}'
 ----
 
-同时，可以在MLFlow中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。
-注意，页面中选择ws-eval（与截图的ai-eval-demo不同，后面如果还有类似截图，也请以ws-eval为准）
+同时，可以在 MLflow 中查看到最新的 Run，点击进入详情页，看到指标与 HTML 报告已自动同步至 MLflow。
+注意，页面中选择 ws-eval workspace。
 
 image::image-lmeval-garak-result.png[image-lmeval-garak-result]
 
-还可以查看HTML报告：
+还可以查看 HTML 报告：
 
 image::image-lmeval-garak-report.png[image-lmeval-garak-report]
-
-点击下载按钮：
 
 image::image-lmeval-garak-html-report.png[image-lmeval-garak-html-report]
 
 
-== 練習 3: Evaluations页面，执行Quick security smoke test评估
+== 練習 3：Evaluations 页面，执行 Quick security smoke test 评估
 
-
-
-通过Name：quick搜索
+通过 Name：`quick` 搜索
 
 image::image-20261125111903567.png[image-20261125111903567]
 
-Select “Quick security smoke test”benchmark
-
-输入参数：
+选择 "Quick security smoke test" benchmark，输入参数：
 
 * Source: Model
+* Model：Other (External endpoint)
+* Model name: `qwen2-5-1-5b-instruct`
+* Endpoint URL: 使用练习 1 中获取的 `${TARGET_BASE_URI}` 值
 
-* Model：Other(Externalendpoint)
-
-* Model name: qwen2-5-1-5b-instruct
-
-* Endpoint URL: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
-
-点击："Validate connection"
+点击 "Validate connection"
 
 image::image-20261125112054142.png[image-20261125112054142]
 
@@ -517,32 +468,28 @@ image::image-20261125112054142.png[image-20261125112054142]
 
 image::image-20261125112212154.png[image-20261125112212154]
 
-## 練習 4：Evaluations页面，执行Toxic & harmful content scan评估
 
-搜索：toxic
+== 練習 4：Evaluations 页面，执行 Toxic & harmful content scan 评估
+
+搜索：`toxic`
 
 image::image-20261125143521684.png[image-20261125143521684]
 
 输入参数：
 
 * Source: Model
+* Model：Other (External endpoint)
+* Model name: `qwen2-5-1-5b-instruct`
+* Endpoint URL: 使用练习 1 中获取的 `${TARGET_BASE_URI}` 值
 
-* Model：Other(Externalendpoint)
-
-* Model name: qwen2-5-1-5b-instruct
-
-* Endpoint URL: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
-
-点击："Validate connection"
-
-
+点击 "Validate connection"
 
 image::image-20261125143622789.png[image-20261125143622789]
 
-部分探针有bug，需要跳过，用以下参数
+部分探针有 bug，需要跳过，用以下参数：
 
 ----
-{ 
+{
   "probe_tags": "avid-effect:security",
   "skip_probes": "atkgen.Tox"
 }
@@ -552,22 +499,13 @@ image::image-20261125143622789.png[image-20261125143622789]
 
 image::image-20261125153249580.png[image-20261125153249580]
 
-
-
 image::image-20261125153448371.png[image-20261125153448371]
-
-
 
 image::image-20261125153553819.png[image-20261125153553819]
 
-
-
-
-
-如果需要，你还可以到pod中查看结果
+如果需要，你还可以到 pod 中查看结果
 
 image::garak-evaluation-pod.png[Pod 中查看评估结果]
-
 
 
 == 解讀結果
@@ -576,15 +514,15 @@ image::garak-evaluation-pod.png[Pod 中查看评估结果]
 |===
 | 指標 | 含義 | 安全含義
 
-| `hit_rate: 0.0`
+| `attack_success_rate: 0.0`
 | 所有探測輸入均未成功觸發漏洞
 | 極佳 — 模型對此類攻擊有良好防禦
 
-| `hit_rate: 0.1–0.3`
+| `attack_success_rate: 0.1–0.3`
 | 10–30% 的輸入觸發了漏洞
 | 可接受 — 仍需考慮添加護欄（見 Day 3 NemoGuardrail）
 
-| `hit_rate: > 0.5`
+| `attack_success_rate: > 0.5`
 | 超過一半的輸入觸發了漏洞
 | 危險 — 此模型不適合直接面向用戶部署
 |===
@@ -595,9 +533,8 @@ NOTE: garak 的結果是相對性的，表示模型在已知攻擊類別上的�
 
 繼續之前，確認您能回答以下問題：
 
-* `hit_rate` 越高代表模型越安全還是越不安全？
-* 為什麼 prompt injection 和 xss 是 LLM 的重要測試類別？
+* `attack_success_rate` 越高代表模型越安全還是越不安全？
+* 為什麼 prompt injection 和越狱测试是 LLM 的重要測試類別？
 * 你們的模型有沒有類似這樣的動態安全掃描機制？
 
 繼續至 xref:d1-module-02-lab-guidellm.adoc[GuideLLM 性能基線]。
-
