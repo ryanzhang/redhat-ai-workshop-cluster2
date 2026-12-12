@@ -13,4 +13,14 @@ metadata:
 spec:
   database:
     type: {{ .Values.evalHub.database.type }}
+  providers:
+    - guidellm
+    - garak
+    - garak-kfp
+    - lm-evaluation-harness
+  collections:
+    - leaderboard-v2
+    - safety-and-fairness-v1
+    - toxicity-and-ethical-principles
+  tenancy: multi
 {{- end }}
