@@ -12,6 +12,15 @@ metadata:
 spec:
   to:
     kind: Service
+{{- if eq .Values.inferenceService.kind "InferenceService" }}
+    name: {{ .Values.inferenceService.name }}-predictor
+    weight: 100
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+{{- else }}
     name: {{ .Values.inferenceService.name }}-kserve-workload-svc
     weight: 100
   port:
@@ -19,5 +28,6 @@ spec:
   tls:
     termination: reencrypt
     insecureEdgeTerminationPolicy: Redirect
+{{- end }}
   wildcardPolicy: None
 {{- end }}

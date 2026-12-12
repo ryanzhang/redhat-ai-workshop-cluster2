@@ -63,34 +63,71 @@ fi
 echo ""
 
 # ---------------------------------------------------------------------------
-# 2. vLLM 模型 (ws-model-onboarding)
+# 2. vLLM 模型 (ws-model-onboarding) — 兼容 InferenceService / LLMInferenceService
 # ---------------------------------------------------------------------------
 echo "2. vLLM 模型服务 (ws-model-onboarding)..."
 
 MODEL_NS="ws-model-onboarding"
 MODEL_NAME="qwen2-5-1-5b-instruct"
 
-llmisvc=$(oc get llminferenceservices "$MODEL_NAME" -n "$MODEL_NS" \
-          -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "")
-if [[ -z "$llmisvc" ]]; then
-  fail "LLMInferenceService ${MODEL_NAME} 不存在（CRD: serving.kserve.io/v1alpha2）"
-elif [[ "$llmisvc" == "True" ]]; then
-  ok "LLMInferenceService ${MODEL_NAME} Ready"
+# 自动检测当前部署的 IS 类型
+llmis_ready=$(oc get llminferenceservices "$MODEL_NAME" -n "$MODEL_NS" \
+              -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "")
+is_ready=$(oc get inferenceservice "$MODEL_NAME" -n "$MODEL_NS" \
+           -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "")
+
+if [[ -n "$llmis_ready" ]]; then
+  IS_KIND="LLMInferenceService"
+  if [[ "$llmis_ready" == "True" ]]; then
+    ok "LLMInferenceService ${MODEL_NAME} Ready（Day 3 模式：HTTPS port 8000）"
+  else
+    fail "LLMInferenceService ${MODEL_NAME} 未 Ready（status=${llmis_ready}）"
+  fi
+  POD_LABEL="app.kubernetes.io/name=${MODEL_NAME}"
+elif [[ -n "$is_ready" ]]; then
+  IS_KIND="InferenceService"
+  if [[ "$is_ready" == "True" ]]; then
+    ok "InferenceService ${MODEL_NAME} Ready（Day 1&2 模式：HTTP port 8080）"
+  else
+    fail "InferenceService ${MODEL_NAME} 未 Ready（status=${is_ready}）"
+  fi
+  POD_LABEL="serving.kserve.io/inferenceservice=${MODEL_NAME},component=predictor"
 else
-  fail "LLMInferenceService ${MODEL_NAME} 未 Ready（status=${llmisvc}）"
+  IS_KIND=""
+  fail "未找到 InferenceService 或 LLMInferenceService ${MODEL_NAME}（ns=${MODEL_NS}）"
+  POD_LABEL=""
 fi
 
-predictor=$(oc get pods -n "$MODEL_NS" -l "app.kubernetes.io/name=${MODEL_NAME}" \
-            --no-headers 2>/dev/null | head -1)
-if [[ -z "$predictor" ]]; then
-  fail "LLMInferenceService workload pod 不存在（ns=${MODEL_NS}）"
-else
-  ready=$(echo "$predictor" | awk '{print $2}')
-  phase=$(echo "$predictor" | awk '{print $3}')
-  if [[ "$phase" == "Running" ]]; then
-    ok "LLMInferenceService pod Running (${ready})"
+if [[ -n "$POD_LABEL" ]]; then
+  predictor=$(oc get pods -n "$MODEL_NS" -l "$POD_LABEL" \
+              --no-headers 2>/dev/null | grep -v Completed | head -1 || true)
+  if [[ -z "$predictor" ]]; then
+    fail "${IS_KIND} workload pod 不存在（ns=${MODEL_NS}, label=${POD_LABEL}）"
   else
-    fail "LLMInferenceService pod 状态 ${phase}（期望 Running，ready=${ready}）"
+    ready=$(echo "$predictor" | awk '{print $2}')
+    phase=$(echo "$predictor" | awk '{print $3}')
+    if [[ "$phase" == "Running" ]]; then
+      ok "${IS_KIND} pod Running (${ready})"
+    else
+      fail "${IS_KIND} pod 状态 ${phase}（期望 Running，ready=${ready}）"
+    fi
+  fi
+fi
+
+# Route 可达性检查（两种模式都需要 route）
+route_host=$(oc get route "$MODEL_NAME" -n "$MODEL_NS" \
+             -o jsonpath='{.spec.host}' 2>/dev/null || echo "")
+if [[ -z "$route_host" ]]; then
+  fail "Route ${MODEL_NAME} 不存在（ns=${MODEL_NS}）"
+else
+  http_code=$(curl -sk -o /dev/null -w '%{http_code}' \
+              "https://${route_host}/v1/models" --max-time 10 || echo "000")
+  if [[ "$http_code" == "200" ]]; then
+    ok "Route ${MODEL_NAME} 可达（https://${route_host}/v1/models → 200）"
+  elif [[ "$http_code" == "401" || "$http_code" == "403" ]]; then
+    ok "Route ${MODEL_NAME} 可达（https://${route_host}/v1/models → ${http_code}，需认证属正常）"
+  else
+    fail "Route ${MODEL_NAME} 不可达（https://${route_host}/v1/models → ${http_code}）"
   fi
 fi
 

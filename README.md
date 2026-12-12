@@ -52,6 +52,28 @@ All namespaces are pre-created by ArgoCD. Students do not need to create them ma
 | `scripts/videos/` | the recorder that runs every exercise as the participant and produces the step videos (see its README) |
 | `PLAN.md` | the design and test notes behind the labs |
 
+## Inference Service 切换（Day 1&2 ↔ Day 3）
+
+Workshop 使用 `inferenceService.kind` 字段控制部署哪种 KServe CRD：
+
+| `kind` 值 | CRD | 端口/协议 | 适用 Lab |
+|-----------|-----|----------|---------|
+| `InferenceService` | `serving.kserve.io/v1beta1` | HTTP 8080（predictor service） | Day 1&2：EvalHub garak ✅ |
+| `LLMInferenceService` | `serving.kserve.io/v1alpha2` | HTTPS 8000（kserve-workload-svc） | Day 3：MaaS + NeMo Guardrails ✅ |
+
+**原因**：EvalHub garak job 的 sidecar (`model_proxy.go`) 由 TrustAI operator 管理，无法注入 OCP service serving CA，因此只支持 HTTP 端点。NeMo Guardrails 通过 `ca-bundle-initializer` initContainer 自动合并 `service-ca.crt`，支持 HTTPS。两种 CRD 不能共用同一套 lab。
+
+**切换方法**（修改后 git push，ArgoCD 自动完成，无需手动干预）：
+
+```bash
+# automation/argocd/components/workloads/values.yaml
+inferenceService:
+  kind: InferenceService      # Day 1&2：HTTP garak
+  # kind: LLMInferenceService # Day 3：HTTPS MaaS / NeMo Guardrails
+```
+
+ArgoCD 会在同一个 sync 周期内 prune 旧 CRD 资源、创建新资源，GPU 自动转移，新 pod 短暂 pending 后正常启动。
+
 ## Develop and check
 
 ```bash
