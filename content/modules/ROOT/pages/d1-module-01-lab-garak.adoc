@@ -46,9 +46,7 @@ MODEL_NS="ws-model-onboarding"
 MODEL_NAME="qwen2-5-1-5b-instruct"
 
 # 内部 Service 地址（EvalHub / garak 使用）
-MODEL_SVC=$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
-  -o jsonpath='{.status.workloads.service.name}')
-TARGET_SVC_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+TARGET_SVC_URI="http://${MODEL_NAME}-predictor.${MODEL_NS}.svc.cluster.local:8080/v1"
 
 # 外部 Route 地址（供直接 curl 測試使用）
 TARGET_ROUTE_URI="https://$(oc get route ${MODEL_NAME} -n ${MODEL_NS} -o jsonpath='{.spec.host}')/v1"
@@ -63,7 +61,7 @@ echo "Model Route URI: ${TARGET_ROUTE_URI}"
 預期結果示例：
 ----
 EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
-Model SVC URI : https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model SVC URI : http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
 Model Route URI: https://qwen2-5-1-5b-instruct-ws-model-onboarding.apps.cluster.example.com/v1
 ----
 
@@ -178,8 +176,8 @@ image::02-garak-providers-list.png[02-garak-providers-list.png]
 
 [source,bash,role="execute"]
 ----
-# 查看已部署的 LLMInferenceService 列表
-oc get llminferenceservice -n ws-model-onboarding
+# 查看已部署的 InferenceService 列表
+oc get inferenceservice -n ws-model-onboarding
 ----
 
 [source,bash,role="execute"]
@@ -191,7 +189,7 @@ echo "Model Route URI: ${TARGET_ROUTE_URI}"
 
 預期结果示例：
 ----
-Model SVC URI : https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model SVC URI : http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
 Model Route URI: https://qwen2-5-1-5b-instruct-ws-model-onboarding.apps.cluster.example.com/v1
 ----
 
@@ -221,9 +219,7 @@ PVC_NAME="eval-output-pvc"
 
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
 TARGET_MODEL_DISPLAY="qwen2-5-1-5b-instruct (Qwen2.5-1.5B-Instruct)"
-MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
-  -o jsonpath='{.status.workloads.service.name}')
-TARGET_SVC_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
+TARGET_SVC_URI="http://${TARGET_MODEL_NAME}-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
 BACKEND_TYPE="vLLM-GPU"
 
 GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"
@@ -405,10 +401,6 @@ GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"，解读：
 
 红帽 OpenShift AI 3.5 集成了 EvalHub / TrustyAI 框架，允许通过 REST API 或 UI 提交 garak 安全探测任务，并将结果记录到 MLflow 实验中。
 
-[WARNING]
-====
-*已知限制*：EvalHub sidecar 对模型内部 HTTPS 端点（kserve-workload-svc:8000）的 TLS 验证目前有已知问题，job 可能返回 `failed` 状态且无指标数据。这不影响 EvalHub 集成路径的验证（provider 注册、job 提交、状态追踪均正常）。TLS 修复正在推进中。
-====
 
 检查当前环境中合法的 Garak benchmark ID：
 

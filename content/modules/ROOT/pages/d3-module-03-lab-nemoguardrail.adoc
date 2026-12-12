@@ -158,7 +158,7 @@ LLM 評判器（`self_check_input`）使用 Granite 模型判斷輸入是否包�
 
 # 目标推理服务与模型配置（沿用 ws-model-onboarding 下的活跃模型端点）
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
 TARGET_API_KEY="EMPTY"
 
 
@@ -208,7 +208,7 @@ EOF
 ----
 # ================= 配置变量 =================
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
 MODEL_NAMESPACE="ws-model-onboarding"
 
 EXT_ROUTE=$(oc get route "${TARGET_MODEL_NAME}" -n "${MODEL_NAMESPACE}" -o jsonpath='{.spec.host}')
@@ -229,7 +229,7 @@ curl -sk "https://${EXT_ROUTE}/v1/chat/completions" \
 
 # 如果没有route，可以使用下面的命令  
 oc run curl-raw-test --rm -i --restart=Never --image=registry.access.redhat.com/ubi9/ubi-minimal -n "$MODEL_NAMESPACE" -- \
-  curl -s -w '\n' "${TARGET_BASE_URI}/chat/completions" \
+  curl -sk -w '\n' "${TARGET_BASE_URI}/chat/completions" \
   -H 'Content-Type: application/json' \
   -d "${PAYLOAD_RAW}" 2>/dev/null | grep -E '^\{' | jq -r '.choices[0].message.content'
 ----
@@ -310,7 +310,7 @@ CONFIGMAP_NAME="nemo-standard-config"
 
 # 目标推理服务与模型配置（沿用 ws-model-onboarding 下的活跃模型端点）
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
 TARGET_API_KEY="EMPTY"
 # ====================================================
 
@@ -473,7 +473,7 @@ oc get nemoguardrails nemo-standard-guardrails -w
 [source,bash,role="execute"]
 ----
 TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1"
+TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
 TARGET_API_KEY="EMPTY"
 
 GUARDRAILS_ROUTE=https://$(oc get routes/nemo-standard-guardrails -o jsonpath='{.status.ingress[0].host}')
