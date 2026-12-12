@@ -251,10 +251,8 @@ H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
 MODEL_NS="ws-model-onboarding"
 MODEL_NAME="qwen2-5-1-5b-instruct"
 
-# 获取模型内部 Service 地址
-MODEL_SVC=$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
-  -o jsonpath='{.status.workloads.service.name}')
-TARGET_SVC_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+# 模型内部 Service 地址
+TARGET_SVC_URI="http://${MODEL_NAME}-predictor.${MODEL_NS}.svc.cluster.local:8080/v1"
 
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 
@@ -268,7 +266,7 @@ echo "Model URI: ${TARGET_SVC_URI}"</code></pre>
 <div class="listingblock">
 <div class="content">
 <pre>EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
-Model URI: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1</pre>
+Model URI: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1</pre>
 </div>
 </div>
 </div>

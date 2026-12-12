@@ -231,8 +231,7 @@ H=(-H "Authorization: Bearer ${TOKEN}" -H "X-Tenant: ${NAMESPACE}")
 # 模型信息
 MODEL_NS="ws-model-onboarding"
 MODEL_NAME="qwen2-5-1-5b-instruct"
-BASE_URL="https://$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
-  -o jsonpath='{.status.workloads.service.name}').${MODEL_NS}.svc.cluster.local:8000/v1"
+BASE_URL="http://${MODEL_NAME}-predictor.${MODEL_NS}.svc.cluster.local:8080/v1"
 TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
 
 # MLflow 信息
