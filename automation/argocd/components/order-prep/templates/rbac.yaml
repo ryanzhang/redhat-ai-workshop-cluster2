@@ -13,7 +13,8 @@ metadata:
   name: order-prep
   namespace: {{ .Values.namespace }}
 ---
-# Patch the order's DataScienceCluster (cluster-scoped): get, list, patch only.
+# Patch the order's DataScienceCluster and create DSCI (both cluster-scoped).
+# CSV read in redhat-ods-operator is handled by a Role below.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -22,6 +23,9 @@ rules:
   - apiGroups: [datasciencecluster.opendatahub.io]
     resources: [datascienceclusters]
     verbs: [get, list, patch]
+  - apiGroups: [dscinitialization.opendatahub.io]
+    resources: [dscinitializations]
+    verbs: [get, list, create]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -49,6 +53,26 @@ metadata:
   name: {{ .Values.partOf }}-order-prep-sso
   namespace: {{ .Values.sso.namespace }}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ .Values.partOf }}-order-prep-sso}
+subjects:
+  - {kind: ServiceAccount, name: order-prep, namespace: {{ .Values.namespace }}}
+---
+# Read RHOAI CSV in redhat-ods-operator to verify operator readiness before patching DSC.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Values.partOf }}-order-prep-rhoai
+  namespace: redhat-ods-operator
+rules:
+  - apiGroups: [operators.coreos.com]
+    resources: [clusterserviceversions]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Values.partOf }}-order-prep-rhoai
+  namespace: redhat-ods-operator
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ .Values.partOf }}-order-prep-rhoai}
 subjects:
   - {kind: ServiceAccount, name: order-prep, namespace: {{ .Values.namespace }}}
 {{- if .Values.gpu.enabled }}
