@@ -72,7 +72,12 @@ inferenceService:
   # kind: LLMInferenceService # Day 3：HTTPS MaaS / NeMo Guardrails
 ```
 
-ArgoCD 会在同一个 sync 周期内 prune 旧 CRD 资源、创建新资源，GPU 自动转移，新 pod 短暂 pending 后正常启动。
+ArgoCD 会在同一个 sync 周期内 prune 旧 CRD 资源、创建新资源。
+
+> ⚠️ **从 `LLMInferenceService` 切换到 `InferenceService` 时需要额外一步**：`llmisvc-controller-manager` 在删除 `LLMInferenceService` 的 finalizer 阶段会 cordon GPU 节点，但不会自动 uncordon，导致新 predictor pod 永远 Pending。切换后必须手动执行：
+> ```bash
+> oc adm uncordon $(oc get nodes -l nvidia.com/gpu.present=true -o name | head -1)
+> ```
 
 ## Develop and check
 

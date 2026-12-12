@@ -113,6 +113,7 @@ spec:
         - /spec/predictor/model/name
         - /spec/predictor/model/protocolVersion
         - /spec/predictor/tolerations
+        - /metadata/annotations/serving.kserve.io~1deploymentMode
 {{- include "lab.syncPolicy" . }}
 {{- end }}
 {{- if .Values.kueuefakegpu.enabled }}

@@ -12,12 +12,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "10"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
     networking.kserve.io/visibility: exposed
-    serving.kserve.io/deploymentMode: RawDeployment
     openshift.io/display-name: {{ .Values.inferenceService.name | quote }}
 spec:
   predictor:
-    deploymentStrategy:
-      type: Recreate
     tolerations:
       - key: nvidia.com/gpu
         operator: Exists
