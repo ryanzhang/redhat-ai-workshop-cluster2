@@ -24,7 +24,7 @@ echo "1. GPU Operator 组件..."
 GPU_NS="nvidia-gpu-operator"
 REQUIRED_PODS=(
   "gpu-operator"
-  "nvidia-gpu-driver"
+  "nvidia-driver-daemonset"
   "nvidia-container-toolkit-daemonset"
   "nvidia-device-plugin-daemonset"
   "nvidia-dcgm-exporter"
@@ -33,7 +33,7 @@ REQUIRED_PODS=(
 
 for label in "${REQUIRED_PODS[@]}"; do
   pod=$(oc get pods -n "$GPU_NS" --no-headers 2>/dev/null \
-        | grep "^${label}" | grep -v "Completed" | head -1)
+        | grep "^${label}" | grep -v "Completed" | head -1 || true)
   if [[ -z "$pod" ]]; then
     fail "GPU Operator: 未找到 ${label} pod"
   else
@@ -135,7 +135,7 @@ echo "4. MinIO S3 存储 (s3-storage)..."
 
 MINIO_NS="s3-storage"
 
-minio_pod=$(oc get pods -n "$MINIO_NS" -l app=minio --no-headers 2>/dev/null | grep -v Completed | head -1)
+minio_pod=$(oc get pods -n "$MINIO_NS" -l app=minio --no-headers 2>/dev/null | grep -v Completed | head -1 || true)
 if [[ -z "$minio_pod" ]]; then
   fail "MinIO pod 不存在（ns=${MINIO_NS}）"
 else
