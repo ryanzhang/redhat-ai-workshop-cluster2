@@ -174,4 +174,4 @@ oc logs pod/dra-gpu-test -n ws-dra-lab
 * ResourceClaim 是由 DRA 驅動動態分配的資源物件，Pod 完成後自動釋放；`nvidia.com/gpu` 是靜態整數計數，由設備插件管理。
 ====
 
-繼續至 xref:d3-module-06-lab-llmd-optional.adoc[Lab 3-F：llm-d 分散式推理【選修】]，或 xref:90-cleanup.adoc[環境清理]。
+繼續至 xref:90-cleanup.adoc[環境清理]。

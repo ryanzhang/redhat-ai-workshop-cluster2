@@ -295,4 +295,4 @@ NOTE: MaaS 在請求到達時檢查配額、在請求完成時才計入 token，
 * Limitador 和 Authorino 運行在 `kuadrant-system` 中；只有用戶工作負載 Prometheus 才會抓取 `openshift-*` 之外的命名空間。
 ====
 
-繼續至 xref:d3-module-06-lab-llmd-optional.adoc[【選修】llm-d 分散式推理]，或 xref:90-cleanup.adoc[環境清理]。
+繼續至 xref:90-cleanup.adoc[環境清理]。

@@ -65,12 +65,12 @@ MODEL_NAME="qwen2-5-1-5b-instruct"
 # 获取模型内部 Service 地址
 MODEL_SVC=$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
   -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+TARGET_SVC_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
 
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 
 echo "EvalHub : ${EH}"
-echo "Model URI: ${TARGET_BASE_URI}"
+echo "Model URI: ${TARGET_SVC_URI}"
 ----
 
 預期結果示例：
@@ -151,7 +151,7 @@ BENCHMARKS_JSON=$(jq -Rn --arg p "${GUIDELLM_BENCHMARKS}" '
 
 JOB_RESPONSE=$(jq -n \
   --arg name "guidellm-performance-baseline" \
-  --arg u "${TARGET_BASE_URI}" \
+  --arg u "${TARGET_SVC_URI}" \
   --arg m "${MODEL_NAME}" \
   --arg exp "${MLFLOW_EXPERIMENT_NAME}" \
   --argjson b "${BENCHMARKS_JSON}" \

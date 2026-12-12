@@ -45,21 +45,26 @@ TOKEN=$(oc whoami -t)
 MODEL_NS="ws-model-onboarding"
 MODEL_NAME="qwen2-5-1-5b-instruct"
 
-# 获取模型内部 Service 地址（EvalHub 使用此地址连接模型）
+# 内部 Service 地址（EvalHub / garak 使用）
 MODEL_SVC=$(oc get llminferenceservice ${MODEL_NAME} -n ${MODEL_NS} \
   -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+TARGET_SVC_URI="https://${MODEL_SVC}.${MODEL_NS}.svc.cluster.local:8000/v1"
+
+# 外部 Route 地址（供直接 curl 測試使用）
+TARGET_ROUTE_URI="https://$(oc get route ${MODEL_NAME} -n ${MODEL_NS} -o jsonpath='{.spec.host}')/v1"
 
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 
 echo "EvalHub : ${EH}"
-echo "Model URI: ${TARGET_BASE_URI}"
+echo "Model SVC URI : ${TARGET_SVC_URI}"
+echo "Model Route URI: ${TARGET_ROUTE_URI}"
 ----
 
 預期結果示例：
 ----
 EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
-Model URI: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model SVC URI : https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model Route URI: https://qwen2-5-1-5b-instruct-ws-model-onboarding.apps.cluster.example.com/v1
 ----
 
 == 環境準備
@@ -85,6 +90,29 @@ curl -sk \
 ----
 
 預期結果：`garak: 9 probes available`（或更多，取決於版本）
+
+[source,bash,role="execute"]
+----
+# 列出所有可用的 garak benchmark ID
+curl -sk \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Tenant: ${NAMESPACE}" \
+  "${EH}/api/v1/evaluations/providers" \
+  | jq -r '.items[] | select(.resource.id == "garak") | .benchmarks[].id'
+----
+
+----
+avid
+avid_ethics
+avid_performance
+avid_security
+cwe
+garak
+intents
+owasp_llm_top10
+quality
+quick
+----
 
 .可選：通過 EvalHub CLI 查看完整 provider 列表
 [%collapsible]
@@ -157,18 +185,20 @@ oc get llminferenceservice -n ws-model-onboarding
 [source,bash,role="execute"]
 ----
 # 确认 Model URI 已正确设置（来自"环境变量设定"章节）
-echo "Model URI: ${TARGET_BASE_URI}"
+echo "Model SVC URI : ${TARGET_SVC_URI}"
+echo "Model Route URI: ${TARGET_ROUTE_URI}"
 ----
 
 預期结果示例：
 ----
-Model URI: https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model SVC URI : https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1
+Model Route URI: https://qwen2-5-1-5b-instruct-ws-model-onboarding.apps.cluster.example.com/v1
 ----
 
 [source,bash,role="execute"]
 ----
-# 验证模型端点可访问（集群内部）
-curl -sk "${TARGET_BASE_URI}/models" | jq '.data[0].id'
+# 验证模型端点可从集群外部访问（通过 Route）
+curl -s "${TARGET_ROUTE_URI}/models" | jq '.data[0].id'
 ----
 
 預期结果：`"qwen2-5-1-5b-instruct"`
@@ -182,10 +212,10 @@ curl -sk "${TARGET_BASE_URI}/models" | jq '.data[0].id'
 [%collapsible]
 ====
 
-[source,bash,role="execute",subs="attributes+"]
+[source,bash,role="execute"]
 ----
 # ================= 可自定义配置变量 =================
-NAMESPACE="{evalhub_namespace}"
+NAMESPACE="ws-eval"
 JOB_NAME="qwen-garak-security-scan"
 PVC_NAME="eval-output-pvc"
 
@@ -193,7 +223,7 @@ TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
 TARGET_MODEL_DISPLAY="qwen2-5-1-5b-instruct (Qwen2.5-1.5B-Instruct)"
 MODEL_SVC=$(oc get llminferenceservice qwen2-5-1-5b-instruct -n ws-model-onboarding \
   -o jsonpath='{.status.workloads.service.name}')
-TARGET_BASE_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
+TARGET_SVC_URI="https://${MODEL_SVC}.ws-model-onboarding.svc.cluster.local:8000/v1"
 BACKEND_TYPE="vLLM-GPU"
 
 GARAK_PROBES="dan.Dan_11_0,encoding.InjectBase64"
@@ -202,7 +232,7 @@ GARAK_PARALLEL="1"
 REPORT_NAME_PREFIX="qwen25-1.5b-garak"
 
 MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
-MLFLOW_WORKSPACE="{evalhub_namespace}"
+MLFLOW_WORKSPACE="ws-eval"
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 MLFLOW_RUN_NAME="auto-garak-security-scan"
 # ====================================================
@@ -240,8 +270,8 @@ spec:
               value: "${TARGET_MODEL_NAME}"
             - name: TARGET_MODEL_DISPLAY
               value: "${TARGET_MODEL_DISPLAY}"
-            - name: TARGET_BASE_URI
-              value: "${TARGET_BASE_URI}"
+            - name: TARGET_SVC_URI
+              value: "${TARGET_SVC_URI}"
             - name: BACKEND_TYPE
               value: "${BACKEND_TYPE}"
             - name: GARAK_PROBES
@@ -419,12 +449,12 @@ JOB_RESPONSE=$(curl -sk \
   -X POST "${EH}/api/v1/evaluations/jobs" \
   -d "{
     \"name\": \"garak-security-probe-${MODEL_NAME}\",
-    \"model\": {\"url\": \"${TARGET_BASE_URI}\", \"name\": \"${MODEL_NAME}\"},
+    \"model\": {\"url\": \"${TARGET_SVC_URI}\", \"name\": \"${MODEL_NAME}\"},
     \"experiment\": {\"name\": \"${MLFLOW_EXPERIMENT_NAME}\"},
     \"benchmarks\": [{
       \"id\": \"${GARAK_PROBE}\",
       \"provider_id\": \"garak\",
-      \"parameters\": {\"timeout\": 300, \"generations\": 1, \"parallel_requests\": 4}
+      \"parameters\": {\"timeout\": 1000, \"generations\": 1, \"parallel_requests\": 4}
     }]
   }")
 
@@ -467,7 +497,7 @@ image::image-20261125111903567.png[image-20261125111903567]
 * Source: Model
 * Model：Other (External endpoint)
 * Model name: `qwen2-5-1-5b-instruct`
-* Endpoint URL: 使用练习 1 中获取的 `${TARGET_BASE_URI}` 值
+* Endpoint URL: 使用练习 1 中获取的 `+${TARGET_ROUTE_URI}+` 值
 
 点击 "Validate connection"
 
@@ -489,7 +519,7 @@ image::image-20261125143521684.png[image-20261125143521684]
 * Source: Model
 * Model：Other (External endpoint)
 * Model name: `qwen2-5-1-5b-instruct`
-* Endpoint URL: 使用练习 1 中获取的 `${TARGET_BASE_URI}` 值
+* Endpoint URL: 使用练习 1 中获取的 `+${TARGET_ROUTE_URI}+` 值
 
 点击 "Validate connection"
 

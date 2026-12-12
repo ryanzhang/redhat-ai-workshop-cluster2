@@ -1,0 +1,23 @@
+{{- if and .Values.inferenceService.enabled .Values.inferenceService.route.enabled }}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ .Values.inferenceService.name }}
+  namespace: {{ .Values.inferenceService.namespace }}
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.partOf }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "15"
+spec:
+  to:
+    kind: Service
+    name: {{ .Values.inferenceService.name }}-kserve-workload-svc
+    weight: 100
+  port:
+    targetPort: 8000
+  tls:
+    termination: reencrypt
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
+{{- end }}

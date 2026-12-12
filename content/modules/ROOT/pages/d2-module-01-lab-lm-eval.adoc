@@ -759,7 +759,7 @@ image::image-20261125160556383.png[image-20261125160556383]
 *  *Evaluation name*：`Basic science Q&A`+时间。*MLflow Experiment*：`qwen25-1.5b-benchmark-eval`。
 *  *Source*：`Model`。*Model*：`Other (External endpoint)`。填入 Endpoint URL和密鑰:空。 : 
 
-使用「环境变量设定」章节中的 `${BASE_URL}`
+使用「环境变量设定」章节中的 `+${BASE_URL}+`
 *  點擊 *Validate connection*。預期結果：*Connection established successfully*。
 *  *Benchmark threshold*：`50`。*Benchmark parameters*：
 

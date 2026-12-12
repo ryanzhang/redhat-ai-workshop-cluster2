@@ -28,4 +28,6 @@ spec:
       value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
     - name: MLFLOW_INSECURE_SKIP_VERIFY
       value: "true"
+    - name: SSL_CERT_FILE
+      value: /etc/evalhub/ca/service-ca.crt
 {{- end }}
