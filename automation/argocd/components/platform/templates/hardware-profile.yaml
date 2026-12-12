@@ -13,6 +13,7 @@ metadata:
     opendatahub.io/display-name: "NVIDIA L4 (Timeslicing)"
     opendatahub.io/description: "2-4 CPUs, 6-8 GiB memory, 1 NVIDIA L4 GPU (timesliced)"
     opendatahub.io/disabled: "false"
+    opendatahub.io/managed: "false"
 spec:
   identifiers:
   - displayName: CPU
