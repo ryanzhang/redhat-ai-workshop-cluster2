@@ -56,8 +56,7 @@ objects:
       - --gpu-memory-utilization=0.40
       - --max-model-len=4096
       - --enable-auto-tool-choice
-      - --tool-call-parser
-      - granite
+      - --tool-call-parser=granite4
       env:
       - name: HF_HOME
         value: /tmp/hf_home
