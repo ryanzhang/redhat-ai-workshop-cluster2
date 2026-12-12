@@ -77,8 +77,7 @@ spec:
       operator: Exists
       effect: NoSchedule
   driver:
-    enabled: false
-    useNvidiaDriverCRD: true
+    enabled: true
   toolkit:
     enabled: true
   devicePlugin:
@@ -98,28 +97,4 @@ spec:
       env:
       - name: WITH_WORKLOAD
         value: "false"
----
-# NvidiaDriver CR: required by GPU Operator v24+ when useNvidiaDriverCRD=true.
-# Deploys the driver daemonset that creates /run/nvidia/driver/ on GPU nodes.
-apiVersion: nvidia.com/v1alpha1
-kind: NVIDIADriver
-metadata:
-  name: gpu-driver
-  namespace: nvidia-gpu-operator
-  labels:
-    app.kubernetes.io/part-of: {{ .Values.partOf }}
-  annotations:
-    argocd.argoproj.io/sync-wave: "6"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
-spec:
-  driverType: gpu
-  repository: nvcr.io/nvidia
-  image: driver
-  version: "{{ .Values.gpuOperator.driverDigest }}"
-  nodeSelector:
-    feature.node.kubernetes.io/pci-10de.present: "true"
-  tolerations:
-  - key: nvidia.com/gpu
-    operator: Exists
-    effect: NoSchedule
 {{- end }}
