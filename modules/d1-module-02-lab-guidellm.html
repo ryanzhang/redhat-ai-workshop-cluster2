@@ -354,6 +354,8 @@ BENCHMARKS_JSON=$(jq -Rn --arg p "${GUIDELLM_BENCHMARKS}" '
   $p | split(",") | map({
     id: .,
     provider_id: "guidellm",
+    primary_score: {metric: "requests_per_second"},
+    pass_criteria: {threshold: 1},
     parameters: {
       rate: 2,
       max_requests: 5,
