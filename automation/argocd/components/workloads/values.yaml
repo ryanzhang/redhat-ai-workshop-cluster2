@@ -50,7 +50,8 @@ inferenceService:
   storageUri: "oci://quay.io/rh-demos/modelcar-qwen2-5-1-5b-instruct:1.0"
   # "LLMInferenceService" → Day 3: HTTPS port 8000, MaaS + NeMo Guardrails
   # "InferenceService"    → Day 1&2: HTTP port 8080, EvalHub garak
-  kind: LLMInferenceService
+  #kind: LLMInferenceService
+  kind: InferenceService
   route:
     enabled: true
   resources:
