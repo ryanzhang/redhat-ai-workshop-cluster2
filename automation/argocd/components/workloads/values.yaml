@@ -45,18 +45,32 @@ servingRuntime:
       cpu: "4"
       memory: 8Gi
 
+# Day 1&2: HTTP port 8080, no auth — EvalHub / garak
 inferenceService:
   enabled: true
   stop: "false"
   namespace: ws-model-onboarding
   name: qwen2-5-1-5b-instruct
   storageUri: "oci://quay.io/rh-demos/modelcar-qwen2-5-1-5b-instruct:1.0"
-  # "LLMInferenceService" → Day 3: HTTPS port 8000, MaaS + NeMo Guardrails
-  # "InferenceService"    → Day 1&2: HTTP port 8080, EvalHub garak
-  #kind: LLMInferenceService
-  kind: InferenceService
   route:
     enabled: true
+  resources:
+    requests:
+      cpu: "2"
+      memory: 6Gi
+      gpu: "1"
+    limits:
+      cpu: "4"
+      memory: 8Gi
+      gpu: "1"
+
+# Day 3: HTTPS port 8000, MaaS + NeMo Guardrails auth
+llmInferenceService:
+  enabled: true
+  stop: "true"
+  namespace: ws-model-onboarding
+  name: qwen2-5-1-5b-instruct-maas
+  storageUri: "oci://quay.io/rh-demos/modelcar-qwen2-5-1-5b-instruct:1.0"
   resources:
     requests:
       cpu: "2"

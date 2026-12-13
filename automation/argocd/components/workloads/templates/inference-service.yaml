@@ -1,5 +1,4 @@
 {{- if .Values.inferenceService.enabled }}
-{{- if eq .Values.inferenceService.kind "InferenceService" }}
 ---
 apiVersion: serving.kserve.io/v1beta1
 kind: InferenceService
@@ -38,26 +37,29 @@ spec:
           cpu: {{ .Values.inferenceService.resources.limits.cpu | quote }}
           memory: {{ .Values.inferenceService.resources.limits.memory }}
           nvidia.com/gpu: {{ .Values.inferenceService.resources.limits.gpu | quote }}
-{{- else }}
+{{- end }}
+{{- if .Values.llmInferenceService.enabled }}
 ---
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
-  name: {{ .Values.inferenceService.name }}
-  namespace: {{ .Values.inferenceService.namespace }}
+  name: {{ .Values.llmInferenceService.name }}
+  namespace: {{ .Values.llmInferenceService.namespace }}
   labels:
     app.kubernetes.io/part-of: {{ .Values.partOf }}
   annotations:
     argocd.argoproj.io/sync-wave: "10"
-    # SkipDryRunOnMissingResource: CRD may not exist on first sync.
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    {{- if .Values.llmInferenceService.stop }}
+    serving.kserve.io/stop: {{ .Values.llmInferenceService.stop | quote }}
+    {{- end }}
 spec:
   replicas: 1
   strategy:
     type: Recreate
   model:
-    uri: {{ .Values.inferenceService.storageUri | quote }}
-    name: {{ .Values.inferenceService.name }}
+    uri: {{ .Values.llmInferenceService.storageUri | quote }}
+    name: {{ .Values.llmInferenceService.name }}
   template:
     tolerations:
       - key: nvidia.com/gpu
@@ -70,12 +72,11 @@ spec:
             value: {{ printf "--gpu-memory-utilization=%s --max-model-len=%s --enable-prefix-caching" .Values.servingRuntime.args.gpuMemoryUtilization .Values.servingRuntime.args.maxModelLen | quote }}
         resources:
           requests:
-            cpu: {{ .Values.inferenceService.resources.requests.cpu | quote }}
-            memory: {{ .Values.inferenceService.resources.requests.memory }}
-            nvidia.com/gpu: {{ .Values.inferenceService.resources.requests.gpu | quote }}
+            cpu: {{ .Values.llmInferenceService.resources.requests.cpu | quote }}
+            memory: {{ .Values.llmInferenceService.resources.requests.memory }}
+            nvidia.com/gpu: {{ .Values.llmInferenceService.resources.requests.gpu | quote }}
           limits:
-            cpu: {{ .Values.inferenceService.resources.limits.cpu | quote }}
-            memory: {{ .Values.inferenceService.resources.limits.memory }}
-            nvidia.com/gpu: {{ .Values.inferenceService.resources.limits.gpu | quote }}
-{{- end }}
+            cpu: {{ .Values.llmInferenceService.resources.limits.cpu | quote }}
+            memory: {{ .Values.llmInferenceService.resources.limits.memory }}
+            nvidia.com/gpu: {{ .Values.llmInferenceService.resources.limits.gpu | quote }}
 {{- end }}
