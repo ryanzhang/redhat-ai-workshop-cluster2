@@ -13,6 +13,9 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
     networking.kserve.io/visibility: exposed
     openshift.io/display-name: {{ .Values.inferenceService.name | quote }}
+    {{- if .Values.inferenceService.stop }}
+    serving.kserve.io/stop: {{ .Values.inferenceService.stop | quote }}
+    {{- end }}
 spec:
   predictor:
     deploymentStrategy:

@@ -115,6 +115,7 @@ spec:
         - /spec/predictor/model/protocolVersion
         - /spec/predictor/tolerations
         - /metadata/annotations/serving.kserve.io~1deploymentMode
+        - /metadata/annotations/serving.kserve.io~1stop
         - /spec/predictor/minReplicas
         - /spec/predictor/maxReplicas
 {{- include "lab.syncPolicy" . }}
