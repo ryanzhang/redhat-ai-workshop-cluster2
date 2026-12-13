@@ -122,7 +122,7 @@ image::lab-2-a-task1-step-4-2.png[lab-2-a-task1-step-4-2.png]
 [source,bash,role="execute"]
 ----
 # 将从 UI 复制的 URI 粘贴到此处
-GRANITE_URI="oci://registry.redhat.io/rhai/modelcar-granite-4-0-h-tiny:3.0"
+GRANITE_URI="oci://registry.redhat.io/rhai/modelcar-granite-4-0-h-tiny-fp8-dynamic:3.0"
 echo "Granite URI: ${GRANITE_URI}"
 ----
 
