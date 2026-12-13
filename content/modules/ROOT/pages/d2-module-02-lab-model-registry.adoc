@@ -64,13 +64,31 @@ echo "Qwen IS      : ${QWEN_IS_NAME} -> ${GRANITE_MODEL_NS}"
 
 NOTE: `GRANITE_URI`（模型存储地址）将在练习 1 中获取，届时再设置该变量。
 
-=== 步骤 2：停止 Qwen 推理服务（释放 GPU）
+=== 步骤 2：（可选）释放 GPU VRAM — 停止 Qwen 推理服务
 
-本 Lab 需要部署 Granite 4.0 推理服务（占用 1 块 GPU）。Day 1 部署的 Qwen 模型当前仍在运行，需先停止以释放资源，否则 Granite 的 Pod 将因 GPU 资源不足而无法调度。
+[NOTE]
+====
+*正常情况下无需执行此步骤。*
 
+本实验环境 GPU 配置了显存时间切片（Time-Slicing）：
+
+* `qwen2-5-1-5b-instruct`（1.5B 参数）各占约 9.6 GB
+* `granite-4.0-h-tiny-fp8`（FP8 量化）显存占用更小
+
+两个模型可以 *同时运行*，合计显存不超过 GPU 总量。
+
+*仅在出现以下情况时执行本步骤：*
+
+* Granite Pod 长时间处于 `Pending` 状态
+* vLLM 日志出现 `CUDA out of memory` / OOM 错误
+====
+
+.⚠️ 遇到 GPU OOM 时：停止 Qwen 释放显存
+[%collapsible]
+====
 [source,bash,role="execute"]
 ----
-# 停止 Qwen InferenceService（释放 GPU）
+# 停止 Qwen InferenceService（释放 GPU VRAM）
 oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
   serving.kserve.io/stop="true" --overwrite
 ----
@@ -82,7 +100,10 @@ oc get pods -n ${GRANITE_MODEL_NS} \
   -l serving.kserve.io/inferenceservice=${QWEN_IS_NAME}
 ----
 
-预期结果：Pod 列表为空或状态变为 `Terminating`，GPU 资源已释放。
+预期结果：Pod 列表为空或状态变为 `Terminating`，GPU 显存已释放。
+
+⚠️ *若执行了此步骤，请务必在本 Lab 清理阶段（步骤 4）恢復 Qwen 服务。*
+====
 
 
 == 练习 1：通过 Model Catalog 找到 Granite 4.0 Tiny FP8
@@ -596,11 +617,16 @@ oc delete servingruntime vllm-granite-runtime -n ${GRANITE_MODEL_NS}
 
 image::lab-2-a-clearnup-archive-registered-model.png[lab-2-a-clearnup-archive-registered-model.png]
 
-=== 步骤 4：恢復 Qwen 推理服务
+=== 步骤 4：（可选）恢復 Qwen 推理服务
+
+[NOTE]
+====
+*仅在环境设定步骤 2 中执行了停止操作时才需要执行本步骤。*
+====
 
 [source,bash,role="execute"]
 ----
-# 恢復 Qwen InferenceService（移除 stop annotation）
+# 恢復 Qwen InferenceService
 oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
   serving.kserve.io/stop="false" --overwrite
 ----
