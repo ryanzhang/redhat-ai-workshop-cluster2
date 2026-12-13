@@ -72,3 +72,14 @@ evalHub:
   name: evalhub
   database:
     type: sqlite
+
+workshopUsers:
+  enabled: true
+  users:
+    - user1
+    - user2
+  namespaces:
+    - ws-eval
+    - ws-model-onboarding
+    - rhoai-model-registries
+  rhoaiGroup: ws-model-onboarding-users
