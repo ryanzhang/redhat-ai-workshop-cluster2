@@ -138,35 +138,36 @@
 <h2 id="_技术背景"><a class="anchor" href="#_技术背景"></a>技术背景</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Model Registry 是 AI 治理的核心证据库。模型从「存在」到「可信任」，需要在 Registry 中留下完整的可追溯记录：</p>
+<p>Model Registry 是 AI 治理的核心证据库。模型从「存在」到「可信任并上线」，需要经历三个阶段，每个阶段在 Registry 中留下可追溯记录：</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
-<col style="width: 33.3333%;">
-<col style="width: 66.6667%;">
+<col style="width: 16.6666%;">
+<col style="width: 50%;">
+<col style="width: 33.3334%;">
 </colgroup>
 <thead>
 <tr>
-<th class="tableblock halign-left valign-top">记录层级</th>
-<th class="tableblock halign-left valign-top">内容</th>
+<th class="tableblock halign-left valign-top">阶段</th>
+<th class="tableblock halign-left valign-top">操作</th>
+<th class="tableblock halign-left valign-top">Registry 记录层级</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Registered Model</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">模型基本信息、任务类型、使用许可</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1. 导入</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">从 Model Catalog 找到模型，记录存储位置</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Registered Model → Version → Artifact</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Model Version</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">版本号、描述、评估结果标签、自定义属性</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2. 注册评估证据</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">将 garak/lm-eval 等评估结果关联到 ModelVersion</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Custom Properties</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Model Artifact</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">实际存储位置（S3/OCI URI）、格式类型</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">InferenceService</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">部署记录 — 哪个版本部署在哪个端点</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3. 部署上线</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">创建带鉴权的推理服务，关联到 ModelVersion</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Deployment 记录</p></td>
 </tr>
 </tbody>
 </table>
@@ -182,13 +183,16 @@
 <p><strong>Registered Model</strong> — 模型条目，代表一类模型（如 Granite 4.0 Tiny FP8）。</p>
 </li>
 <li>
-<p><strong>Model Version</strong> — 特定模型快照的记录，包含 URI、评估结果和元数据。</p>
+<p><strong>Model Version</strong> — 特定模型快照的记录，包含存储 URI、评估结果和元数据。</p>
 </li>
 <li>
 <p><strong>Model Artifact</strong> — 版本中实际的模型文件存储地址（S3/OCI URI）。</p>
 </li>
 <li>
-<p><strong>Model Catalog</strong> — 平台预加载的模型目录，包含官方支持的模型元数据和存储 URI。</p>
+<p><strong>Custom Properties</strong> — 附加在 ModelVersion 上的 key-value 属性，用于记录评估指标、业务 KPI、来源信息等。</p>
+</li>
+<li>
+<p><strong>Model Catalog</strong> — 平台预加载的官方模型目录，包含存储 URI 和推荐部署配置。</p>
 </li>
 </ul>
 </div>
@@ -211,10 +215,16 @@
 <p>通过 OpenShift AI Dashboard UI 将模型注册到 Model Registry</p>
 </li>
 <li>
-<p>通过 CLI 验证注册结果，理解 Registered Model / Version / Artifact 三层关系</p>
+<p>理解 Registered Model / Version / Artifact / Custom Properties 的层级关系</p>
 </li>
 <li>
-<p>了解如何为部署带鉴权的 InferenceService 记录部署证据</p>
+<p>了解如何通过 Custom Properties 关联评估证据，形成可审计记录</p>
+</li>
+<li>
+<p>了解 InferenceService 与 LLMInferenceService 的区别及适用场景</p>
+</li>
+<li>
+<p>部署带鉴权的 InferenceService 并验证 Granite 4.0 的 function calling 能力</p>
 </li>
 </ul>
 </div>
@@ -225,14 +235,17 @@
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># Model Registry 信息（平台已预装，无需创建）
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># Model Registry 信息
 REGISTRY_NS="rhoai-model-registries"
-REGISTRY_NAME="model-registry"
+REGISTRY_NAME="ws-model-onboarding"
 
 # 目标模型（Granite 4.0 Tiny FP8）
 GRANITE_CATALOG_ID="granite-4.0-h-tiny-FP8-dynamic"
 GRANITE_IS_NAME="granite-4-0-tiny-fp8"
-GRANITE_MODEL_NS="ws-model-onboarding"</code></pre>
+GRANITE_MODEL_NS="ws-model-onboarding"
+
+echo "Registry NS: ${REGISTRY_NS}"
+echo "Target IS  : ${GRANITE_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 </div>
 </div>
 <div class="admonitionblock note">
@@ -242,7 +255,7 @@ GRANITE_MODEL_NS="ws-model-onboarding"</code></pre>
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-本 Lab 的 ModelRegistry 实例（<code>model-registry</code>）已由平台预装。学员无需创建 Registry CR，直接注册模型即可。
+<code>GRANITE_URI</code>（模型存储地址）将在练习 1 中获取，届时再设置该变量。
 </td>
 </tr>
 </table>
@@ -250,56 +263,87 @@ GRANITE_MODEL_NS="ws-model-onboarding"</code></pre>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_练习_1通过_console_ui_查找_granite_4_0_tiny_fp8"><a class="anchor" href="#_练习_1通过_console_ui_查找_granite_4_0_tiny_fp8"></a>练习 1：通过 Console UI 查找 Granite 4.0 Tiny FP8</h2>
+<h2 id="_练习_1通过_model_catalog_找到_granite_4_0_tiny_fp8"><a class="anchor" href="#_练习_1通过_model_catalog_找到_granite_4_0_tiny_fp8"></a>练习 1：通过 Model Catalog 找到 Granite 4.0 Tiny FP8</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>在 OpenShift AI Dashboard 中操作：</p>
 </div>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p>点击左侧导航 → <strong>Models</strong> → <strong>Model Catalog</strong></p>
-</li>
-<li>
-<p>在搜索框中输入 <code>granite-4.0</code>，找到 <strong>Granite 4.0 Tiny FP8 (Dynamic Quantization)</strong></p>
-</li>
-<li>
-<p>点击模型卡片，查看详情页面</p>
-</li>
-<li>
-<p>记录页面中显示的 <strong>Model Location（Storage URI）</strong> — 格式为 <code>oci://&#8230;&#8203;</code></p>
-</li>
-</ol>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
+<div class="sect2">
+<h3 id="_步骤_1进入_model_catalog"><a class="anchor" href="#_步骤_1进入_model_catalog"></a>步骤 1：进入 Model Catalog</h3>
 <div class="paragraph">
-<p>这个 URI 在练习 2 注册时需要填写。如果 Console 没有直接显示 URI，可展开下方的 CLI 查询方式。</p>
+<p>点击左侧导航 → <strong>Models</strong> → <strong>Model Catalog</strong></p>
 </div>
-</td>
-</tr>
-</table>
+</div>
+<div class="sect2">
+<h3 id="_步骤_2搜索目标模型"><a class="anchor" href="#_步骤_2搜索目标模型"></a>步骤 2：搜索目标模型</h3>
+<div class="paragraph">
+<p>在搜索框中输入 <code>granite-4.0</code>，找到 <strong>Granite 4.0 Tiny FP8 (Dynamic Quantization)</strong></p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task1-step-2.png" alt="lab-2-a-task1-step-2.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_3查看模型详情"><a class="anchor" href="#_步骤_3查看模型详情"></a>步骤 3：查看模型详情</h3>
+<div class="paragraph">
+<p>点击模型卡片，查看详情页面</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task1-step-3.png" alt="lab-2-a-task1-step-3.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_4查看性能参数"><a class="anchor" href="#_步骤_4查看性能参数"></a>步骤 4：查看性能参数</h3>
+<div class="paragraph">
+<p>点击 <strong>Performance</strong> 卡片，了解该模型的推理性能参数</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task1-step-4-1.png" alt="lab-2-a-task1-step-4-1.png">
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task1-step-4-2.png" alt="lab-2-a-task1-step-4-2.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_5记录_storage_uri"><a class="anchor" href="#_步骤_5记录_storage_uri"></a>步骤 5：记录 Storage URI</h3>
+<div class="paragraph">
+<p>记录页面中显示的 <strong>Model Location（Storage URI）</strong> — 格式为 <code>oci://...</code></p>
+</div>
+<div class="paragraph">
+<p>✅ 将 URI 保存到终端变量，后续练习 2 和练习 4 均会用到：</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 将从 UI 复制的 URI 粘贴到此处
+GRANITE_URI="oci://quay.io/redhat-ai-services/modelcar-catalog:granite-4.0-h-tiny-FP8-dynamic"
+echo "Granite URI: ${GRANITE_URI}"</code></pre>
+</div>
 </div>
 <details>
 <summary class="title">（可选）通过 CLI 获取 Storage URI</summary>
 <div class="content">
+<div class="paragraph">
+<p>如果希望通过命令行查询 Model Catalog API，可使用以下命令。这也是 Pipeline 自动化时获取模型 URI 的标准方式。</p>
+</div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 通过 Model Catalog API 查找 Granite 模型并提取 URI
-GRANITE_URI=$(oc exec -n ${REGISTRY_NS} deploy/model-catalog -c catalog -- \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">GRANITE_URI=$(oc exec -n ${REGISTRY_NS} deploy/model-catalog -c catalog -- \
   curl -s "http://localhost:8080/api/model_catalog/v1alpha1/models?q=granite-4.0-h-tiny-FP8&amp;pageSize=5" \
   | jq -r '.models[] | select(.id == "granite-4.0-h-tiny-FP8-dynamic") | .artifacts[0].uri // .uri // empty')
 
-echo "Granite Storage URI: ${GRANITE_URI}"</code></pre>
+echo "Granite URI: ${GRANITE_URI}"</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>如果模型 ID 路径不同，可先查看完整响应：</p>
+<p>如需查看完整 API 响应：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -310,53 +354,67 @@ echo "Granite Storage URI: ${GRANITE_URI}"</code></pre>
 </div>
 </div>
 </details>
-<div class="paragraph">
-<p>✅ 记录 Storage URI，练习 2 注册时需要填写此地址。</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_练习_2通过_ui_将_granite_模型注册到_model_registry"><a class="anchor" href="#_练习_2通过_ui_将_granite_模型注册到_model_registry"></a>练习 2：通过 UI 将 Granite 模型注册到 Model Registry</h2>
+<h2 id="_练习_2通过_ui_将_granite_注册到_model_registry"><a class="anchor" href="#_练习_2通过_ui_将_granite_注册到_model_registry"></a>练习 2：通过 UI 将 Granite 注册到 Model Registry</h2>
 <div class="sectionbody">
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
 <div class="paragraph">
-<p>本练习通过 OpenShift AI Dashboard UI 操作。讲师将展示完整流程，截图将在课后补充到本 Lab 中。</p>
+<p>在 OpenShift AI Dashboard 中操作：Models → Model Registry → 选择 <code>ws-model-onboarding</code> → 点击 <strong>Register model</strong></p>
 </div>
-</td>
+<details>
+<summary class="title">扩展信息：Model Registry 多租户</summary>
+<div class="content">
+<div class="paragraph">
+<p><code>ws-model-onboarding</code> 是本次 Lab 预先配置好的 Model Registry 租户实例。在生产环境中，每个租户的 Registry 实例相互隔离，可由各团队独立管理。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task2-overview.png" alt="lab-2-a-task2-overview.png">
+</div>
+</div>
+</div>
+</details>
+<div class="sect2">
+<h3 id="_步骤_1认识注册表单"><a class="anchor" href="#_步骤_1认识注册表单"></a>步骤 1：认识注册表单</h3>
+<div class="paragraph">
+<p>观察表单的结构，它对应 Registry 的三层数据模型：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">表单区域</th>
+<th class="tableblock halign-left valign-top">对应层级</th>
+<th class="tableblock halign-left valign-top">核心作用</th>
 </tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">基本信息（Name / Framework / Task type）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Registered Model</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">标识「这是什么模型」</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">版本信息（Version name / Description）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Model Version</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">标识「这是第几次记录」</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">存储信息（Location type / URI）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Model Artifact</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">标识「模型文件在哪里」</p></td>
+</tr>
+</tbody>
 </table>
 </div>
-<div class="paragraph">
-<p>在 OpenShift AI Dashboard 中操作：</p>
-</div>
 <div class="sect2">
-<h3 id="_步骤_1进入_model_registry"><a class="anchor" href="#_步骤_1进入_model_registry"></a>步骤 1：进入 Model Registry</h3>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p>点击左侧导航 → <strong>Model Registry</strong></p>
-</li>
-<li>
-<p>在顶部下拉菜单中选择 <code>model-registry</code>（位于 <code>rhoai-model-registries</code> 命名空间）</p>
-</li>
-</ol>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_步骤_2创建_registered_model"><a class="anchor" href="#_步骤_2创建_registered_model"></a>步骤 2：创建 Registered Model</h3>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p>点击右上角 <strong>Register model</strong></p>
-</li>
-<li>
-<p>填写以下信息：</p>
+<h3 id="_步骤_2填写_registered_model_信息"><a class="anchor" href="#_步骤_2填写_registered_model_信息"></a>步骤 2：填写 Registered Model 信息</h3>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
 <col style="width: 33.3333%;">
@@ -383,19 +441,12 @@ echo "Granite Storage URI: ${GRANITE_URI}"</code></pre>
 </tr>
 </tbody>
 </table>
-</li>
-<li>
+<div class="paragraph">
 <p>点击 <strong>Next</strong></p>
-</li>
-</ol>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_步骤_3创建_model_version"><a class="anchor" href="#_步骤_3创建_model_version"></a>步骤 3：创建 Model Version</h3>
-<div class="olist arabic">
-<ol class="arabic">
-<li>
-<p>填写版本信息：</p>
+<h3 id="_步骤_3填写_model_version_信息"><a class="anchor" href="#_步骤_3填写_model_version_信息"></a>步骤 3：填写 Model Version 信息</h3>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
 <col style="width: 33.3333%;">
@@ -410,7 +461,7 @@ echo "Granite Storage URI: ${GRANITE_URI}"</code></pre>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Version name</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>v1.0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>v1.0.0</code></p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
@@ -418,22 +469,19 @@ echo "Granite Storage URI: ${GRANITE_URI}"</code></pre>
 </tr>
 </tbody>
 </table>
-</li>
-<li>
+<div class="paragraph">
 <p>点击 <strong>Next</strong></p>
-</li>
-</ol>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_步骤_4添加_model_artifact"><a class="anchor" href="#_步骤_4添加_model_artifact"></a>步骤 4：添加 Model Artifact</h3>
+<h3 id="_步骤_4填写_model_artifact存储位置"><a class="anchor" href="#_步骤_4填写_model_artifact存储位置"></a>步骤 4：填写 Model Artifact（存储位置）</h3>
 <div class="olist arabic">
 <ol class="arabic">
 <li>
 <p>在 Location type 选择 <strong>URI</strong></p>
 </li>
 <li>
-<p>在 URI 字段填写练习 1 中查到的 <code>GRANITE_URI</code> 值</p>
+<p>在 URI 字段填写练习 1 中获取的 <code>GRANITE_URI</code> 值</p>
 </li>
 <li>
 <p>点击 <strong>Register model</strong></p>
@@ -443,59 +491,365 @@ echo "Granite Storage URI: ${GRANITE_URI}"</code></pre>
 <div class="paragraph">
 <p>✅ 预期结果：Model Registry 中出现新注册的 <code>granite-4-0-tiny-fp8</code> 模型条目。</p>
 </div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_练习_3通过_cli_验证注册结果"><a class="anchor" href="#_练习_3通过_cli_验证注册结果"></a>练习 3：通过 CLI 验证注册结果</h2>
-<div class="sectionbody">
-<div class="listingblock execute">
+<div class="imageblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 验证 Registered Model 已创建
-oc get registeredmodels -n ${REGISTRY_NS}</code></pre>
+<img src="_images/lab-2-a-task2-step-4.png" alt="lab-2-a-task2-step-4.png">
 </div>
 </div>
 <div class="paragraph">
-<p>预期结果：列表中包含 <code>granite-4-0-tiny-fp8</code>（新建）和 <code>qwen2-5-1-5b-instruct</code>（已有）。</p>
+<p>扩展更多：</p>
+</div>
+<details>
+<summary class="title">Details</summary>
+<div class="content">
+<div class="ulist">
+<ul>
+<li>
+<p>如果团队对 Granite 进行了微调，产出了新权重文件，你会如何注册这个「v2.0.0」版本？是新建 Registered Model 还是在同一个模型下新增版本？</p>
+</li>
+</ul>
+</div>
+</div>
+</details>
+<details>
+<summary class="title">（可选）CLI 验证注册结果</summary>
+<div class="content">
+<div class="paragraph">
+<p>注册完成后，可通过以下命令验证数据已写入 Registry：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看 Granite 模型版本详情
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看所有已注册模型（应包含 granite-4-0-tiny-fp8 和 qwen2-5-1-5b-instruct）
+oc get registeredmodels -n ${REGISTRY_NS}</code></pre>
+</div>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看 Granite 模型版本
 oc get modelversions -n ${REGISTRY_NS} \
-  -l registered-model-name=${GRANITE_IS_NAME} -o yaml</code></pre>
+  -l registered-model-name=${GRANITE_IS_NAME}</code></pre>
 </div>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看模型 Artifact（确认存储 URI 已记录）
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 确认 Artifact URI 已正确记录
 oc get modelartifacts -n ${REGISTRY_NS} \
   -l registered-model-name=${GRANITE_IS_NAME} \
   -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.spec.uri}{"\n"}{end}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>预期结果：显示刚才注册的 OCI URI，与练习 1 中查到的 <code>GRANITE_URI</code> 一致。</p>
+<p>预期结果：显示刚才注册的 OCI URI，与练习 1 中的 <code>GRANITE_URI</code> 一致。</p>
 </div>
-<div class="listingblock execute">
+</div>
+</details>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_练习_3观察评估证据链_custom_properties"><a class="anchor" href="#_练习_3观察评估证据链_custom_properties"></a>练习 3：观察评估证据链 — Custom Properties</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>模型注册完成，但 Registry 中还缺少一个关键信息：<strong>这个模型经过了哪些评估，结果如何？</strong></p>
+</div>
+<div class="paragraph">
+<p>Custom Properties 是连接「评估结果」与「Model Version」的纽带——无论是自动化 Pipeline 写入，还是手动记录，都通过这个机制实现。</p>
+</div>
+<div class="sect2">
+<h3 id="_步骤_1查看_modelversion_的_custom_properties"><a class="anchor" href="#_步骤_1查看_modelversion_的_custom_properties"></a>步骤 1：查看 ModelVersion 的 Custom Properties</h3>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>在 Model Registry 中找到刚注册的 <code>granite-4-0-tiny-fp8</code></p>
+</li>
+<li>
+<p>点击进入模型详情页，选择版本 <code>v1.0.0</code></p>
+</li>
+<li>
+<p>点击 <strong>Custom properties</strong> 标签页</p>
+</li>
+<li>
+<p>观察平台已预填的属性（如 <code>source</code>、<code>storage_path</code> 等）</p>
+</li>
+</ol>
+</div>
+<div class="imageblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 对比：查看已有的 Qwen 模型记录（Day 1 评估的基础模型）
-oc get registeredmodels,modelversions -n ${REGISTRY_NS}</code></pre>
+<img src="_images/lab-2-a-task3-step-1.png" alt="lab-2-a-task3-step-1.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_2理解评估证据链"><a class="anchor" href="#_步骤_2理解评估证据链"></a>步骤 2：理解评估证据链</h3>
+<div class="paragraph">
+<p>在真实的 MLOps Pipeline 中，EvalHub 完成评估后会自动将指标写入 Custom Properties，形成不可篡改的评估记录。下表是一组模拟示例，展示评估结果应如何记录：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 16.6666%;">
+<col style="width: 33.3333%;">
+<col style="width: 50.0001%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property Key</th>
+<th class="tableblock halign-left valign-top">示例 Value</th>
+<th class="tableblock halign-left valign-top">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>garak_quick_pass_rate</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>0.92</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">garak quick 探针：92% 安全通过</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>lm_eval_arc_easy</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>0.734</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">lm-eval ARC-Easy 准确率</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>eval_provider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>evalhub</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">评估执行平台</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>eval_date</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>2026-12-13</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">评估时间</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>approved_by</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model-review-board</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">审批团队</p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Day 1 中你提交的 garak 和 lm-eval 任务产出的指标，在自动化流程中就会以这种形式写入 Registry。
+</td>
+</tr>
+</table>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task3-step-2.png" alt="lab-2-a-task3-step-2.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_3手动填入示例评估数据"><a class="anchor" href="#_步骤_3手动填入示例评估数据"></a>步骤 3：手动填入示例评估数据</h3>
+<div class="paragraph">
+<p>点击 <strong>Add property</strong>，依次填入上表中的 key-value 对，模拟 EvalHub 写入的结果。</p>
+</div>
+<div class="paragraph">
+<p>思考：你们企业有哪些自定义业务 KPI（如「客服满意度 &gt; 92%」「拒绝率 &lt; 5%」），你会如何把这些指标加入 Custom Properties，作为模型上线的准入条件？</p>
 </div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_练习_4可选部署带鉴权的_granite_inferenceservice"><a class="anchor" href="#_练习_4可选部署带鉴权的_granite_inferenceservice"></a>练习 4（可选）：部署带鉴权的 Granite InferenceService</h2>
+<h2 id="_练习_4部署_granite_推理服务with_auth_function_calling"><a class="anchor" href="#_练习_4部署_granite_推理服务with_auth_function_calling"></a>练习 4：部署 Granite 推理服务（with auth + function calling）</h2>
 <div class="sectionbody">
-<details>
-<summary class="title">展开：部署 Granite InferenceService（with auth）</summary>
-<div class="content">
 <div class="paragraph">
-<p>启用 <code>security.opendatahub.io/enable-auth: "true"</code> 时，kube-rbac-proxy 会拦截所有未携带有效 token 的请求，返回 401。这是生产环境部署的推荐做法。</p>
+<p>注册好的模型版本仍是「档案」。部署推理服务是将它「激活」的最后一步。部署记录会自动关联到 ModelVersion 的 <strong>Deployments</strong> 标签，形成「注册 → 评估 → 部署」的完整证据链。</p>
+</div>
+<div class="paragraph">
+<p>在 OpenShift AI Dashboard 中操作：Models → 选择项目 <code>ws-model-onboarding</code> → <strong>Deploy model</strong></p>
+</div>
+<div class="sect2">
+<h3 id="_步骤_1选择目标项目"><a class="anchor" href="#_步骤_1选择目标项目"></a>步骤 1：选择目标项目</h3>
+<div class="paragraph">
+<p>在项目下拉框中选择 <code>ws-model-onboarding</code>。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-1.png" alt="lab-2-a-task4-step-1.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_2填写模型信息"><a class="anchor" href="#_步骤_2填写模型信息"></a>步骤 2：填写模型信息</h3>
+<div class="paragraph">
+<p>在 <strong>Source</strong> 下选择 <strong>Model registry</strong> → 选择 <code>ws-model-onboarding</code> → 选择 <code>granite-4-0-tiny-fp8</code> → 选择版本 <code>v1.0.0</code>，存储 URI 将自动填入。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-2.png" alt="lab-2-a-task4-step-2.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_3选择_deployment_method"><a class="anchor" href="#_步骤_3选择_deployment_method"></a>步骤 3：选择 Deployment method</h3>
+<div class="paragraph">
+<p><strong>InferenceService 与 LLMInferenceService 的区别：</strong></p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">CRD</th>
+<th class="tableblock halign-left valign-top">适用场景</th>
+<th class="tableblock halign-left valign-top">配置方式的区别</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>InferenceService</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">适配各种机器学习模型，不局限于 LLM，适合单机推理；需要精细控制 vLLM 参数（如 tool calling、特殊量化配置）时首选</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">选择自定义 ServingRuntime，参数预置在 Runtime 中；通过 <code>oc get inferenceservice</code> 查看状态</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>LLMInferenceService</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">专门针对 LLM 模型分布式推理，以及与 MaaS 进行集成；自动管理 vLLM 和 GPU 资源</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">通过 <code>VLLM_ADDITIONAL_ARGS</code> 环境变量传入额外参数；通过 <code>oc get llminferenceservice</code> 查看状态</p></td>
+</tr>
+</tbody>
+</table>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看 InferenceService 状态
+oc get inferenceservice -n &lt;namespace&gt;
+
+# 查看 LLMInferenceService 状态
+oc get llminferenceservice -n &lt;namespace&gt;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Day 1 中部署的 qwen 模型使用的是 <code>LLMInferenceService</code>。本练习选择 <strong>InferenceService</strong>，配合已预配 function calling 参数的专属 Granite ServingRuntime。</p>
+</div>
+<div class="paragraph">
+<p><strong>选择：</strong> <code>InferenceService</code></p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-3.png" alt="lab-2-a-task4-step-3.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_4选择_hardware_profile"><a class="anchor" href="#_步骤_4选择_hardware_profile"></a>步骤 4：选择 Hardware Profile</h3>
+<div class="paragraph">
+<p>Hardware Profile 是平台管理员预定义的资源规格模板，包含 GPU 数量、CPU/内存配额和容忍策略（Toleration）。选择 profile 后无需手动填写资源参数，避免因参数填写错误导致调度失败。</p>
+</div>
+<div class="paragraph">
+<p>如需为特定 GPU 规格创建自定义 profile，管理员可在 <strong>Settings → Hardware profiles</strong> 中新建。</p>
+</div>
+<div class="paragraph">
+<p><strong>选择：</strong> GPU L4 对应的 profile（1 GPU）</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_5选择推理运行时"><a class="anchor" href="#_步骤_5选择推理运行时"></a>步骤 5：选择推理运行时</h3>
+<div class="paragraph">
+<p>推理运行时（ServingRuntime）定义容器镜像、vLLM 启动参数和支持的模型格式。平台提供多种内置运行时；管理员可以创建自定义运行时，针对特定模型预置优化参数。</p>
+</div>
+<div class="paragraph">
+<p><strong>选择：</strong> <code>vLLM Granite GPU ServingRuntime for KServe</code></p>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>该运行时已预配置 <code>--enable-auto-tool-choice</code> 和 <code>--tool-call-parser=granite4</code>，无需手动添加 function calling 参数。若需进一步调整（如修改 <code>--max-model-len</code>），可在下一步的「额外推理参数」字段中传入附加 vLLM flag（空格分隔）。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-5.png" alt="lab-2-a-task4-step-5.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_6高级设定"><a class="anchor" href="#_步骤_6高级设定"></a>步骤 6：高级设定</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">设定项</th>
+<th class="tableblock halign-left valign-top">推荐值</th>
+<th class="tableblock halign-left valign-top">说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Token authorization</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">开启 ✅</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">kube-rbac-proxy 拦截未携带有效 token 的请求，返回 401。生产部署必选。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">External route</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">开启 ✅</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">在 OpenShift 中创建 Route，允许集群外部访问（验证时需要）。</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Upgrade strategy</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Recreate（允许中断）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">更新模型时停止旧 Pod 再启动新 Pod，适合单 GPU 资源紧张的环境。</p></td>
+</tr>
+</tbody>
+</table>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-6-1.png" alt="lab-2-a-task4-step-6-1.png">
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-6-2.png" alt="lab-2-a-task4-step-6-2.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_7review_deploy"><a class="anchor" href="#_步骤_7review_deploy"></a>步骤 7：Review → Deploy</h3>
+<div class="paragraph">
+<p>点击 <strong>Deploy</strong>，确认部署。观察 Pod 启动过程（约 5 分钟）：</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-7-1.png" alt="lab-2-a-task4-step-7-1.png">
+</div>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-task4-step-7-2.png" alt="lab-2-a-task4-step-7-2.png">
+</div>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 确认 GRANITE_URI 已设置（如果新开终端，需重新执行练习 1 的提取命令）
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get pod -n ${GRANITE_MODEL_NS} -w | grep ${GRANITE_IS_NAME}</code></pre>
+</div>
+</div>
+<details>
+<summary class="title">（可选）通过 CLI 部署 Granite InferenceService</summary>
+<div class="content">
+<div class="paragraph">
+<p>以下 YAML 等价于 UI 操作，适用于 Pipeline 自动化部署场景。<code>security.opendatahub.io/enable-auth: "true"</code> 触发 kube-rbac-proxy sidecar 注入，所有请求需携带有效的 ServiceAccount token。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 确认 GRANITE_URI 已设置（如新开终端，重新执行练习 1 的设置命令）
 echo "Storage URI: ${GRANITE_URI}"</code></pre>
 </div>
 </div>
@@ -520,7 +874,7 @@ spec:
     model:
       modelFormat:
         name: vLLM
-      runtime: vllm-qwen
+      runtime: granite-40-h-tiny-fp8-dynamic
       storageUri: "${GRANITE_URI}"
       resources:
         requests:
@@ -536,14 +890,23 @@ EOF</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 等待 IS 就绪（最多 5 分钟）
-oc wait inferenceservice ${GRANITE_IS_NAME} \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc wait inferenceservice ${GRANITE_IS_NAME} \
   -n ${GRANITE_MODEL_NS} \
   --for=condition=Ready --timeout=300s</code></pre>
 </div>
 </div>
+</div>
+</details>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_练习_5验证推理服务"><a class="anchor" href="#_练习_5验证推理服务"></a>练习 5：验证推理服务</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_步骤_1验证鉴权"><a class="anchor" href="#_步骤_1验证鉴权"></a>步骤 1：验证鉴权</h3>
 <div class="paragraph">
-<p>验证鉴权 — 未携带 token 应返回 401：</p>
+<p>未携带 token 的请求应被拒绝：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -555,21 +918,72 @@ curl -si "https://${GRANITE_ROUTE}/v1/models" | head -3</code></pre>
 <div class="paragraph">
 <p>预期结果：<code>HTTP/1.1 401 Unauthorized</code></p>
 </div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_2验证_function_calling"><a class="anchor" href="#_步骤_2验证_function_calling"></a>步骤 2：验证 Function Calling</h3>
 <div class="paragraph">
-<p>携带 ServiceAccount token 访问：</p>
+<p>Granite 4.0 支持 OpenAI 兼容的 tool calling 协议。以下请求要求模型根据工具定义决定是否调用 <code>get_weather</code> 函数，而不是直接回答：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">TOKEN=$(oc create token default -n ${GRANITE_MODEL_NS})
-curl -s -H "Authorization: Bearer ${TOKEN}" \
-  "https://${GRANITE_ROUTE}/v1/models" | jq '.data[0].id'</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">URL="https://${GRANITE_ROUTE}"
+
+curl -s "$URL/v1/chat/completions" \
+  -H "Authorization: Bearer $(oc whoami -t)" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "granite-40-h-tiny-fp8-dynamic",
+    "messages": [{"role": "user", "content": "What is the weather in Tao Yuan right now?"}],
+    "tools": [{
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "description": "Current weather for a city",
+        "parameters": {
+          "type": "object",
+          "properties": {"city": {"type": "string"}},
+          "required": ["city"]
+        }
+      }
+    }],
+    "max_tokens": 200
+  }' | jq '{finish: .choices[0].finish_reason, tool_calls: .choices[0].message.tool_calls, usage}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>预期结果：返回模型 ID（如 <code>"granite-4.0-h-tiny-FP8-dynamic"</code>）。</p>
+<p>预期结果：</p>
+</div>
+<div class="literalblock">
+<div class="content">
+<pre>{
+  "finish": "tool_calls",
+  "tool_calls": [
+    {
+      "id": "...",
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "arguments": "{\"city\": \"Tao Yuan\"}"
+      }
+    }
+  ],
+  "usage": { ... }
+}</pre>
 </div>
 </div>
-</details>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>finish_reason: "tool_calls"</code> 说明模型正确识别到应该调用工具，而非直接生成文本答案。这是 Agentic AI 应用（如 LangChain 工具链、MCP）能够工作的基础能力。
+</td>
+</tr>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -578,16 +992,16 @@ curl -s -H "Authorization: Bearer ${TOKEN}" \
 <div class="ulist">
 <ul>
 <li>
-<p>你们的模型现在有没有类似这样的完整注册记录？</p>
+<p>你们的模型现在有没有类似这样的完整注册记录？如果审计员来问，能拿出什么证据？</p>
 </li>
 <li>
-<p>如果审计员来问，能拿出什么证据？</p>
-</li>
-<li>
-<p>Model Registry 中的记录，是否应该和 EvalHub 的评估结果自动关联？</p>
+<p>Model Registry 中的记录，是否应该和 EvalHub 的评估结果自动关联？谁来负责实现这个 Pipeline？</p>
 </li>
 <li>
 <p>谁应该负责维护 Model Registry 中的记录 — 平台团队还是 AI 建设团队？</p>
+</li>
+<li>
+<p>Function calling 能力对你们当前或未来的 AI 应用场景有哪些价值？</p>
 </li>
 </ul>
 </div>
@@ -605,10 +1019,13 @@ curl -s -H "Authorization: Bearer ${TOKEN}" \
 <p>Model Registry 中的 Registered Model、Model Version 和 Model Artifact 分别代表什么？</p>
 </li>
 <li>
-<p>如何从 Model Catalog 获取模型的 Storage URI？</p>
+<p>Custom Properties 在 AI 治理中的作用是什么？</p>
 </li>
 <li>
-<p>为什么生产环境部署 InferenceService 时需要启用 auth？</p>
+<p>InferenceService 和 LLMInferenceService 分别适用于什么场景？为什么本 Lab 选择 InferenceService？</p>
+</li>
+<li>
+<p>为什么生产环境部署推理服务时需要启用 auth？</p>
 </li>
 </ul>
 </div>
