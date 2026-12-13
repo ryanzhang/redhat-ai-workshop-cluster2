@@ -53,6 +53,8 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   model:
     uri: {{ .Values.inferenceService.storageUri | quote }}
     name: {{ .Values.inferenceService.name }}
