@@ -231,8 +231,10 @@
 </div>
 </div>
 <div class="sect1">
-<h2 id="_环境变量设定"><a class="anchor" href="#_环境变量设定"></a>环境变量设定</h2>
+<h2 id="_环境设定"><a class="anchor" href="#_环境设定"></a>环境设定</h2>
 <div class="sectionbody">
+<div class="sect2">
+<h3 id="_步骤_1设置环境变量"><a class="anchor" href="#_步骤_1设置环境变量"></a>步骤 1：设置环境变量</h3>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># Model Registry 信息
@@ -244,8 +246,12 @@ GRANITE_CATALOG_ID="granite-4.0-h-tiny-FP8-dynamic"
 GRANITE_IS_NAME="granite-4-0-tiny-fp8"
 GRANITE_MODEL_NS="ws-model-onboarding"
 
-echo "Registry NS: ${REGISTRY_NS}"
-echo "Target IS  : ${GRANITE_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
+# Day 1 部署的 Qwen 推理服务（需先停止以释放 GPU）
+QWEN_IS_NAME="qwen2-5-1-5b-instruct"
+
+echo "Registry NS  : ${REGISTRY_NS}"
+echo "Granite IS   : ${GRANITE_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"
+echo "Qwen IS      : ${QWEN_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 </div>
 </div>
 <div class="admonitionblock note">
@@ -259,6 +265,30 @@ echo "Target IS  : ${GRANITE_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 </td>
 </tr>
 </table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_2停止_qwen_推理服务释放_gpu"><a class="anchor" href="#_步骤_2停止_qwen_推理服务释放_gpu"></a>步骤 2：停止 Qwen 推理服务（释放 GPU）</h3>
+<div class="paragraph">
+<p>本 Lab 需要部署 Granite 4.0 推理服务（占用 1 块 GPU）。Day 1 部署的 Qwen 模型当前仍在运行，需先停止以释放资源，否则 Granite 的 Pod 将因 GPU 资源不足而无法调度。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 停止 Qwen InferenceService（释放 GPU）
+oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  serving.kserve.io/stop="true" --overwrite</code></pre>
+</div>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 确认 Qwen Pod 已停止
+oc get pods -n ${GRANITE_MODEL_NS} \
+  -l serving.kserve.io/inferenceservice=${QWEN_IS_NAME}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>预期结果：Pod 列表为空或状态变为 <code>Terminating</code>，GPU 资源已释放。</p>
+</div>
 </div>
 </div>
 </div>
@@ -323,7 +353,7 @@ echo "Target IS  : ${GRANITE_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 将从 UI 复制的 URI 粘贴到此处
-GRANITE_URI="oci://quay.io/redhat-ai-services/modelcar-catalog:granite-4.0-h-tiny-FP8-dynamic"
+GRANITE_URI="oci://registry.redhat.io/rhai/modelcar-granite-4-0-h-tiny-fp8-dynamic:3.0"
 echo "Granite URI: ${GRANITE_URI}"</code></pre>
 </div>
 </div>
@@ -515,31 +545,42 @@ echo "Granite URI: ${GRANITE_URI}"</code></pre>
 <summary class="title">（可选）CLI 验证注册结果</summary>
 <div class="content">
 <div class="paragraph">
-<p>注册完成后，可通过以下命令验证数据已写入 Registry：</p>
+<p>注册完成后，通过 Model Registry REST API 验证数据已写入：</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看所有已注册模型（应包含 granite-4-0-tiny-fp8 和 qwen2-5-1-5b-instruct）
-oc get registeredmodels -n ${REGISTRY_NS}</code></pre>
-</div>
-</div>
-<div class="listingblock execute">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 查看 Granite 模型版本
-oc get modelversions -n ${REGISTRY_NS} \
-  -l registered-model-name=${GRANITE_IS_NAME}</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 构建 Registry REST API endpoint
+REGISTRY=https://$(oc get route ${REGISTRY_NAME}-https -n ${REGISTRY_NS} \
+  -o jsonpath='{.spec.host}')/api/model_registry/v1alpha3
+echo "Registry API: ${REGISTRY}"</code></pre>
 </div>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 确认 Artifact URI 已正确记录
-oc get modelartifacts -n ${REGISTRY_NS} \
-  -l registered-model-name=${GRANITE_IS_NAME} \
-  -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.spec.uri}{"\n"}{end}'</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 设置鉴权 helper
+AUTH="Authorization: Bearer $(oc whoami -t)"
+reg() { curl -s -H "$AUTH" -H 'Content-Type: application/json' "$@"; }
+
+# 1. 验证模型已注册
+reg "$REGISTRY/registered_model?name=${GRANITE_IS_NAME}" | jq '{id, name, state}'</code></pre>
+</div>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 2. 验证版本（v1.0.0）
+RM_ID=$(reg "$REGISTRY/registered_model?name=${GRANITE_IS_NAME}" | jq -r '.id')
+reg "$REGISTRY/registered_models/$RM_ID/versions" | jq -r '.items[] | "\(.name) \(.state)"'</code></pre>
+</div>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 3. 验证 Artifact URI 与练习 1 的 GRANITE_URI 一致
+MV_ID=$(reg "$REGISTRY/model_version?name=v1.0.0&amp;parentResourceId=$RM_ID" | jq -r '.id')
+reg "$REGISTRY/model_versions/$MV_ID/artifacts" | jq '.items[] | {name, uri, modelFormatName}'</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>预期结果：显示刚才注册的 OCI URI，与练习 1 中的 <code>GRANITE_URI</code> 一致。</p>
+<p>预期结果：步骤1 返回 <code>{"id": "&#8230;&#8203;", "name": "granite-4-0-tiny-fp8", "state": "LIVE"}</code>；步骤2 返回 <code>v1.0.0 LIVE</code>；步骤3 返回包含 <code>GRANITE_URI</code> 的 artifact 条目。</p>
 </div>
 </div>
 </details>
@@ -838,20 +879,77 @@ oc get llminferenceservice -n &lt;namespace&gt;</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get pod -n ${GRANITE_MODEL_NS} -w | grep ${GRANITE_IS_NAME}</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc get pod -n ${GRANITE_MODEL_NS} \
+  -l serving.kserve.io/inferenceservice=${GRANITE_IS_NAME} -w</code></pre>
 </div>
 </div>
 <details>
 <summary class="title">（可选）通过 CLI 部署 Granite InferenceService</summary>
 <div class="content">
 <div class="paragraph">
-<p>以下 YAML 等价于 UI 操作，适用于 Pipeline 自动化部署场景。<code>security.opendatahub.io/enable-auth: "true"</code> 触发 kube-rbac-proxy sidecar 注入，所有请求需携带有效的 ServiceAccount token。</p>
+<p>以下命令等价于 UI 操作，适用于 Pipeline 自动化部署场景。UI 部署时平台会自动引用预配的 ServingRuntime 模板；CLI 部署时需先手动在目标命名空间创建 ServingRuntime。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 确认 GRANITE_URI 已设置（如新开终端，重新执行练习 1 的设置命令）
 echo "Storage URI: ${GRANITE_URI}"</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p><strong>步骤 1：在 <code>ws-model-onboarding</code> 中创建 <code>vllm-granite-runtime</code> ServingRuntime</strong></p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc apply -n ${GRANITE_MODEL_NS} -f - &lt;&lt;'EOF'
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  name: vllm-granite-runtime
+  labels:
+    opendatahub.io/dashboard: "true"
+  annotations:
+    openshift.io/display-name: vLLM Granite GPU ServingRuntime for KServe
+    opendatahub.io/runtime-version: v0.24.0
+    opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+spec:
+  annotations:
+    opendatahub.io/kserve-runtime: vllm
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8080"
+  multiModel: false
+  supportedModelFormats:
+  - name: vLLM
+    autoSelect: true
+  tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
+  containers:
+  - name: kserve-container
+    image: registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:4c2ac1728091ff8f6fbd83f01c014041f27fc9b30219d18f9c73abc3db9ddaa1
+    command: ["python", "-m", "vllm.entrypoints.openai.api_server"]
+    args:
+    - --port=8080
+    - --model=/mnt/models
+    - "--served-model-name={{.Name}}"
+    - --gpu-memory-utilization=0.40
+    - --max-model-len=4096
+    - --enable-auto-tool-choice
+    - --tool-call-parser=granite4
+    env:
+    - name: HF_HOME
+      value: /tmp/hf_home
+    ports:
+    - containerPort: 8080
+      protocol: TCP
+EOF</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><strong>步骤 2：部署 InferenceService</strong></p>
+</div>
+<div class="paragraph">
+<p><code>security.opendatahub.io/enable-auth: "true"</code> 触发 kube-rbac-proxy sidecar 注入，所有请求需携带有效的 ServiceAccount token。</p>
 </div>
 <div class="listingblock execute">
 <div class="content">
@@ -862,19 +960,20 @@ metadata:
   name: ${GRANITE_IS_NAME}
   namespace: ${GRANITE_MODEL_NS}
   annotations:
+    serving.kserve.io/deploymentMode: Standard
     security.opendatahub.io/enable-auth: "true"
     networking.kserve.io/visibility: exposed
     openshift.io/display-name: "Granite 4.0 Tiny FP8"
 spec:
   predictor:
-    tolerations:
-      - key: nvidia.com/gpu
-        operator: Exists
-        effect: NoSchedule
+    automountServiceAccountToken: false
+    deploymentStrategy:
+      type: Recreate
     model:
       modelFormat:
         name: vLLM
-      runtime: granite-40-h-tiny-fp8-dynamic
+      protocolVersion: v2
+      runtime: vllm-granite-runtime
       storageUri: "${GRANITE_URI}"
       resources:
         requests:
@@ -882,17 +981,23 @@ spec:
           memory: 6Gi
           nvidia.com/gpu: "1"
         limits:
-          cpu: "4"
-          memory: 8Gi
+          cpu: "2"
+          memory: 6Gi
           nvidia.com/gpu: "1"
 EOF</code></pre>
 </div>
 </div>
+<div class="paragraph">
+<p><strong>步骤 3：等待 IS Ready 并获取 URL</strong></p>
+</div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc wait inferenceservice ${GRANITE_IS_NAME} \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc wait isvc/${GRANITE_IS_NAME} \
   -n ${GRANITE_MODEL_NS} \
-  --for=condition=Ready --timeout=300s</code></pre>
+  --for=condition=Ready --timeout=900s
+GRANITE_URL=$(oc get isvc ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  -o jsonpath='{.status.url}')
+echo "Granite URL: ${GRANITE_URL}"</code></pre>
 </div>
 </div>
 </div>
@@ -910,9 +1015,9 @@ EOF</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">GRANITE_ROUTE=$(oc get route ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS} \
-  -o jsonpath='{.spec.host}')
-curl -si "https://${GRANITE_ROUTE}/v1/models" | head -3</code></pre>
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">GRANITE_URL=$(oc get isvc ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  -o jsonpath='{.status.url}')
+curl -si "${GRANITE_URL}/v1/models" | head -3</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -926,13 +1031,11 @@ curl -si "https://${GRANITE_ROUTE}/v1/models" | head -3</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">URL="https://${GRANITE_ROUTE}"
-
-curl -s "$URL/v1/chat/completions" \
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">curl -s "${GRANITE_URL}/v1/chat/completions" \
   -H "Authorization: Bearer $(oc whoami -t)" \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "granite-40-h-tiny-fp8-dynamic",
+    "model": "granite-4-0-tiny-fp8",
     "messages": [{"role": "user", "content": "What is the weather in Tao Yuan right now?"}],
     "tools": [{
       "type": "function",
@@ -987,6 +1090,61 @@ curl -s "$URL/v1/chat/completions" \
 </div>
 </div>
 <div class="sect1">
+<h2 id="_清理"><a class="anchor" href="#_清理"></a>清理</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>完成本 Lab 后，请执行以下步骤清理环境，确保下一位学员可以完整执行本 Lab 而不受影响。</p>
+</div>
+<div class="sect2">
+<h3 id="_步骤_1删除推理服务"><a class="anchor" href="#_步骤_1删除推理服务"></a>步骤 1：删除推理服务</h3>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc delete isvc ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS}</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_2删除_servingruntime"><a class="anchor" href="#_步骤_2删除_servingruntime"></a>步骤 2：删除 ServingRuntime</h3>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc delete servingruntime vllm-granite-runtime -n ${GRANITE_MODEL_NS}</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_3在_model_registry_中_archive_注册记录"><a class="anchor" href="#_步骤_3在_model_registry_中_archive_注册记录"></a>步骤 3：在 Model Registry 中 Archive 注册记录</h3>
+<div class="paragraph">
+<p>在 OpenShift AI Dashboard 中操作：Models → Model Registry → 选择 <code>ws-model-onboarding</code> → 找到 <code>granite-4-0-tiny-fp8</code> → 点击右侧操作菜单 → 选择 <strong>Archive model</strong>，确认后模型状态变为 Archived。</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/lab-2-a-clearnup-archive-registered-model.png" alt="lab-2-a-clearnup-archive-registered-model.png">
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_步骤_4恢復_qwen_推理服务"><a class="anchor" href="#_步骤_4恢復_qwen_推理服务"></a>步骤 4：恢復 Qwen 推理服务</h3>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 恢復 Qwen InferenceService（移除 stop annotation）
+oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  serving.kserve.io/stop="false" --overwrite</code></pre>
+</div>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 等待 Qwen Pod 就緒
+oc get pods -n ${GRANITE_MODEL_NS} \
+  -l serving.kserve.io/inferenceservice=${QWEN_IS_NAME} -w</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>预期结果：Pod 状态恢復为 <code>Running</code>，Lab 2-B 的 lm-eval 评估可继续使用 Qwen 模型端点。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="_讨论问题"><a class="anchor" href="#_讨论问题"></a>讨论问题</h2>
 <div class="sectionbody">
 <div class="ulist">
@@ -1001,7 +1159,7 @@ curl -s "$URL/v1/chat/completions" \
 <p>谁应该负责维护 Model Registry 中的记录 — 平台团队还是 AI 建设团队？</p>
 </li>
 <li>
-<p>Function calling 能力对你们当前或未来的 AI 应用场景有哪些价值？</p>
+<p>谁应该负责提供 Model Registry 基础服务？谁应该规范 Registry 中的关键业务字段（如评估指标、审批人、业务 KPI）？平台团队、业务团队，还是 AI CoE？</p>
 </li>
 </ul>
 </div>
