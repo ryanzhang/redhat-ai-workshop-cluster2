@@ -39,7 +39,9 @@ Model Registry 是 AI 治理的核心证据库。模型从「存在」到「可�
 * 部署带鉴权的 InferenceService 并验证 Granite 4.0 的 function calling 能力
 
 
-== 环境变量设定
+== 环境设定
+
+=== 步骤 1：设置环境变量
 
 [source,bash,role="execute"]
 ----
@@ -52,11 +54,35 @@ GRANITE_CATALOG_ID="granite-4.0-h-tiny-FP8-dynamic"
 GRANITE_IS_NAME="granite-4-0-tiny-fp8"
 GRANITE_MODEL_NS="ws-model-onboarding"
 
-echo "Registry NS: ${REGISTRY_NS}"
-echo "Target IS  : ${GRANITE_IS_NAME} -> ${GRANITE_MODEL_NS}"
+# Day 1 部署的 Qwen 推理服务（需先停止以释放 GPU）
+QWEN_IS_NAME="qwen2-5-1-5b-instruct"
+
+echo "Registry NS  : ${REGISTRY_NS}"
+echo "Granite IS   : ${GRANITE_IS_NAME} -> ${GRANITE_MODEL_NS}"
+echo "Qwen IS      : ${QWEN_IS_NAME} -> ${GRANITE_MODEL_NS}"
 ----
 
 NOTE: `GRANITE_URI`（模型存储地址）将在练习 1 中获取，届时再设置该变量。
+
+=== 步骤 2：停止 Qwen 推理服务（释放 GPU）
+
+本 Lab 需要部署 Granite 4.0 推理服务（占用 1 块 GPU）。Day 1 部署的 Qwen 模型当前仍在运行，需先停止以释放资源，否则 Granite 的 Pod 将因 GPU 资源不足而无法调度。
+
+[source,bash,role="execute"]
+----
+# 停止 Qwen InferenceService（scale to 0）
+oc patch inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  --type merge -p '{"spec":{"predictor":{"minReplicas":0,"maxReplicas":0}}}'
+----
+
+[source,bash,role="execute"]
+----
+# 确认 Qwen Pod 已停止
+oc get pods -n ${GRANITE_MODEL_NS} \
+  -l serving.kserve.io/inferenceservice=${QWEN_IS_NAME}
+----
+
+预期结果：Pod 列表为空或状态变为 `Terminating`，GPU 资源已释放。
 
 
 == 练习 1：通过 Model Catalog 找到 Granite 4.0 Tiny FP8
@@ -96,7 +122,7 @@ image::lab-2-a-task1-step-4-2.png[lab-2-a-task1-step-4-2.png]
 [source,bash,role="execute"]
 ----
 # 将从 UI 复制的 URI 粘贴到此处
-GRANITE_URI="oci://quay.io/redhat-ai-services/modelcar-catalog:granite-4.0-h-tiny-FP8-dynamic"
+GRANITE_URI="oci://registry.redhat.io/rhai/modelcar-granite-4-0-h-tiny:3.0"
 echo "Granite URI: ${GRANITE_URI}"
 ----
 
@@ -194,30 +220,41 @@ image::lab-2-a-task2-step-4.png[lab-2-a-task2-step-4.png]
 .（可选）CLI 验证注册结果
 [%collapsible]
 ====
-注册完成后，可通过以下命令验证数据已写入 Registry：
+注册完成后，通过 Model Registry REST API 验证数据已写入：
 
 [source,bash,role="execute"]
 ----
-# 查看所有已注册模型（应包含 granite-4-0-tiny-fp8 和 qwen2-5-1-5b-instruct）
-oc get registeredmodels -n ${REGISTRY_NS}
-----
-
-[source,bash,role="execute"]
-----
-# 查看 Granite 模型版本
-oc get modelversions -n ${REGISTRY_NS} \
-  -l registered-model-name=${GRANITE_IS_NAME}
+# 构建 Registry REST API endpoint
+REGISTRY=https://$(oc get route ${REGISTRY_NAME}-https -n ${REGISTRY_NS} \
+  -o jsonpath='{.spec.host}')/api/model_registry/v1alpha3
+echo "Registry API: ${REGISTRY}"
 ----
 
 [source,bash,role="execute"]
 ----
-# 确认 Artifact URI 已正确记录
-oc get modelartifacts -n ${REGISTRY_NS} \
-  -l registered-model-name=${GRANITE_IS_NAME} \
-  -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.spec.uri}{"\n"}{end}'
+# 设置鉴权 helper
+AUTH="Authorization: Bearer $(oc whoami -t)"
+reg() { curl -s -H "$AUTH" -H 'Content-Type: application/json' "$@"; }
+
+# 1. 验证模型已注册
+reg "$REGISTRY/registered_model?name=${GRANITE_IS_NAME}" | jq '{id, name, state}'
 ----
 
-预期结果：显示刚才注册的 OCI URI，与练习 1 中的 `GRANITE_URI` 一致。
+[source,bash,role="execute"]
+----
+# 2. 验证版本（v1.0.0）
+RM_ID=$(reg "$REGISTRY/registered_model?name=${GRANITE_IS_NAME}" | jq -r '.id')
+reg "$REGISTRY/registered_models/$RM_ID/versions" | jq -r '.items[] | "\(.name) \(.state)"'
+----
+
+[source,bash,role="execute"]
+----
+# 3. 验证 Artifact URI 与练习 1 的 GRANITE_URI 一致
+MV_ID=$(reg "$REGISTRY/model_version?name=v1.0.0&parentResourceId=$RM_ID" | jq -r '.id')
+reg "$REGISTRY/model_versions/$MV_ID/artifacts" | jq '.items[] | {name, uri, modelFormatName}'
+----
+
+预期结果：步骤1 返回 `{"id": "...", "name": "granite-4-0-tiny-fp8", "state": "LIVE"}`；步骤2 返回 `v1.0.0 LIVE`；步骤3 返回包含 `GRANITE_URI` 的 artifact 条目。
 ====
 
 
@@ -353,19 +390,73 @@ image::lab-2-a-task4-step-7-2.png[lab-2-a-task4-step-7-2.png]
 
 [source,bash,role="execute"]
 ----
-oc get pod -n ${GRANITE_MODEL_NS} -w | grep ${GRANITE_IS_NAME}
+oc get pod -n ${GRANITE_MODEL_NS} \
+  -l serving.kserve.io/inferenceservice=${GRANITE_IS_NAME} -w
 ----
 
 .（可选）通过 CLI 部署 Granite InferenceService
 [%collapsible]
 ====
-以下 YAML 等价于 UI 操作，适用于 Pipeline 自动化部署场景。`security.opendatahub.io/enable-auth: "true"` 触发 kube-rbac-proxy sidecar 注入，所有请求需携带有效的 ServiceAccount token。
+以下命令等价于 UI 操作，适用于 Pipeline 自动化部署场景。UI 部署时平台会自动引用预配的 ServingRuntime 模板；CLI 部署时需先手动在目标命名空间创建 ServingRuntime。
 
 [source,bash,role="execute"]
 ----
 # 确认 GRANITE_URI 已设置（如新开终端，重新执行练习 1 的设置命令）
 echo "Storage URI: ${GRANITE_URI}"
 ----
+
+**步骤 1：在 `ws-model-onboarding` 中创建 `vllm-granite-runtime` ServingRuntime**
+
+[source,bash,role="execute"]
+----
+oc apply -n ${GRANITE_MODEL_NS} -f - <<'EOF'
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  name: vllm-granite-runtime
+  labels:
+    opendatahub.io/dashboard: "true"
+  annotations:
+    openshift.io/display-name: vLLM Granite GPU ServingRuntime for KServe
+    opendatahub.io/runtime-version: v0.24.0
+    opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+spec:
+  annotations:
+    opendatahub.io/kserve-runtime: vllm
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8080"
+  multiModel: false
+  supportedModelFormats:
+  - name: vLLM
+    autoSelect: true
+  tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
+  containers:
+  - name: kserve-container
+    image: registry.redhat.io/rhaii/vllm-cuda-rhel9@sha256:4c2ac1728091ff8f6fbd83f01c014041f27fc9b30219d18f9c73abc3db9ddaa1
+    command: ["python", "-m", "vllm.entrypoints.openai.api_server"]
+    args:
+    - --port=8080
+    - --model=/mnt/models
+    - "--served-model-name={{.Name}}"
+    - --gpu-memory-utilization=0.40
+    - --max-model-len=4096
+    - --enable-auto-tool-choice
+    - --tool-call-parser=granite4
+    env:
+    - name: HF_HOME
+      value: /tmp/hf_home
+    ports:
+    - containerPort: 8080
+      protocol: TCP
+EOF
+----
+
+**步骤 2：部署 InferenceService**
+
+`security.opendatahub.io/enable-auth: "true"` 触发 kube-rbac-proxy sidecar 注入，所有请求需携带有效的 ServiceAccount token。
 
 [source,bash,role="execute"]
 ----
@@ -376,19 +467,20 @@ metadata:
   name: ${GRANITE_IS_NAME}
   namespace: ${GRANITE_MODEL_NS}
   annotations:
+    serving.kserve.io/deploymentMode: Standard
     security.opendatahub.io/enable-auth: "true"
     networking.kserve.io/visibility: exposed
     openshift.io/display-name: "Granite 4.0 Tiny FP8"
 spec:
   predictor:
-    tolerations:
-      - key: nvidia.com/gpu
-        operator: Exists
-        effect: NoSchedule
+    automountServiceAccountToken: false
+    deploymentStrategy:
+      type: Recreate
     model:
       modelFormat:
         name: vLLM
-      runtime: granite-40-h-tiny-fp8-dynamic
+      protocolVersion: v2
+      runtime: vllm-granite-runtime
       storageUri: "${GRANITE_URI}"
       resources:
         requests:
@@ -396,17 +488,22 @@ spec:
           memory: 6Gi
           nvidia.com/gpu: "1"
         limits:
-          cpu: "4"
-          memory: 8Gi
+          cpu: "2"
+          memory: 6Gi
           nvidia.com/gpu: "1"
 EOF
 ----
 
+**步骤 3：等待 IS Ready 并获取 URL**
+
 [source,bash,role="execute"]
 ----
-oc wait inferenceservice ${GRANITE_IS_NAME} \
+oc wait isvc/${GRANITE_IS_NAME} \
   -n ${GRANITE_MODEL_NS} \
-  --for=condition=Ready --timeout=300s
+  --for=condition=Ready --timeout=900s
+GRANITE_URL=$(oc get isvc ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  -o jsonpath='{.status.url}')
+echo "Granite URL: ${GRANITE_URL}"
 ----
 ====
 
@@ -419,9 +516,9 @@ oc wait inferenceservice ${GRANITE_IS_NAME} \
 
 [source,bash,role="execute"]
 ----
-GRANITE_ROUTE=$(oc get route ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS} \
-  -o jsonpath='{.spec.host}')
-curl -si "https://${GRANITE_ROUTE}/v1/models" | head -3
+GRANITE_URL=$(oc get isvc ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  -o jsonpath='{.status.url}')
+curl -si "${GRANITE_URL}/v1/models" | head -3
 ----
 
 预期结果：`HTTP/1.1 401 Unauthorized`
@@ -432,13 +529,11 @@ Granite 4.0 支持 OpenAI 兼容的 tool calling 协议。以下请求要求模�
 
 [source,bash,role="execute"]
 ----
-URL="https://${GRANITE_ROUTE}"
-
-curl -s "$URL/v1/chat/completions" \
+curl -s "${GRANITE_URL}/v1/chat/completions" \
   -H "Authorization: Bearer $(oc whoami -t)" \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "granite-40-h-tiny-fp8-dynamic",
+    "model": "granite-4-0-tiny-fp8",
     "messages": [{"role": "user", "content": "What is the weather in Tao Yuan right now?"}],
     "tools": [{
       "type": "function",
@@ -477,12 +572,55 @@ curl -s "$URL/v1/chat/completions" \
 NOTE: `finish_reason: "tool_calls"` 说明模型正确识别到应该调用工具，而非直接生成文本答案。这是 Agentic AI 应用（如 LangChain 工具链、MCP）能够工作的基础能力。
 
 
+== 清理
+
+完成本 Lab 后，请执行以下步骤清理环境，确保下一位学员可以完整执行本 Lab 而不受影响。
+
+=== 步骤 1：删除推理服务
+
+[source,bash,role="execute"]
+----
+oc delete isvc ${GRANITE_IS_NAME} -n ${GRANITE_MODEL_NS}
+----
+
+=== 步骤 2：删除 ServingRuntime
+
+[source,bash,role="execute"]
+----
+oc delete servingruntime vllm-granite-runtime -n ${GRANITE_MODEL_NS}
+----
+
+=== 步骤 3：在 Model Registry 中 Archive 注册记录
+
+在 OpenShift AI Dashboard 中操作：Models → Model Registry → 选择 `ws-model-onboarding` → 找到 `granite-4-0-tiny-fp8` → 点击右侧操作菜单 → 选择 *Archive model*，确认后模型状态变为 Archived。
+
+image::lab-2-a-clearnup-archive-registered-model.png[lab-2-a-clearnup-archive-registered-model.png]
+
+=== 步骤 4：恢復 Qwen 推理服务
+
+[source,bash,role="execute"]
+----
+# 恢復 Qwen InferenceService（restore to 1 replica）
+oc patch inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  --type merge -p '{"spec":{"predictor":{"minReplicas":1,"maxReplicas":1}}}'
+----
+
+[source,bash,role="execute"]
+----
+# 等待 Qwen Pod 就緒
+oc get pods -n ${GRANITE_MODEL_NS} \
+  -l serving.kserve.io/inferenceservice=${QWEN_IS_NAME} -w
+----
+
+预期结果：Pod 状态恢復为 `Running`，Lab 2-B 的 lm-eval 评估可继续使用 Qwen 模型端点。
+
+
 == 讨论问题
 
 * 你们的模型现在有没有类似这样的完整注册记录？如果审计员来问，能拿出什么证据？
 * Model Registry 中的记录，是否应该和 EvalHub 的评估结果自动关联？谁来负责实现这个 Pipeline？
 * 谁应该负责维护 Model Registry 中的记录 — 平台团队还是 AI 建设团队？
-* Function calling 能力对你们当前或未来的 AI 应用场景有哪些价值？
+* 谁应该负责提供 Model Registry 基础服务？谁应该规范 Registry 中的关键业务字段（如评估指标、审批人、业务 KPI）？平台团队、业务团队，还是 AI CoE？
 
 
 == 验证检查点

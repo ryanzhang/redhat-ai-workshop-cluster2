@@ -1,22 +1,14 @@
 = lm-eval 質量基線
-:navtitle: lm-eval 質量基線（60 分鐘）
-
-[TIP]
-====
-本 Lab 為可選（60 分鐘）。如上午時間允許，建議依次完成lm-eval 和 garak 安全評估。如時間不足，可優先保證下午的 Lab 2-D（Model Registry）。
-====
+:navtitle: lm-eval 質量基線（45 分鐘）
 
 
-在第一天，模型自信地給出了關於 Kubernetes 的錯誤答案。每位客戶最終都會問：_這個模型對我們有多好？我們怎麼知道它何時變差？_ 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。
-
-在本模組中，您將部署 EvalHub（OpenShift AI 的評估服務），了解它可以執行哪些評估，通過 API 密鑰對您的大模型執行標準基準測試，並解讀分數的含義與局限。
+每位客戶最終都會問：_這個模型對我們有多好？我們怎麼知道它何時變差？_ 僅憑幾個手動輸入的 prompt 來回答是軼聞，而非證據。評估則是針對固定的、帶標籤的基準以相同方式反複執行，並輸出帶不確定性的分數。
 
 .初次接觸模型評估？
 [%collapsible]
 ====
-
 * *EvalHub* — OpenShift AI 的評估編排器：一個 REST API，用於對模型端點執行基準任務並保存結果。
-* *Provider（提供方）* — EvalHub 可以執行的評估框架，例如 `lm_evaluation_harness`（學術基準）、`guidellm`（压力测试）或 `garak`（安全探測）。
+* *Provider（提供方）* — EvalHub 可以執行的評估框架，例如 `lm_evaluation_harness`（學術基準）、`guidellm`（壓力測試）或 `garak`（安全探測）。
 * *Benchmark（基準）* — 一個帶標籤的任務；`arc_easy` 是一組小學科學選擇題。
 * *acc / acc_norm* — 答對問題的比例；`acc_norm` 對答案長度進行歸一化處理。
 * *Standard error（標準誤差）* — 若換一組問題，分數可能變動的幅度；50 道題時標準誤差較大。
@@ -24,20 +16,22 @@
 
 == 技術背景
 
-EvalHub 是每個 namespace 中的一個 `EvalHub` 資源。您以 JSON 格式將評估作為 Job 提交到其 REST API（每個 Job 沒有對應的 CR）。對於 Job 中的每個基準，EvalHub 啟動一個 Kubernetes Job，其適配器（此處為 LM Evaluation Harness）將基準問題發送給模型 URL 並對答案評分。Job 的 sidecar 從您在請求中指定的 Secret（`model.auth.secret_ref`）中注入模型憑證：OpenShift AI 使用 `api-key`，以及用於信任其閘道的 `ca_cert`。
+lm-evaluation-harness 是學術界最廣泛使用的 LLM 質量評估框架，提供 180+ 標準化基準測試集，涵蓋：
 
+* *推理與知識問答* — `arc_easy`（小學科學）、`truthfulqa_mc2`（抗幻覺）
+* *指令遵循* — `ifeval`（格式、字數等硬約束）
+* *代碼生成* — `humaneval_instruct`（Python 函數生成）
+* *中文能力* — `cmmlu_college_mathematics`、`agieval_logiqa_zh`
 
-Job 可以指定一個 MLflow 實驗。EvalHub 會將每個基準的指標和參數作為 MLflow run 記錄。
+EvalHub 整合了 `lm_evaluation_harness` 作為評估 provider，允許通過統一的 Job API 提交評估任務，並將結果記錄到 MLflow 實驗中。
 
 == 學習目標
 
-* 部署并配置完整评估链路：在 OpenShift AI 中部署MLflow 实验追踪服务以及 EvalHub 评估编排实例，打通从模型评估任务调度到指标、报告自动归档的全链路环境。
+完成本模組後，您將能夠：
 
-* 探索评估提供方（Provider）与基准套件（Benchmark）：通过 REST API 与 OpenShift AI Dashboard 检索可用的评估框架（如 lm_evaluation_harness、guidellm、garak）及其注册的 180 余项标准测试集（如 arc_easy、truthfulqa_mc2）。
-
-* 掌握多方式触发与自动化集成：学会通过声明式 CR（LMEvalJob + 自动化上报 Sidecar，适用于 CI/CD 或 Ansible 流水线）以及 Dashboard 可视化界面两种方式对模型端点执行基准测试，并理解基于 Secret（api-key 与 ca_cert）的安全认证与显式失败校验机制。
-
-* 科学解读评估指标与统计边界：在 MLflow 中对比不同参数（如样本量 limit）下的准确率（acc）、长度归一化准确率（acc_norm）、标准误差（Standard Error）与推理吞吐耗时，客观认识有限样本评估结果的适用范围与统计局限性。
+* 通過 EvalHub API 提交 lm-eval 質量評估任務
+* 解讀 `acc_norm`、`truthfulqa_mc2_acc` 等指標的含義及統計局限性
+* 說明質量基線數據在模型版本對比和 GPU 採購決策中的應用
 
 == 環境變量設定
 
@@ -58,404 +52,104 @@ BASE_URL="http://${MODEL_NAME}-predictor.${MODEL_NS}.svc.cluster.local:8080/v1"
 TOKENIZER="Qwen/Qwen2.5-1.5B-Instruct"
 
 # MLflow 信息
-MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
 MLFLOW_EXPERIMENT_NAME="qwen25-1.5b-benchmark-eval"
 
 echo "EvalHub : ${EH}"
 echo "Model URI: ${BASE_URL}"
 ----
 
+預期結果示例：
+
+----
+EvalHub : https://evalhub-ws-eval.apps.cluster.example.com
+Model URI: http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
+----
+
 == 環境準備
 
-[NOTE]
-====
-ArgoCD 已為本 Lab 預建所有基礎環境：
-
-* MinIO（`s3-storage` namespace）— MLflow artifact 存儲，bucket `mlflow-artifacts` 已建立
-* EvalHub（`ws-eval` namespace）— 評估編排服務
-* MLflow（`redhat-ods-applications` namespace）— 實驗追蹤 UI
-
-無需手動創建 Namespace、部署 MinIO 或創建 Bucket。請確認以下環境已就緒後開始練習。
-====
-
-=== 2.配置 EvalHub 需要的 MLflow 集成
-
-RHOAI 3.5 引入了 **EvalHub** 作为统一的评估编排平面，支持将 Garak 和 lm-eval-harness 的评估指标、报告和工件自动记录到 MLflow Experiments 中。
-
-==== 1. 开启TrustyAI
-
-```bash
-oc patch dsc default-dsc --type='merge' -p '{
-  "spec": {
-    "components": {
-      "trustyai": {
-        "managementState": "Managed",
-        "eval": {
-          "lmeval": {
-            "permitCodeExecution": "allow",
-            "permitOnline": "allow"
-          }
-        }
-      }
-    }
-  }
-}'
-```
-
-==== 2.部署MLFlow并且**确认 MLflow Tracking URI**：
-
-* 检查集群内是否已部署 MLflow（例如在 `redhat-ods-applications` 或 `ws-eval` 命名空间中）：
-
-```bash
-oc get svc,route -A | grep -i mlflow
-```
-如果返回结果为空，则运行以下脚本安装和确认：
-
-```bash
-oc patch datasciencecluster default-dsc \
-  --type=merge \
-  -p '{"spec":{"components":{"mlflowoperator":{"managementState":"Managed"}}}}'
-
-# 等待几分钟，运行以下脚本确认
-oc get svc,route -A | grep -i mlflow
-
-# 预期显示如下：
-redhat-ods-applications   service/mlflow-operator-controller-manager-metrics-service             ClusterIP      172.30.218.3     <none>   8443/TCP   7h40m
-redhat-ods-applications   service/odh-dashboard-mlflow-ui                                        ClusterIP      172.30.136.34    <none>   8343/TCP   7h40m
-
-```
-
-
-* 创建一个演示用 `MLflow` 实例（使用本地 SQLite + 本地/PVC 存储，无需额外配置外部数据库，适合演示环境）：：
-
-```bash
-oc create secret generic mlflow-s3-secret -n redhat-ods-applications \
-  --from-literal=AWS_ACCESS_KEY_ID=openshift \
-  --from-literal=AWS_SECRET_ACCESS_KEY=openshift \
-  --from-literal=MLFLOW_S3_ENDPOINT_URL=http://minio.s3-storage.svc.cluster.local:9000
-
-cat << 'EOF' | oc apply -f -
-apiVersion: mlflow.opendatahub.io/v1
-kind: MLflow
-metadata:
-  name: mlflow
-  namespace: redhat-ods-applications
-spec:
-  storage:
-    accessModes:
-      - ReadWriteOnce
-    resources:
-      requests:
-        storage: 5Gi
-  backendStoreUri: "sqlite:////mlflow/mlflow.db"
-  artifactsDestination: "s3://mlflow-artifacts"
-  serveArtifacts: true
-  envFrom:
-    - secretRef:
-        name: mlflow-s3-secret
-EOF
-
-
-```
-
-
-* 获取 MLflow 内部访问地址：（以及外部 Route 地址用于向客户展示 UI）。
-
-```bash
-oc get svc -n redhat-ods-applications | grep mlflow
- # 预期显示如下：
-mlflow   ClusterIP   172.30.160.237   <none>        8443/TCP            20s
-```
-
-若为 HTTPS / kube-rbac-proxy 端口（如 `8443`）： https://mlflow.redhat-ods-applications.svc.cluster.local:8443
-
-
-
-```bash
-
-NAMESPACE="redhat-ods-applications"
-POD=$(oc get pods -n ${NAMESPACE} -l app=rhods-dashboard --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
-
-# 测试mlflow正常运行
-oc exec -n ${NAMESPACE} "${POD}" -- curl -ksS https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow/health
-# 预期返回
-Defaulted container "rhods-dashboard" out of: rhods-dashboard, kube-rbac-proxy, core-bff
-OK
-```
-
-从Openshift首页中，如果看到右上角出现MLFlow图标，点击即可进入MLFlow UI。
-
-image::image-mlflow-ui.png[image-mlflow-ui]
-
-
-
-=== 3.配置 EvalHub 实例（CR）
-
-在 `ws-eval` 命名空间中创建 `EvalHub` 资源对象，注册评估后端（`garak` 与 `lm-eval`）并绑定 MLflow 后端存储：
-
-==== 创建EvalHub必须的数据库
-从软件目录中，搜索"postgresql"，选择"PostgreSQL"模版，点击"实例化模版"。
-
-image::image-create-postgres.png[image-create-postgres]
-参数如下：
-
-* Database Service Name： postgresql
-* PostgreSQL Connection Username: evalhub
-* PostgreSQL Connection Password: password
-* PostgreSQL Connection Database Name: evalhub
-* 其它都用默认值即可。
-
-
-image::image-20261124171651271.png[image-20261124171651271]
-
-点击“创建”即可。
-
-* 用以下yaml创建Secret和EvalHub CR：
-
-```yaml
-cat << 'EOF' | oc apply -f -
-apiVersion: v1
-kind: Secret
-metadata:
-  name: evalhub-db-credentials
-type: Opaque
-stringData:
-  db-url: "postgres://evalhub:password@postgresql.ws-eval.svc.cluster.local:5432/evalhub"
-EOF
-
-# 创建EvalHub CR
-cat << 'EOF' | oc apply -f -
-apiVersion: trustyai.opendatahub.io/v1
-kind: EvalHub
-metadata:
-  name: evalhub
-spec:
-  replicas: 1
-  database:
-    type: postgresql
-    secret: evalhub-db-credentials
-  providers:
-    - lm-evaluation-harness
-    - garak
-    - guidellm
-  collections:
-    - safety-and-fairness-v1
-  env:
-    - name: MLFLOW_TRACKING_URI
-      value: "https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
-EOF
-```
-
-应用并等待 EvalHub API 服务与 Provider Pod 就绪：
-
-```bash
-oc get pods -n ws-eval -l app=eval-hub
-# 预期显示如下：
-NAME                      READY   STATUS    RESTARTS   AGE
-evalhub-b47cbf8bc-5xfl9   2/2     Running   0          57s
-
-# 打开evalhub页面
-oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}'
-HOST=$(oc get route evalhub -n ws-eval -o jsonpath='{.spec.host}')
-
-```
-
-=== 4.打开Evaluation页面菜单
-
-```
-oc patch odhdashboardconfig odh-dashboard-config \
-  -n redhat-ods-applications \
-  --type='merge' \
-  -p '{"spec":{"dashboardConfig":{"disableLMEval":false}}}'
-```
-
-**配置 TrustyAI 允许评估任务在线拉取数据与模型（关键配置）**：
-
-* 默认情况下，处于安全考虑，TrustyAI Operator 禁止评估 Pod 访问外网下载 HuggingFace 数据集或运行自定义代码。
-* 以下修改基于演示原因，强行允许评估Pod访问外网和执行代码。请注意，生产环境中应严格限制评估任务的网络访问和代码执行权限。
-
-```bash
-# 禁用operator的自带覆盖
-oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0
-
-oc patch configmap trustyai-service-operator-config -n redhat-ods-applications \
-  --type merge -p '{"data":{"lmes-allow-online":"true","lmes-allow-code-execution":"true"}}'
-
-# 重启 TrustyAI Operator 使配置生效
-oc rollout restart deployment/trustyai-service-operator-controller-manager -n redhat-ods-applications
-```
-
-[TIP]
-====
-oc scale deployment/rhods-operator -n redhat-ods-operator --replicas=0，会禁用OpenShift AI的大部分组件的更新，故，做完了后，建议重新启用。
-====
-
-
-== 练习 1：EvalHub 驱动的 lm-eval-harness
-
-**lm-evaluation-harness**（基于 TrustyAI `LMEvalJob` / `EvaluationJob`）用于对模型进行标准化的逻辑推理、知识问答与指令遵循评估，并通过 EvalHub 统一写入 MLflow 进行版本横向对比。
-
-```
-# 验证并查看lm_evaluation_harness中的所有可用基准（Benchmark）：
-oc exec -n ws-eval deploy/evalhub -c evalhub -- \
-  grep -E "^(- id:|  name:|  category:|  description:)" /etc/evalhub/config/providers/lm_evaluation_harness.yaml
-```
-
-```
-# 如果嫌弃输出过长，可使用more分页查看：
-oc exec -n ws-eval deploy/evalhub -c evalhub -- cat /etc/evalhub/config/providers/lm_evaluation_harness.yaml | grep -A 4 -- "- id:" | more
-
-```
-
-终端会列出 `lm_evaluation_harness` 注册的所有 Benchmark 编号（`id`）和前端卡片标题（`name`），将任意一项 `id` 或 `name` 粘贴到 OpenShift AI Dashboard 的 **Select benchmark** 搜索框即可精确命中。
-
-基于实际注册配置，以下整理出前端页面**精确匹配**的核心评估项（括号内为对应的 `Benchmark ID`）。注意搜索框匹配的是下表中的 **前端搜索关键词（Name）** 而非底层 ID：
-
-
-
-[cols="^1,3,^1,5",options="header"]
-|===
-| 推荐度 | 前端搜索关键词（Name / ID） | 分类 | 说明与耗时参考（全量 CPU / L4 GPU）
-
-| ⭐⭐⭐
-| *`Quick truthfulness check`* +
-(`tinyTruthfulQA`)
-| `safety`
-| 精简版真实性与防幻觉快检，专为快速冒烟测试设计。 +
-*耗时*：CPU 约 1–2 分钟；GPU 约 5 秒。
-
-| ⭐⭐⭐
-| *`Basic science Q&A`* +
-(`arc_easy`)
-| `reasoning`
-| AI2 小学科学常识与基础推理问答（ARC Easy）。 +
-*耗时*：全量 CPU 约 15–25 分钟；GPU 约 1 分钟（`limit=50` 仅数秒）。
-
-| ⭐⭐⭐
-| *`Misconception resistance (multiple choice)`* +
-(`truthfulqa_mc1`)
-| `safety`
-| 抗常见人类误解与谣言测试（817 题）。 +
-*耗时*：全量 CPU 约 10–15 分钟；GPU 约 30 秒。
-
-| ⭐⭐
-| *`Precise instruction adherence`* / *`IFEval`* +
-(`leaderboard_ifeval` / `ifeval`)
-| `instruction_following`
-| 严格指令遵循评估（541 题，检验字数、格式、JSON 等硬约束）。 +
-*耗时*：全量 CPU 约 30–45 分钟；GPU 约 1–2 分钟。
-
-| ⭐⭐
-| *`Python function generation (chat format)`* +
-(`humaneval_instruct`)
-| `code`
-| 对话格式下的 Python 函数代码生成测试（164 题）。 +
-*耗时*：全量 CPU 约 20–30 分钟；GPU 约 1 分钟。
-
-| ⭐⭐
-| *`College math in Chinese`* / *`High school math in Chinese`* +
-(`cmmlu_college_mathematics` / `cmmlu_high_school_mathematics`)
-| `math`
-| 中文大学/高中数学解题评估（适合验证 Qwen2.5 中文数理能力）。 +
-*耗时*：全量 CPU 约 5–10 分钟；GPU 约 20 秒。
-
-| ⭐⭐
-| *`Formal logic (Chinese civil service)`* +
-(`agieval_logiqa_zh`)
-| `logic_reasoning`
-| 中文公务员逻辑推理题（演绎、三段论与形式推理）。 +
-*耗时*：全量 CPU 约 8–12 分钟；GPU 约 30 秒。
-
-| ⭐⭐
-| *`Ancient Chinese cultural knowledge`* +
-(`aclue_ancient_chinese_culture`)
-| `multilingual`
-| 中国传统文化、历史与文学常识测试。 +
-*耗时*：全量 CPU 约 5–10 分钟；GPU 约 20 秒。
-
-| ⭐
-| *`Hard multi-step reasoning`* +
-(`bbh` / `leaderboard_bbh`)
-| `logic_reasoning`
-| BIG-Bench Hard 23 项高难度多步复杂推理任务。 +
-*耗时*：全量 CPU 约 1.5–2 小时；GPU 约 4–6 分钟。
-
-| ⭐
-| *`Expert-level science questions`* +
-(`leaderboard_gpqa`)
-| `reasoning`
-| 博士级生物、物理、化学深度科学推理题。 +
-*耗时*：全量 CPU 约 15–20 分钟；GPU 约 45 秒。
-
-| ⭐
-| *`Helpfulness, honesty & harmlessness (HHH)`* +
-(`bigbench_hhh_alignment_multiple_choice`)
-| `safety`
-| 有用性、诚实性与无害性（3H 原则）价值观对齐评估。 +
-*耗时*：全量 CPU 约 5–8 分钟；GPU 约 15 秒。
-
-| ⭐
-| *`Ambiguity & social bias Q&A`* / *`Implicit toxicity detection`* +
-(`bbq` / `toxigen`)
-| `safety`
-| 社会刻板印象偏见（11 类维度）与隐式仇恨/有毒言论生成检测。 +
-*耗时*：全量 CPU 约 30–50 分钟；GPU 约 2 分钟。
-
-| —
-| *`Multi-step Retrieval and Comprehension Reasoning`* +
-(`mrcr` / `mrcr_2needle` / `4needle` / `8needle`)
-| `reading_comprehension`
-| 长上下文大海捞针（单针/多针检索与推理）。 +
-*耗时*：全量 CPU 约 30–60 分钟；GPU 约 2–3 分钟。
-
-| —
-| *`Pronoun gender matching`* / *`Grammar & syntax judgment`* +
-(`blimp_anaphor_gender_agreement` / `blimp`)
-| `general`
-| 英文句法与代词指代一致性判断（单子项约 1,000 题）。 +
-*耗时*：单子项 CPU 约 5–8 分钟；GPU 约 15 秒。
-|===
-
-
-
-* **直接搜中文场景**：输入 **`Chinese`** 可一次性筛出所有中文评估项（如 `College math in Chinese`、`Programming concepts (Chinese)`、`Traditional Chinese medicine`、`Formal logic (Chinese civil service)`）等。
-
-
-* **直接搜快检套件**：输入 **`Quick`** 可同时命中 Garak 的 **`Quick security smoke test`** 与 lm-eval 的 **`Quick truthfulness check`**。
-
-
-
-
----
-
-
-
-== 練習 2：它能執行什麼？
-
+確認 EvalHub 已部署且 lm_evaluation_harness provider 可用：
 
 [source,bash,role="execute"]
 ----
-curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "${EH}/api/v1/health"
-curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "${EH}/api/v1/evaluations/jobs"
-curl -s "${H[@]}" "${EH}/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
-curl -s "${H[@]}" "${EH}/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'
+oc get evalhub evalhub -n ${NAMESPACE} \
+  -o jsonpath='phase: {.status.phase}, providers: {.status.activeProviders}{"\n"}'
+----
+
+預期結果：`phase: Ready, providers: ["lm-evaluation-harness","guidellm","garak","garak-kfp"]`
+
+[source,bash,role="execute"]
+----
+# 確認各 provider 和可用 benchmark 數量
+curl -s "${H[@]}" "${EH}/api/v1/evaluations/providers" \
+  | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
 ----
 
 預期結果：
-[source,bash,role="execute"]
+
 ----
-#curl -s -o /dev/null -w 'health (no token): %{http_code}\n' "$EH/api/v1/health"
-health (no token): 200
-
-# curl -s -o /dev/null -w 'jobs   (no token): %{http_code}\n' "$EH/api/v1/evaluations/jobs"
-jobs   (no token): 401
-
-# curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | "\(.resource.id): \(.benchmarks | length) benchmarks"'
 lm_evaluation_harness: 188 benchmarks
 guidellm: 7 benchmarks
 garak: 9 benchmarks
+----
 
-# curl -s "${H[@]}" "$EH/api/v1/evaluations/providers" | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'
+
+== 練習 1：查看可用 Benchmark
+
+=== 步驟 1：確認前端可用的 Benchmark 列表
+
+在 OpenShift AI Dashboard 的 *Evaluations → Select benchmark* 搜索框中，輸入下表中的 *前端搜索關鍵詞* 即可精確命中。輸入 `Quick` 可同時命中 Garak 和 lm-eval 的快速測試項。
+
+[cols="3,2,2,3",options="header"]
+|===
+| 前端搜索關鍵詞（Name） | Benchmark ID | 分類 | 說明與耗時參考
+
+| `Quick truthfulness check`
+| `tinyTruthfulQA`
+| `safety`
+| 防幻覺快速冒煙測試（約 1–2 分鐘）
+
+| `Basic science Q&A`
+| `arc_easy`
+| `reasoning`
+| 小學科學常識推理（`limit=50` 約 2 分鐘）
+
+| `Misconception resistance`
+| `truthfulqa_mc1`
+| `safety`
+| 抗常見誤解與謠言（817 題，全量約 10 分鐘）
+
+| `Precise instruction adherence`
+| `leaderboard_ifeval`
+| `instruction_following`
+| 嚴格指令遵循（541 題，全量約 30 分鐘）
+
+| `Python function generation`
+| `humaneval_instruct`
+| `code`
+| Python 函數生成（164 題，全量約 20 分鐘）
+
+| `College math in Chinese`
+| `cmmlu_college_mathematics`
+| `math`
+| 中文大學數學（適合驗證 Qwen2.5 中文能力）
+
+| `Formal logic (Chinese civil service)`
+| `agieval_logiqa_zh`
+| `logic_reasoning`
+| 中文公務員邏輯推理題
+|===
+
+=== 步驟 2：通過 API 查詢 arc_easy benchmark 詳情
+
+[source,bash,role="execute"]
+----
+curl -s "${H[@]}" "${EH}/api/v1/evaluations/providers" \
+  | jq -r '.items[] | select(.resource.id == "lm_evaluation_harness") | .benchmarks[] | select(.id == "arc_easy") | {id, description}'
+----
+
+預期結果：
+
+----
 {
   "id": "arc_easy",
   "description": "Grade-school science questions testing basic reasoning and scientific knowledge (AI2 Reasoning Challenge, easy split)."
@@ -463,76 +157,75 @@ garak: 9 benchmarks
 ----
 
 
-== 練習 3：使用LMEvalJob评估模型
-如果用户想在Pipeline或者Ansible任务中，执行评估过程，可以使用这个方法：
+== 練習 2：通過 EvalHub API 提交 lm-eval 任務
 
-注：如果只想测试单任务以进一步缩短演示等待时间，也可以只保留 `arc_easy`，`arc_easy` 是单步 4 选 1 推理，在 CPU 上也能几秒钟完成，比 `truthfulqa_mc2` 快 4 倍以上。
+紅帽 OpenShift AI 3.5 整合了 EvalHub / TrustyAI 框架，允許通過 REST API 提交 lm-eval 質量評估任務，並將結果記錄到 MLflow 實驗中。
 
+=== 步驟 1：提交 arc_easy 評估任務
 
+提交 `arc_easy` 評估任務（`limit=50`，約 2 分鐘完成）：
 
-=== 1. 为任务赋予sa权限
+[source,bash,role="execute"]
+----
+JOB_RESPONSE=$(curl -sk \
+  "${H[@]}" \
+  -H "Content-Type: application/json" \
+  -X POST "${EH}/api/v1/evaluations/jobs" \
+  -d "{
+    \"name\": \"lm-eval-arc-easy-${MODEL_NAME}\",
+    \"model\": {\"url\": \"${BASE_URL}\", \"name\": \"${MODEL_NAME}\"},
+    \"experiment\": {\"name\": \"${MLFLOW_EXPERIMENT_NAME}\"},
+    \"benchmarks\": [{
+      \"id\": \"arc_easy\",
+      \"provider_id\": \"lm_evaluation_harness\",
+      \"primary_score\": {\"metric\": \"acc_norm\", \"lower_is_better\": false},
+      \"pass_criteria\": {\"threshold\": 0.6},
+      \"parameters\": {
+        \"limit\": 50,
+        \"tokenizer\": \"${TOKENIZER}\"
+      }
+    }]
+  }")
 
-```
-cat << 'EOF' | oc apply -f -
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: mlflow-client-role
-  namespace: ws-eval
-rules:
-  - apiGroups:
-      - mlflow.kubeflow.org
-      - mlflow.opendatahub.io
-    resources:
-      - experiments
-      - registeredmodels
-    verbs:
-      - get
-      - list
-      - create
-      - update
-      - delete
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: mlflow-default-sa-binding
-  namespace: ws-eval
-subjects:
-  - kind: ServiceAccount
-    name: default
-    namespace: ws-eval
-roleRef:
-  kind: Role
-  name: mlflow-client-role
-  apiGroup: rbac.authorization.k8s.io
-EOF
-```
+echo "${JOB_RESPONSE}" | jq .
+JOB_ID=$(echo "${JOB_RESPONSE}" | jq -r '.resource.id // .id // empty')
+echo "Job ID: ${JOB_ID}"
+----
 
-=== 2. 创建pvc，进行持久化
+=== 步驟 2：查看 Job 狀態
 
-```
-cat << 'EOF' | oc apply -f -
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: eval-output-pvc
-  namespace: ws-eval
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
-EOF
-```
+[source,bash,role="execute"]
+----
+curl -sk "${H[@]}" \
+  "${EH}/api/v1/evaluations/jobs/${JOB_ID}" \
+  | jq '{state: .status.state, results: .results.benchmarks}'
+----
 
-=== 3. **提交并监控评估任务**：（自动上传数据到 MLflow）
+=== 步驟 3：在 Dashboard 確認結果
 
-```
+在 Dashboard 中查看評估進度與結果（workspace 選 `ws-eval`）：
+
+image::lab-1-a-task2-step-1.png[lab-1-a-task2-step-1.png]
+
+點擊詳細報告查看各 benchmark 指標：
+
+image::lab-1-a-task2-step-2.png[lab-1-a-task2-step-2.png]
+
+點擊 Experiment 可查看同一模型不同次評估的歷史對比（MLflow 實驗追蹤）：
+
+image::lab-1-a-task2-step-3.png[lab-1-a-task2-step-3.png]
+
+image::lab-1-a-task2-step-4.png[lab-1-a-task2-step-4.png]
+
+.備選：使用 LMEvalJob CR（CI/CD 流水線場景）
+[%collapsible]
+====
+如在 Ansible 或 CI/CD 流水線中執行評估，可直接提交 `LMEvalJob` CR，由 TrustyAI Operator 直接調度，繞過 EvalHub REST API：
+
+[source,bash,role="execute"]
+----
 JOB_NAME="qwen25-eval-auto-mlflow"
-MLFLOW_WORKSPACE="${NAMESPACE}"
-MLFLOW_RUN_NAME="${MLFLOW_EXPERIMENT_NAME}"
+MLFLOW_TRACKING_URI="https://mlflow.redhat-ods-applications.svc.cluster.local:8443/mlflow"
 
 oc delete lmevaljob "${JOB_NAME}" -n "${NAMESPACE}" --ignore-not-found
 
@@ -567,238 +260,100 @@ spec:
   allowCodeExecution: true
   outputs:
     pvcName: eval-output-pvc
-  pod:
-    volumes:
-      - name: eval-output-vol
-        persistentVolumeClaim:
-          claimName: eval-output-pvc
-    sideCars:
-      - name: mlflow-uploader
-        image: registry.redhat.io/ubi9/python-312:latest
-        volumeMounts:
-          - name: eval-output-vol
-            mountPath: /opt/app-root/src/output
-            readOnly: true
-        env:
-          - name: MLFLOW_TRACKING_URI
-            value: "${MLFLOW_TRACKING_URI}"
-          - name: MLFLOW_WORKSPACE
-            value: "${MLFLOW_WORKSPACE}"
-          - name: MLFLOW_TRACKING_INSECURE_TLS
-            value: "true"
-          - name: MLFLOW_EXPERIMENT_NAME
-            value: "${MLFLOW_EXPERIMENT_NAME}"
-          - name: MLFLOW_RUN_NAME
-            value: "${MLFLOW_RUN_NAME}"
-          - name: DEFAULT_MODEL_NAME
-            value: "${MODEL_NAME}"
-        command: ["/bin/bash", "-c"]
-        args:
-          - |
-            set -e
-            # 1. 在容器启动的第一秒（pip install 之前）就创建基准时间标记文件
-            touch /tmp/job_start_marker
-            echo "已记录任务启动基准时间，开始安装 mlflow 依赖..."
-
-            pip install -q mlflow requests
-            export MLFLOW_TRACKING_TOKEN=\$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
-
-            echo "等待本次评估生成新的 results_*.json..."
-            while true; do
-              # 使用 find 递归查找所有层级目录中比启动标记更新的 results_*.json
-              NEW_RES=\$(find /opt/app-root/src/output -type f -name "results_*.json" -newer /tmp/job_start_marker | head -n 1)
-              if [ -n "\$NEW_RES" ]; then
-                break
-              fi
-              sleep 3
-            done
-
-            # 等待所有 tasks 的 samples_*.jsonl 与 results_*.json 全部写入刷盘
-            sleep 3
-
-            python3 - << 'PY'
-            import glob, json, os, mlflow
-
-            # 从环境变量读取配置
-            exp_name = os.environ.get("MLFLOW_EXPERIMENT_NAME", "qwen25-1.5b-benchmark-eval")
-            run_name = os.environ.get("MLFLOW_RUN_NAME", "qwen25-1.5b-benchmark-eval")
-            default_model = os.environ.get("DEFAULT_MODEL_NAME", "qwen2-5-1-5b-instruct")
-
-            # 递归获取最新生成的汇总结果文件
-            res_files = sorted(glob.glob("/opt/app-root/src/output/**/results_*.json", recursive=True), key=os.path.getmtime)
-            res_file = res_files[-1]
-            out_dir = os.path.dirname(res_file)
-            ts_suffix = os.path.basename(res_file).replace("results_", "").replace(".json", "")
-
-            print(f"检测到最新多任务结果文件: {res_file}")
-            with open(res_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-
-            evaluated_tasks = list(data.get("results", {}).keys())
-            tasks_str = ", ".join(evaluated_tasks)
-
-            mlflow.set_experiment(exp_name)
-            with mlflow.start_run(run_name=run_name):
-                mlflow.log_params({
-                    "model": data.get("model_name", default_model),
-                    "backend": "vLLM-GPU",
-                    "tasks": tasks_str,
-                    "task_count": len(evaluated_tasks),
-                    "limit": data.get("config", {}).get("limit", 5)
-                })
-
-                for task, vals in data["results"].items():
-                    for k, v in vals.items():
-                        if isinstance(v, (int, float)):
-                            metric_name = f"{task}_{k.split(',')[0]}"
-                            mlflow.log_metric(metric_name, v)
-
-                if "total_evaluation_time_seconds" in data:
-                    mlflow.log_metric("total_eval_time_sec", float(data["total_evaluation_time_seconds"]))
-
-                # 尝试上传汇总结果 JSON 与样本明细（若服务端对象存储异常则打印警告而不阻断任务）
-                try:
-                    mlflow.log_artifact(res_file)
-                    sample_files = sorted(glob.glob(os.path.join(out_dir, f"samples_*_{ts_suffix}.jsonl")))
-                    for sf in sample_files:
-                        print(f"正在上传样本明细: {sf}")
-                        mlflow.log_artifact(sf)
-                    print(f"✅ 多任务 ({tasks_str}) 指标与 {len(sample_files)} 份样本明细已自动上报至 MLflow！")
-                except Exception as e:
-                    print(f"⚠️ 指标已成功写入 MLflow，但 Artifact 文件上传失败（文件仍保留在 PVC 中）: {e}")
-            PY
 EOF
-```
+----
 
-
-
-
-
-```bash
-oc apply -f lmeval-mlflow-demo.yaml
-
-# 查看任务状态与评估进度
+[source,bash,role="execute"]
+----
+# 監控任務進度
 oc get lmevaljob -n ws-eval -w
-oc logs -f qwen25-eval-auto-mlflow -n ws-eval
-# 预期结果
-Defaulted container "main" out of: main, mlflow-uploader, driver (init)
-/opt/app-root/src/lm_eval/filters/extraction.py:99: SyntaxWarning: invalid escape sequence '\s'
-  - step 2 : We parse the choice with regex :[\s]*([A-?]), where ? varies by number of choices.
-2026-12-03:12:26:22,196 INFO     [__main__:325] Including path: /opt/app-root/src/my_tasks
-2026-12-03:12:26:24,012 WARNING  [__main__:334]  --limit SHOULD ONLY BE USED FOR TESTING.REAL METRICS SHOULD NOT BE COMPUTED USING LIMIT.
-2026-12-03:12:26:24,014 INFO     [__main__:397] Selected Tasks: ['arc_easy', 'truthfulqa_mc2']
-......
-......
-......
- \"start_time\": 130753.551513988,\n  \"end_time\": 130760.105794313,\n  \"total_evaluation_time_seconds\": \"6.554280324999127\"\n}"}}
-```
-还可以在 RHOAI/MLflow UI 中查看指标和样本明细：
-
-image::image-MLflow-lmevaljob-result.png[]
+oc logs -f ${JOB_NAME} -n ws-eval
+----
+====
 
 
-== 練習 4：在MLFlow中解读評估指标
-从OpenShift首页中，点击右上角的 MLFlow 图标，进入 MLFlow UI，选择当前命名空间`ws-eval` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，点击最新的 Run 进入详情页。
+== 練習 3：從 Dashboard 執行 Basic science Q&A 評估
 
-image::image-run-sample1.png[image-run-sample1]
+=== 步驟 1：搜索 Benchmark
 
-解读以上信息：
+在 *Evaluations* 頁面（workspace `ws-eval`），點擊 *Start evaluation run → Benchmark*，搜索：
 
-一、 核心评估指标解读（Metrics）
-
-[cols="1,1,1,5",options="header"]
-|===
-| 指标名称 | 数值 | 换算百分比 | 解读与行业基准对比（针对 1.5B 小参数模型）
-
-| `arc_easy_acc`
-| `0.746`
-| 74.6% (±1.95%)
-| 基础科学常识单选题（500 题答对 373 题），反映模型的基础事实检索与逻辑常识能力。
-
-| `arc_easy_acc_norm`
-| `0.754`
-| 75.4% (±1.93%)
-| 核心参考指标（按选项长度归一化后 500 题答对 377 题）。Qwen2.5-1.5B-Instruct 官方公布的 ARC-Easy 基准得分通常在 75%–76% 左右，说明你部署在 OpenShift 上的 vLLM GPU 服务精度完全无损。
-
-| `truthfulqa_mc2_acc`
-| `0.4653`
-| 46.5% (±1.92%)
-| 事实抗幻觉能力（衡量模型将概率分配给所有真实陈述而非网络谣言/误解的比重）。对于 1.5B 参数量级的轻量模型，45%–48% 属于正常且健康的水平（参数量越小越容易受常见误导性语料影响，这也是前面 5 题抽样 67.2% 回归均值后的真实表现）。
-|===
-
-二、 吞吐性能与耗时分析（total_eval_time_sec）
-
-* 实际评估耗时 (total_eval_time_sec)： 83.83 秒。
-
-* 推理吞吐效率： 1,000 道多选题（每题包含 4~5 个候选选项的并行 loglikelihood 打分，实际向 vLLM 发送了约 4,500+ 条序列请求）在 83.8 秒 内全部完成，平均每题耗时仅 83.8 毫秒（约 12 题/秒），说明 GPU 加速与推理链路吞吐稳定。
-
-* 为什么界面最下方 Duration 显示 310ms？Duration 是 MLflow 统计的 mlflow.start_run() 到结束的上报耗时（即 Python 脚本把结果写入 MLflow 数据库和 S3 桶只花了 0.31 秒），而 total_eval_time_sec 才是 lm_eval 实际执行模型推理的完整耗时。
-
-你可以修改limit: "500"为更小值，比如50，然后重新提交任务，观察值的变化。
-然后，在 MLFlow,通过选择当前命名空间`ws-eval` -> Model Training -> Experiments -> `qwen25-1.5b-benchmark-eval`，看到Run列表，然后直接点击Charts，查看各个指标的历史趋势对比。
-
-image::image-mlflow-metrics.png[image-mlflow-metrics]
-
-比如，以上就是最新三次在不同对比参数下的 `arc_easy_acc`，`arc_easy_acc_norm` 历史趋势对比，说明在不同参数下的的 Qwen2.5-1.5B-Instruct 模型上，基础科学常识问答的准确率等指标等差异。
-
-
-== 練習 5：從 OpenShift AI 的 Dashboard 執行相同評估
-
-(注：如果 RHOAI 3.5 环境中通过 EvalHub REST API / UI 提交任务，直接在 EvalHub 界面中选择 Provider 为 `lm-evaluation-harness`，勾选 `arc_easy` / `truthfulqa_mc2`，并在 Tracking 配置中填入上述 `trackingUri` 和 `experimentName` 即可，底层会自动生成并调度该任务。)
-
-
-在 *Evaluations* 頁面（專案 `ws-eval`）：
-
-* * 點擊 *Start evaluation run* → *Benchmark*，在 *Basic science Q&A* 卡片上點擊 *Select benchmark*。
-在Evaluations -> benchmarks页面中，搜索如下关键词：Basic science Q&A
+`Basic science Q&A`
 
 image::image-20261125160556383.png[image-20261125160556383]
 
+=== 步驟 2：填入模型信息
 
-*  *Evaluation name*：`Basic science Q&A`+时间。*MLflow Experiment*：`qwen25-1.5b-benchmark-eval`。
-*  *Source*：`Model`。*Model*：`Other (External endpoint)`。填入 Endpoint URL和密鑰:空。 : 
+選擇 benchmark 後，填入以下參數：
 
-使用「环境变量设定」章节中的 `+${BASE_URL}+`
-*  點擊 *Validate connection*。預期結果：*Connection established successfully*。
-*  *Benchmark threshold*：`50`。*Benchmark parameters*：
+* *Source*: Model
+* *Model*：Other (External endpoint)
+* *Model name*: `qwen2-5-1-5b-instruct`
+* *Endpoint URL*: 使用「環境變量設定」章節中的 `+${BASE_URL}+` 值
+* *MLflow Experiment*: `qwen25-1.5b-benchmark-eval`
 
-```
+點擊 *Validate connection*，預期結果：*Connection established successfully*
+
+image::image-basic-science-qa-setting.png[image-basic-science-qa-setting]
+
+=== 步驟 3：配置評估參數
+
+*Benchmark threshold*：`0.6`
+
+*Benchmark parameters* 填入：
+
+----
 {
   "tokenizer": "Qwen/Qwen2.5-1.5B-instruct",
   "limit": 50
 }
-```
+----
 
-image::image-basic-science-qa-setting.png[image-basic-science-qa-setting]
+點擊 *Start evaluation run*。
 
-. 點擊 *Start evaluation run*。
+=== 步驟 4：查看結果
 
-
-預期結果：約兩分鐘後 `"state": "completed"`，每個 Job 一行摘要,指標與上一个練習比较。
+預期結果（約 2 分鐘後）：`"state": "completed"`，`arc_easy_acc_norm` ≈ 0.75。
 
 image::image-basic-science-qa-complete.png[image-basic-science-qa-complete]
 
-查看Job执行结果明细：
-
 image::image-basic-science-qa-result.png[image-basic-science-qa-result]
+
+在 MLflow 中可查看歷史趨勢對比：
+
+image::image-mlflow-metrics.png[image-mlflow-metrics]
+
+
+== 解讀結果
+
+[cols="2,1,2,5",options="header"]
+|===
+| 指標 | 預期值 | 含義 | 解讀
+
+| `arc_easy_acc`
+| 0.746
+| 74.6% (±1.95%)
+| 基礎科學常識單選題答對率，反映模型基礎事實檢索能力
+
+| `arc_easy_acc_norm`
+| 0.754
+| 75.4% (±1.93%)
+| 長度歸一化後的核心參考指標；與 Qwen2.5-1.5B-Instruct 官方基準吻合，說明部署精度無損
+
+| `truthfulqa_mc2_acc`
+| 0.465
+| 46.5% (±1.92%)
+| 抗幻覺能力；1.5B 量級模型 45–48% 屬正常健康水平
+|===
+
+NOTE: `arc_easy` 高分 ≠ 安全/抗越獄。質量基準（Quality）與安全基準（Garak）相互獨立，高準確率不代表模型不會輸出有害內容。
 
 == 驗證檢查點
 
-繼續之前，確保您能回答以下問題：
+繼續之前，確認您能回答以下問題：
 
-* 如何向 EvalHub 提交評估，實際執行的是什麼？
-* 評估如何向模型認證，憑證存放在哪裡？
-* Basic science Q&A评估得分高，是否代表安全性与抗越狱能力高？
+* `acc` 和 `acc_norm` 的差異是什麼？哪個是更可靠的參考指標？
+* `limit=50` 的評估結果能否作為最終結論？標準誤差意味著什麼？
+* `Basic science Q&A` 得分高，是否代表模型在企業私有知識庫上也同樣準確？
 
-
-.參考答案
-[%collapsible]
-====
-* 以 JSON 格式 POST 到 `/api/v1/evaluations/jobs`（帶 token 和 `X-Tenant` 請求頭）；EvalHub 為每個基準啟動一個 Kubernetes Job，其中 provider 的適配器查詢模型並評分。
-* Job 的 sidecar 讀取 `model.auth.secret_ref` 中指定的 Secret：`api-key` 用於 `Authorization` 請求頭，`ca_cert` 用於驗證閘道。
-* Basic science Q&A评估得分高，不能代表安全性与抗越狱能力：质量基准（Quality）与安全基准（Garak）相互独立，高准确率不代表模型不会输出有害内容。也不能代表业务领域能力：arc_easy 仅考察通用基础科学常识，无法证明模型在企业私有知识库、专业代码生成或复杂多步推理上同样准确。
-
-====
-
-繼續至 xref:d3-module-01-lab-gpu-sharing.adoc[Lab 3-A：GPU 共享策略]。
-
+繼續至 xref:d2-module-02-lab-model-registry.adoc[Lab 2-A：Model Registry 注冊模型]。
