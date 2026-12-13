@@ -54,22 +54,19 @@ GRANITE_CATALOG_ID="granite-4.0-h-tiny-FP8-dynamic"
 GRANITE_IS_NAME="granite-4-0-tiny-fp8"
 GRANITE_MODEL_NS="ws-model-onboarding"
 
-# Day 1 部署的 Qwen 推理服务（需先停止以释放 GPU）
-QWEN_IS_NAME="qwen2-5-1-5b-instruct"
-
 echo "Registry NS  : ${REGISTRY_NS}"
 echo "Granite IS   : ${GRANITE_IS_NAME} -> ${GRANITE_MODEL_NS}"
-echo "Qwen IS      : ${QWEN_IS_NAME} -> ${GRANITE_MODEL_NS}"
 ----
 
 NOTE: `GRANITE_URI`（模型存储地址）将在练习 1 中获取，届时再设置该变量。
 
 === 步骤 2：（可选）释放 GPU VRAM — 停止 Qwen 推理服务
 
-[NOTE]
+.⚠️ 遇到 GPU OOM 时才需展开 — 正常情况下跳过此步骤
+[%collapsible]
 ====
-*正常情况下无需执行此步骤。*
-
+[NOTE]
+=====
 本实验环境 GPU 配置了显存时间切片（Time-Slicing）：
 
 * `qwen2-5-1-5b-instruct`（1.5B 参数）各占约 9.6 GB
@@ -77,17 +74,17 @@ NOTE: `GRANITE_URI`（模型存储地址）将在练习 1 中获取，届时再�
 
 两个模型可以 *同时运行*，合计显存不超过 GPU 总量。
 
-*仅在出现以下情况时执行本步骤：*
+*仅在出现以下情况时执行：*
 
 * Granite Pod 长时间处于 `Pending` 状态
 * vLLM 日志出现 `CUDA out of memory` / OOM 错误
-====
+=====
 
-.⚠️ 遇到 GPU OOM 时：停止 Qwen 释放显存
-[%collapsible]
-====
 [source,bash,role="execute"]
 ----
+# 设置 Qwen 服务名称
+QWEN_IS_NAME="qwen2-5-1-5b-instruct"
+
 # 停止 Qwen InferenceService（释放 GPU VRAM）
 oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
   serving.kserve.io/stop="true" --overwrite
@@ -619,13 +616,14 @@ image::lab-2-a-clearnup-archive-registered-model.png[lab-2-a-clearnup-archive-re
 
 === 步骤 4：（可选）恢復 Qwen 推理服务
 
-[NOTE]
+.仅在环境设定步骤 2 执行过停止操作时才需展开
+[%collapsible]
 ====
-*仅在环境设定步骤 2 中执行了停止操作时才需要执行本步骤。*
-====
-
 [source,bash,role="execute"]
 ----
+# 设置 Qwen 服务名称
+QWEN_IS_NAME="qwen2-5-1-5b-instruct"
+
 # 恢復 Qwen InferenceService
 oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
   serving.kserve.io/stop="false" --overwrite
@@ -639,6 +637,7 @@ oc get pods -n ${GRANITE_MODEL_NS} \
 ----
 
 预期结果：Pod 状态恢復为 `Running`，Lab 2-B 的 lm-eval 评估可继续使用 Qwen 模型端点。
+====
 
 
 == 讨论问题
