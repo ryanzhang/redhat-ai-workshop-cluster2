@@ -70,9 +70,9 @@ NOTE: `GRANITE_URI`（模型存储地址）将在练习 1 中获取，届时再�
 
 [source,bash,role="execute"]
 ----
-# 停止 Qwen InferenceService（scale to 0）
-oc patch inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
-  --type merge -p '{"spec":{"predictor":{"minReplicas":0,"maxReplicas":0}}}'
+# 停止 Qwen InferenceService（释放 GPU）
+oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  serving.kserve.io/stop="true" --overwrite
 ----
 
 [source,bash,role="execute"]
@@ -600,9 +600,9 @@ image::lab-2-a-clearnup-archive-registered-model.png[lab-2-a-clearnup-archive-re
 
 [source,bash,role="execute"]
 ----
-# 恢復 Qwen InferenceService（restore to 1 replica）
-oc patch inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
-  --type merge -p '{"spec":{"predictor":{"minReplicas":1,"maxReplicas":1}}}'
+# 恢復 Qwen InferenceService（移除 stop annotation）
+oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
+  serving.kserve.io/stop="false" --overwrite
 ----
 
 [source,bash,role="execute"]
