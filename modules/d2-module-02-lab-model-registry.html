@@ -246,12 +246,8 @@ GRANITE_CATALOG_ID="granite-4.0-h-tiny-FP8-dynamic"
 GRANITE_IS_NAME="granite-4-0-tiny-fp8"
 GRANITE_MODEL_NS="ws-model-onboarding"
 
-# Day 1 部署的 Qwen 推理服务（需先停止以释放 GPU）
-QWEN_IS_NAME="qwen2-5-1-5b-instruct"
-
 echo "Registry NS  : ${REGISTRY_NS}"
-echo "Granite IS   : ${GRANITE_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"
-echo "Qwen IS      : ${QWEN_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
+echo "Granite IS   : ${GRANITE_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 </div>
 </div>
 <div class="admonitionblock note">
@@ -269,6 +265,9 @@ echo "Qwen IS      : ${QWEN_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 </div>
 <div class="sect2">
 <h3 id="_步骤_2可选释放_gpu_vram_停止_qwen_推理服务"><a class="anchor" href="#_步骤_2可选释放_gpu_vram_停止_qwen_推理服务"></a>步骤 2：（可选）释放 GPU VRAM — 停止 Qwen 推理服务</h3>
+<details>
+<summary class="title">⚠️ 遇到 GPU OOM 时才需展开 — 正常情况下跳过此步骤</summary>
+<div class="content">
 <div class="admonitionblock note">
 <table>
 <tr>
@@ -276,9 +275,6 @@ echo "Qwen IS      : ${QWEN_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-<div class="paragraph">
-<p><strong>正常情况下无需执行此步骤。</strong></p>
-</div>
 <div class="paragraph">
 <p>本实验环境 GPU 配置了显存时间切片（Time-Slicing）：</p>
 </div>
@@ -296,7 +292,7 @@ echo "Qwen IS      : ${QWEN_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 <p>两个模型可以 <strong>同时运行</strong>，合计显存不超过 GPU 总量。</p>
 </div>
 <div class="paragraph">
-<p><strong>仅在出现以下情况时执行本步骤：</strong></p>
+<p><strong>仅在出现以下情况时执行：</strong></p>
 </div>
 <div class="ulist">
 <ul>
@@ -312,12 +308,12 @@ echo "Qwen IS      : ${QWEN_IS_NAME} -&gt; ${GRANITE_MODEL_NS}"</code></pre>
 </tr>
 </table>
 </div>
-<details>
-<summary class="title">⚠️ 遇到 GPU OOM 时：停止 Qwen 释放显存</summary>
-<div class="content">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 停止 Qwen InferenceService（释放 GPU VRAM）
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 设置 Qwen 服务名称
+QWEN_IS_NAME="qwen2-5-1-5b-instruct"
+
+# 停止 Qwen InferenceService（释放 GPU VRAM）
 oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
   serving.kserve.io/stop="true" --overwrite</code></pre>
 </div>
@@ -1172,23 +1168,15 @@ curl -si "${GRANITE_URL}/v1/models" | head -3</code></pre>
 </div>
 <div class="sect2">
 <h3 id="_步骤_4可选恢復_qwen_推理服务"><a class="anchor" href="#_步骤_4可选恢復_qwen_推理服务"></a>步骤 4：（可选）恢復 Qwen 推理服务</h3>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p><strong>仅在环境设定步骤 2 中执行了停止操作时才需要执行本步骤。</strong></p>
-</div>
-</td>
-</tr>
-</table>
-</div>
+<details>
+<summary class="title">仅在环境设定步骤 2 执行过停止操作时才需展开</summary>
+<div class="content">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 恢復 Qwen InferenceService
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 设置 Qwen 服务名称
+QWEN_IS_NAME="qwen2-5-1-5b-instruct"
+
+# 恢復 Qwen InferenceService
 oc annotate inferenceservice ${QWEN_IS_NAME} -n ${GRANITE_MODEL_NS} \
   serving.kserve.io/stop="false" --overwrite</code></pre>
 </div>
@@ -1203,6 +1191,8 @@ oc get pods -n ${GRANITE_MODEL_NS} \
 <div class="paragraph">
 <p>预期结果：Pod 状态恢復为 <code>Running</code>，Lab 2-B 的 lm-eval 评估可继续使用 Qwen 模型端点。</p>
 </div>
+</div>
+</details>
 </div>
 </div>
 </div>
