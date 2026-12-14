@@ -60,7 +60,6 @@ echo "Granite IS   : ${GRANITE_IS_NAME} -> ${GRANITE_MODEL_NS}"
 
 NOTE: `GRANITE_URI`（模型存储地址）将在练习 1 中获取，届时再设置该变量。
 
-=== 步骤 2：（可选）释放 GPU VRAM — 停止 Qwen 推理服务
 
 .⚠️ 遇到 GPU OOM 时才需展开 — 正常情况下跳过此步骤
 [%collapsible]
