@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Lab 3-B：GPU 資源管理（45 分鐘） :: Red Hat AI 培訓工作坊</title>
     <link rel="canonical" href="https://ryanzhang.github.io/redhat-ai-workshop-cluster2/modules/d3-module-02-lab-gpuaas-kueue.html">
-    <link rel="prev" href="d3-module-01-lab-gpu-sharing.html">
+    <link rel="prev" href="d2-module-01-lab-lm-eval.html">
     <link rel="next" href="d3-module-03-lab-nemoguardrail.html">
     <meta name="generator" content="Antora 3.2.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -74,9 +74,6 @@
     <button class="nav-item-toggle"></button>
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（45 分鐘）</a>
-  </li>
   <li class="nav-item is-current-page" data-depth="1">
     <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Lab 3-B：GPU资源管理（45 分鐘）</a>
   </li>
@@ -85,9 +82,6 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-D：MaaS — 模型即服務（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -216,6 +210,38 @@
 <p>預約結束後，確認未預約的工作負載自動恢復</p>
 </li>
 </ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_環境設定"><a class="anchor" href="#_環境設定"></a>環境設定</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>以下操作由<strong>叢集管理員</strong>执行一次，为本 Lab 准备必要的集群配置。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 1. 将 Kueue 切换为 Unmanaged（RHOAI 不再自动覆盖配置）
+oc patch datasciencecluster default-dsc \
+  --type=merge \
+  -p '{"spec":{"components":{"kueue":{"managementState":"Unmanaged","autoCreateQueues":false}}}}'
+
+# 2. 在 Dashboard 启用 Kueue UI
+oc patch odhdashboardconfig odh-dashboard-config \
+  -n redhat-ods-applications \
+  --type=merge \
+  -p '{"spec":{"dashboardConfig":{"disableKueue":false}}}'
+
+# 3. 标记 showroom-user2 由 Kueue 管理
+oc label namespace showroom-user2 \
+  kueue.openshift.io/managed=true --overwrite
+
+# 4. 授予 user1 对 showroom-user1 的 admin 权限
+oc adm policy add-role-to-user admin user1 -n showroom-user1
+
+# 5. 授予 user2 对 showroom-user2 的 admin 权限
+oc adm policy add-role-to-user admin user2 -n showroom-user2</code></pre>
+</div>
 </div>
 </div>
 </div>
@@ -371,14 +397,14 @@
 <p>以下命令透過 Helm Chart 部署一個請求 8 張 GPU 的工作負載，目標是未預約的公共資源池：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n ws-kueue1 \
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">helm template gpu-deploy oci://quay.io/eformat/gpu-test-workloads -n showroom-user1 \
   --set kind=Deployment \
   --set name=gpu-fake-gpu \
   --set replicas=1 \
   --set gpuCount=8 \
   --set gpuResourceType=nvidia.com/gpu \
   --set reserved=false \
-  | oc -n ws-kueue1 apply -f-</code></pre>
+  | oc -n showroom-user1 apply -f-</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -394,10 +420,54 @@
 </div>
 </li>
 <li>
+<p>更新 Deployment 以適配 showroom 假 GPU 節點的調度規則：</p>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n showroom-user1 patch deployment gpu-fake-gpu \
+  --type=strategic \
+  --patch '{
+    "metadata": {
+      "labels": {
+        "kueue.x-k8s.io/queue-name": "showroom-unreserved"
+      }
+    },
+    "spec": {
+      "template": {
+        "metadata": {
+          "labels": {
+            "kueue.x-k8s.io/queue-name": "showroom-unreserved"
+          }
+        },
+        "spec": {
+          "nodeSelector": {
+            "nvidia.com/gpu.present": null,
+            "gpulab.example.com/pool": "showroom"
+          },
+          "tolerations": [
+            {
+              "key": "nvidia.com/gpu",
+              "operator": "Exists",
+              "effect": "NoSchedule"
+            },
+            {
+              "key": "gpulab.example.com/pool",
+              "operator": "Equal",
+              "value": "showroom",
+              "effect": "NoSchedule"
+            }
+          ]
+        }
+      }
+    }
+  }'</code></pre>
+</div>
+</div>
+</li>
+<li>
 <p>等待部署完成：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 rollout status deployment/gpu-fake-gpu --timeout=120s</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n showroom-user1 rollout status deployment/gpu-fake-gpu --timeout=120s</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -420,7 +490,7 @@
 <p>確認 Pod 能看到 GPU：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 exec $(oc -n ws-kueue1 get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n showroom-user1 exec $(oc -n showroom-user1 get pod -l app=gpu-fake-gpu -o name) -- nvidia-smi</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -440,13 +510,13 @@
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE                 NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
-ws-kueue1   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
+showroom-user1   localqueue.kueue.x-k8s.io/unreserved       unreserved     0         1
 
 NAMESPACE   NAME                                             COHORT       PENDING
             clusterqueue.kueue.x-k8s.io/unreserved           unreserved   0
 
 NAMESPACE                 NAME                                                  QUEUE        ADMITTED   AGE
-ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s</code></pre>
+showroom-user1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   True       30s</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -455,7 +525,7 @@ ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   Tr
 <div class="ulist">
 <ul>
 <li>
-<p><strong>LocalQueue</strong> <code>unreserved</code> 在 <code>ws-kueue1</code> 命名空間中有 1 個已接受的工作負載。</p>
+<p><strong>LocalQueue</strong> <code>unreserved</code> 在 <code>showroom-user1</code> 命名空間中有 1 個已接受的工作負載。</p>
 </li>
 <li>
 <p><strong>ClusterQueue</strong> <code>unreserved</code> 屬於 <code>unreserved</code> Cohort，可與預約佇列共享 GPU 資源。</p>
@@ -482,7 +552,7 @@ ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   Tr
 <div class="ulist">
 <ul>
 <li>
-<p>Deployment <code>gpu-fake-gpu</code> 在 <code>ws-kueue1</code> 命名空間中正常運行</p>
+<p>Deployment <code>gpu-fake-gpu</code> 在 <code>showroom-user1</code> 命名空間中正常運行</p>
 </li>
 <li>
 <p><code>nvidia-smi</code> 顯示 8 張 GPU 已分配</p>
@@ -626,17 +696,17 @@ ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...         unreserved   Tr
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-text hljs" data-lang="text">NAMESPACE                  NAME                                        CLUSTERQUEUE   PENDING   ADMITTED
-ws-kueue1   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
-ws-kueue2  localqueue.kueue.x-k8s.io/reserved         user2   0         1
+showroom-user1   localqueue.kueue.x-k8s.io/unreserved       unreserved     2         0
+showroom-user2  localqueue.kueue.x-k8s.io/reserved         user2   0         1
 
 NAMESPACE   NAME                                             COHORT       PENDING
             clusterqueue.kueue.x-k8s.io/unreserved           unreserved   2
             clusterqueue.kueue.x-k8s.io/user2         unreserved   0
 
 NAMESPACE                  NAME                                                          QUEUE        RESERVED IN    ADMITTED   AGE
-ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
-ws-kueue1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
-ws-kueue2  workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     user2   True       16s</code></pre>
+showroom-user1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-f17e3           unreserved                             16s
+showroom-user1   workload.kueue.x-k8s.io/pod-gpu-fake-gpu-...-0fae4           unreserved                  False      13m
+showroom-user2  workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved     user2   True       16s</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -711,7 +781,7 @@ ws-kueue2  workload.kueue.x-k8s.io/statefulset-fake-gpu-workbench-...   reserved
 <p>確認 <code>user1</code> 命名空間中的 Pod 狀態：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 get pods</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n showroom-user1 get pods</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -791,7 +861,7 @@ gpu-fake-gpu-54959878d8-g88dn   0/1     SchedulingGated   0          15m</code><
 <p>確認 <code>user1</code> 的 Pod 已恢復運行：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 get pods</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n showroom-user1 get pods</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -845,7 +915,7 @@ gpu-fake-gpu-54959878d8-4gknt   1/1     Running   0          2m</code></pre>
 <div class="listingblock execute">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc login --insecure-skip-tls-verify $(oc whoami --show-server) -u user2 -p openshift
-oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
+oc -n showroom-user2 get cq,lq,hardwareprofile</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -911,7 +981,7 @@ oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 <p>刪除未預約的 Deployment：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue1 delete deployment gpu-fake-gpu</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n showroom-user1 delete deployment gpu-fake-gpu</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -953,7 +1023,7 @@ oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 <p>刪除 Workbench 使用的儲存空間（PVC）：</p>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n ws-kueue2 delete pvc fake-gpu-workbench-storage</code></pre>
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">oc -n showroom-user2 delete pvc fake-gpu-workbench-storage</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -973,10 +1043,10 @@ oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 <div class="ulist">
 <ul>
 <li>
-<p><code>ws-kueue1</code> 命名空間中沒有殘留的 Deployment</p>
+<p><code>showroom-user1</code> 命名空間中沒有殘留的 Deployment</p>
 </li>
 <li>
-<p><code>ws-kueue2</code> 命名空間中沒有殘留的 PVC</p>
+<p><code>showroom-user2</code> 命名空間中沒有殘留的 PVC</p>
 </li>
 <li>
 <p>GPU Booking 頁面的格子全部空白</p>
@@ -1032,7 +1102,7 @@ oc -n ws-kueue2 get cq,lq,hardwareprofile</code></pre>
 </div>
 </div>
 <nav class="pagination">
-  <span class="prev"><a href="d3-module-01-lab-gpu-sharing.html" class="query-params-link">Lab 3-A：GPU 共享策略（45 分鐘）</a></span>
+  <span class="prev"><a href="d2-module-01-lab-lm-eval.html" class="query-params-link">Lab 2-B：lm-eval 质量基线（45 分鐘）</a></span>
   <span class="next"><a href="d3-module-03-lab-nemoguardrail.html" class="query-params-link">Lab 3-C：NemoGuardrail 運行時防護（60 分鐘）</a></span>
 </nav>
 </article>

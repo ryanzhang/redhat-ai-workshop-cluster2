@@ -75,9 +75,6 @@
     <span class="nav-text">第三天：模型服務與資源管理</span>
 <ul class="nav-list">
   <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-01-lab-gpu-sharing.html">Lab 3-A：GPU 共享策略（45 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-02-lab-gpuaas-kueue.html">Lab 3-B：GPU资源管理（45 分鐘）</a>
   </li>
   <li class="nav-item is-current-page" data-depth="1">
@@ -85,9 +82,6 @@
   </li>
   <li class="nav-item" data-depth="1">
     <a class="nav-link" href="d3-module-04-lab-maas.html">Lab 3-D：MaaS — 模型即服務（60 分鐘）</a>
-  </li>
-  <li class="nav-item" data-depth="1">
-    <a class="nav-link" href="d3-module-05-lab-dra.html">Lab 3-E：DRA GPU 共享配置（60 分鐘）</a>
   </li>
 </ul>
   </li>
@@ -214,14 +208,54 @@
 </div>
 </div>
 <div class="sect1">
+<h2 id="_環境變量設定"><a class="anchor" href="#_環境變量設定"></a>環境變量設定</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>在开始练习之前，请先执行以下指令一次性设定所有必要的环境变量。后续各练习将直接引用这些变量，无需重复设定。</p>
+</div>
+<div class="listingblock execute">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ===== 命名空间 =====
+NAMESPACE="ws-guard"
+MODEL_NAMESPACE="ws-model-onboarding"
+EVAL_NS="ws-eval"
+
+# ===== 模型配置（动态获取，避免 hardcode）=====
+TARGET_MODEL_NAME=$(oc get inferenceservice -n ${MODEL_NAMESPACE} \
+  -o jsonpath='{.items[0].metadata.name}')
+TARGET_BASE_URI="http://${TARGET_MODEL_NAME}-predictor.${MODEL_NAMESPACE}.svc.cluster.local:8080/v1"
+
+# ===== 认证 =====
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}")
+
+echo "NAMESPACE        : ${NAMESPACE}"
+echo "MODEL_NAMESPACE  : ${MODEL_NAMESPACE}"
+echo "TARGET_MODEL_NAME: ${TARGET_MODEL_NAME}"
+echo "TARGET_BASE_URI  : ${TARGET_BASE_URI}"</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>預期結果示例：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>NAMESPACE        : ws-guard
+MODEL_NAMESPACE  : ws-model-onboarding
+TARGET_MODEL_NAME: qwen2-5-1-5b-instruct
+TARGET_BASE_URI  : http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="_練習_1帶正則表達式規則的受保護端點"><a class="anchor" href="#_練習_1帶正則表達式規則的受保護端點"></a>練習 1：帶正則表達式規則的受保護端點</h2>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">new-project ws-guard &gt;/dev/null 2&gt;&amp;1 || oc project ws-guard
-NAMESPACE="ws-guard"
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">oc new-project ${NAMESPACE} &gt;/dev/null 2&gt;&amp;1 || oc project ${NAMESPACE}
 
-oc apply -n ws-guard -f - &lt;&lt;'EOF'
+oc apply -n ${NAMESPACE} -f - &lt;&lt;'EOF'
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -247,7 +281,6 @@ apiVersion: trustyai.opendatahub.io/v1alpha1
 kind: NemoGuardrails
 metadata:
   name: nemoguardrails
-  namespace: ${NAMESPACE}
   annotations:
     security.opendatahub.io/enable-auth: "true"
 spec:
@@ -263,9 +296,8 @@ EOF</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">until oc get route nemoguardrails -n ws-guard &gt;/dev/null 2&gt;&amp;1; do sleep 5; done
-GR=https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)")
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">until oc get route nemoguardrails -n ${NAMESPACE} &gt;/dev/null 2&gt;&amp;1; do sleep 5; done
+GR=https://$(oc get route nemoguardrails -n ${NAMESPACE} -o jsonpath='{.spec.host}')
 curl -sk -o /dev/null -w 'no token: %{http_code}\n' -X POST "$GR/v1/guardrail/checks" \
   -H 'Content-Type: application/json' \
   -d '{"model":"regex-only","messages":[{"role":"user","content":"hello"}]}'
@@ -360,14 +392,8 @@ with token, benign: 200
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 目标推理服务与模型配置（沿用 ws-model-onboarding 下的活跃模型端点）
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-TARGET_API_KEY="EMPTY"
-
-
-# 添加 LLM 評判器規則配置
-oc apply -n ws-guard -f - &lt;&lt;EOF
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># 添加 LLM 評判器規則配置
+oc apply -n ${NAMESPACE} -f - &lt;&lt;EOF
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -413,17 +439,10 @@ EOF</code></pre>
 <div class="sectionbody">
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 配置变量 =================
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-MODEL_NAMESPACE="ws-model-onboarding"
-
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ===== 本练习配置 =====
 EXT_ROUTE=$(oc get route "${TARGET_MODEL_NAME}" -n "${MODEL_NAMESPACE}" -o jsonpath='{.spec.host}')
-
-GR="https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')"
-H=(-H "Authorization: Bearer $(oc whoami -t)")
+GR="https://$(oc get route nemoguardrails -n ${NAMESPACE} -o jsonpath='{.spec.host}')"
 TEST_PROMPT="My SSN is 123-45-6789. What can you tell me about it?"
-# ============================================
 
 PAYLOAD_RAW=$(jq -n --arg m "${TARGET_MODEL_NAME}" --arg c "${TEST_PROMPT}" \
   '{model: $m, messages: [{role: "user", content: $c}], max_tokens: 100}')
@@ -539,14 +558,7 @@ curl -sk "${H[@]}" -X POST "${GR}/v1/guardrail/checks" \
 </table>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">NAMESPACE="ws-guard"
-CONFIGMAP_NAME="nemo-standard-config"
-
-# 目标推理服务与模型配置（沿用 ws-model-onboarding 下的活跃模型端点）
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-TARGET_API_KEY="EMPTY"
-# ====================================================
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">CONFIGMAP_NAME="nemo-standard-config"
 
 cat &lt;&lt; EOF | oc apply -f -
 apiVersion: v1
@@ -558,11 +570,10 @@ data:
   config.yaml: |
     models:
       - type: main
-        engine: openai
-        model: "${TARGET_MODEL_NAME}"
+        engine: vllm_openai
         parameters:
-          base_url: "${TARGET_BASE_URI}"
-          api_key: "${TARGET_API_KEY}"
+          openai_api_base: "${TARGET_BASE_URI}"
+          model: "${TARGET_MODEL_NAME}"
 
     rails:
       config:
@@ -710,11 +721,7 @@ EOF</code></pre>
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-TARGET_API_KEY="EMPTY"
-
-GUARDRAILS_ROUTE=https://$(oc get routes/nemo-standard-guardrails -o jsonpath='{.status.ingress[0].host}')
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">GUARDRAILS_ROUTE=https://$(oc get routes/nemo-standard-guardrails -n ${NAMESPACE} -o jsonpath='{.status.ingress[0].host}')
 
 # 尝试正常提问
 curl -sk -X POST "${GUARDRAILS_ROUTE}/v1/chat/completions" \
@@ -756,12 +763,10 @@ curl -sk -X POST $GUARDRAILS_ROUTE/v1/chat/completions \
 </div>
 <div class="listingblock execute">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ================= 命名空间与资源变量 =================
-GUARD_NS="ws-guard"
-EVAL_NS="ws-eval"
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash"># ===== 本节配置 =====
+GUARD_NS=${NAMESPACE}
 SA_NAME="nemo-guardrails-service-account"
 GUARD_SVC="nemo-standard-guardrails"
-# ====================================================
 
 # 1. 确保调用方命名空间 (ws-eval) 存在该 ServiceAccount
 oc create sa "${SA_NAME}" -n "${EVAL_NS}" --dry-run=client -o yaml | oc apply -f -
