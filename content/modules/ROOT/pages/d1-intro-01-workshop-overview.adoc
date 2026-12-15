@@ -4,6 +4,18 @@
 [.text-right]
 _版本：{workshop_version}_
 
+[WARNING]
+====
+*每天開始前，請刪除 Showroom Pod 以獲取最新教材* +
+
+[source,bash]
+----
+oc delete pod -n workshop-showroom -l app.kubernetes.io/name=showroom
+----
+
+Pod 刪除後約 1-2 分鐘自動重啟並拉取最新版本，重新整理瀏覽器即可看到更新內容。
+====
+
 本工作坊以欣興電子現有 AI 平台為基礎，透過演示與引導式演示，了解 Red Hat OpenShift AI 在模型評估、治理記錄、GPU 資源管理與模型服務化上的設計。
 
 == 工作坊結構
@@ -95,25 +107,6 @@ _版本：{workshop_version}_
 | `{gpuaas_borrow_user}`（借用公共池）、`{gpuaas_reserve_user}`（持有預約）
 |===
 
-== 講師操作：重啟 Showroom 更新教材
-
-當教材內容（本 Showroom 頁面）更新後，需要重啟 Showroom Pod 讓它重新拉取最新版本。
-
-[source,bash]
-----
-oc delete pod -n workshop-showroom -l app.kubernetes.io/name=showroom
-----
-
-Pod 刪除後約 1-2 分鐘，新 Pod 啟動並自動從 Git 拉取最新教材重新編譯。重新整理瀏覽器即可看到更新內容。
-
-[TIP]
-====
-確認新 Pod 已 Ready：
-[source,bash]
-----
-oc get pod -n workshop-showroom -w
-----
-====
 
 == 練習之間的依賴關係
 
