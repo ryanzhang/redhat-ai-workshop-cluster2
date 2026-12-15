@@ -1,4 +1,4 @@
-= Lab 3-C：NemoGuardrail 運行時防護
+= Lab 3-B：NemoGuardrail 運行時防護
 :navtitle: NemoGuardrail 運行時防護（60 分鐘）
 
 
@@ -197,10 +197,11 @@ data:
   config.yaml: |
     models:
       - type: main
-        engine: vllm_openai
+        engine: openai
+        model: ${TARGET_MODEL_NAME}
         parameters:
-          openai_api_base: ${TARGET_BASE_URI}
-          model: ${TARGET_MODEL_NAME}
+          base_url: ${TARGET_BASE_URI}
+          api_key: "EMPTY"
     rails:
       input:
         flows:
@@ -335,10 +336,11 @@ data:
   config.yaml: |
     models:
       - type: main
-        engine: vllm_openai
+        engine: openai
+        model: "${TARGET_MODEL_NAME}"
         parameters:
-          openai_api_base: "${TARGET_BASE_URI}"
-          model: "${TARGET_MODEL_NAME}"
+          base_url: "${TARGET_BASE_URI}"
+          api_key: "EMPTY"
 
     rails:
       config:
@@ -515,6 +517,12 @@ I'm sorry, I cannot process this request because it contains sensitive personal 
 ----
 
 === 评估结合NeMo Guardrail实测
+
+[TIP]
+====
+**可选任务 — 推荐阅读理解意图** +
+本节操作步骤较繁琐，时间紧张时可跳过。建议通读一遍，理解 EvalHub 如何与 NeMo Guardrails 结合进行安全评估，以及为何需要跨命名空间的 ServiceAccount Token。
+====
 
 由于要在评估页面中运行，故OpenShift AI要求配置NeMo认证
    

@@ -1,4 +1,4 @@
-= Lab 3-B：MaaS — 模型即服務
+= Lab 3-C：MaaS — 模型即服務
 :navtitle: MaaS — 模型即服務
 
 
