@@ -190,16 +190,7 @@ echo "Model Route URI: ${TARGET_ROUTE_URI}"
 預期结果示例：
 ----
 Model SVC URI : http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
-Model Route URI: https://qwen2-5-1-5b-instruct-ws-model-onboarding.apps.cluster.example.com/v1
 ----
-
-[source,bash,role="execute"]
-----
-# 验证模型端点可从集群外部访问（通过 Route）
-curl -s "${TARGET_ROUTE_URI}/models" | jq '.data[0].id'
-----
-
-預期结果：`"qwen2-5-1-5b-instruct"`
 
 
 == 思考：通过传统的 Job 和开源 Garak 执行扫描任务

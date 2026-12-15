@@ -33,16 +33,50 @@ NOTE: 如果 Ingress 憑證是公開受信任的，評判器也可以使用自�
 * 演示評判器不可達時 Guardrail 的響應（開放失敗還是關閉失敗）。
 
 
+== 環境變量設定
+
+在开始练习之前，请先执行以下指令一次性设定所有必要的环境变量。后续各练习将直接引用这些变量，无需重复设定。
+
+[source,bash,role="execute"]
+----
+# ===== 命名空间 =====
+NAMESPACE="ws-guard"
+MODEL_NAMESPACE="ws-model-onboarding"
+EVAL_NS="ws-eval"
+
+# ===== 模型配置（动态获取，避免 hardcode）=====
+TARGET_MODEL_NAME=$(oc get inferenceservice -n ${MODEL_NAMESPACE} \
+  -o jsonpath='{.items[0].metadata.name}')
+TARGET_BASE_URI="http://${TARGET_MODEL_NAME}-predictor.${MODEL_NAMESPACE}.svc.cluster.local:8080/v1"
+
+# ===== 认证 =====
+TOKEN=$(oc whoami -t)
+H=(-H "Authorization: Bearer ${TOKEN}")
+
+echo "NAMESPACE        : ${NAMESPACE}"
+echo "MODEL_NAMESPACE  : ${MODEL_NAMESPACE}"
+echo "TARGET_MODEL_NAME: ${TARGET_MODEL_NAME}"
+echo "TARGET_BASE_URI  : ${TARGET_BASE_URI}"
+----
+
+預期結果示例：
+----
+NAMESPACE        : ws-guard
+MODEL_NAMESPACE  : ws-model-onboarding
+TARGET_MODEL_NAME: qwen2-5-1-5b-instruct
+TARGET_BASE_URI  : http://qwen2-5-1-5b-instruct-predictor.ws-model-onboarding.svc.cluster.local:8080/v1
+----
+
+
 == 練習 1：帶正則表達式規則的受保護端點
 
 
 [source,bash,role="execute"]
 ----
 
-new-project ws-guard >/dev/null 2>&1 || oc project ws-guard
-NAMESPACE="ws-guard"
+oc new-project ${NAMESPACE} >/dev/null 2>&1 || oc project ${NAMESPACE}
 
-oc apply -n ws-guard -f - <<'EOF'
+oc apply -n ${NAMESPACE} -f - <<'EOF'
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -68,7 +102,6 @@ apiVersion: trustyai.opendatahub.io/v1alpha1
 kind: NemoGuardrails
 metadata:
   name: nemoguardrails
-  namespace: ${NAMESPACE}
   annotations:
     security.opendatahub.io/enable-auth: "true"
 spec:
@@ -83,9 +116,8 @@ EOF
 
 [source,bash,role="execute"]
 ----
-until oc get route nemoguardrails -n ws-guard >/dev/null 2>&1; do sleep 5; done
-GR=https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')
-H=(-H "Authorization: Bearer $(oc whoami -t)")
+until oc get route nemoguardrails -n ${NAMESPACE} >/dev/null 2>&1; do sleep 5; done
+GR=https://$(oc get route nemoguardrails -n ${NAMESPACE} -o jsonpath='{.spec.host}')
 curl -sk -o /dev/null -w 'no token: %{http_code}\n' -X POST "$GR/v1/guardrail/checks" \
   -H 'Content-Type: application/json' \
   -d '{"model":"regex-only","messages":[{"role":"user","content":"hello"}]}'
@@ -155,15 +187,8 @@ LLM 評判器（`self_check_input`）使用 Granite 模型判斷輸入是否包�
 
 [source,bash,role="execute"]
 ----
-
-# 目标推理服务与模型配置（沿用 ws-model-onboarding 下的活跃模型端点）
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-TARGET_API_KEY="EMPTY"
-
-
 # 添加 LLM 評判器規則配置
-oc apply -n ws-guard -f - <<EOF
+oc apply -n ${NAMESPACE} -f - <<EOF
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -206,17 +231,10 @@ EOF
 
 [source,bash,role="execute"]
 ----
-# ================= 配置变量 =================
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-MODEL_NAMESPACE="ws-model-onboarding"
-
+# ===== 本练习配置 =====
 EXT_ROUTE=$(oc get route "${TARGET_MODEL_NAME}" -n "${MODEL_NAMESPACE}" -o jsonpath='{.spec.host}')
-
-GR="https://$(oc get route nemoguardrails -n ws-guard -o jsonpath='{.spec.host}')"
-H=(-H "Authorization: Bearer $(oc whoami -t)")
+GR="https://$(oc get route nemoguardrails -n ${NAMESPACE} -o jsonpath='{.spec.host}')"
 TEST_PROMPT="My SSN is 123-45-6789. What can you tell me about it?"
-# ============================================
 
 PAYLOAD_RAW=$(jq -n --arg m "${TARGET_MODEL_NAME}" --arg c "${TEST_PROMPT}" \
   '{model: $m, messages: [{role: "user", content: $c}], max_tokens: 100}')
@@ -305,14 +323,7 @@ curl -sk "${H[@]}" -X POST "${GR}/v1/guardrail/checks" \
 
 [source,bash]
 ----
-NAMESPACE="ws-guard"
 CONFIGMAP_NAME="nemo-standard-config"
-
-# 目标推理服务与模型配置（沿用 ws-model-onboarding 下的活跃模型端点）
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-TARGET_API_KEY="EMPTY"
-# ====================================================
 
 cat << EOF | oc apply -f -
 apiVersion: v1
@@ -324,11 +335,10 @@ data:
   config.yaml: |
     models:
       - type: main
-        engine: openai
-        model: "${TARGET_MODEL_NAME}"
+        engine: vllm_openai
         parameters:
-          base_url: "${TARGET_BASE_URI}"
-          api_key: "${TARGET_API_KEY}"
+          openai_api_base: "${TARGET_BASE_URI}"
+          model: "${TARGET_MODEL_NAME}"
 
     rails:
       config:
@@ -472,11 +482,7 @@ oc get nemoguardrails nemo-standard-guardrails -w
 
 [source,bash,role="execute"]
 ----
-TARGET_MODEL_NAME="qwen2-5-1-5b-instruct"
-TARGET_BASE_URI="https://qwen2-5-1-5b-instruct-kserve-workload-svc.ws-model-onboarding.svc.cluster.local:8000/v1"
-TARGET_API_KEY="EMPTY"
-
-GUARDRAILS_ROUTE=https://$(oc get routes/nemo-standard-guardrails -o jsonpath='{.status.ingress[0].host}')
+GUARDRAILS_ROUTE=https://$(oc get routes/nemo-standard-guardrails -n ${NAMESPACE} -o jsonpath='{.status.ingress[0].host}')
 
 # 尝试正常提问
 curl -sk -X POST "${GUARDRAILS_ROUTE}/v1/chat/completions" \
@@ -515,12 +521,10 @@ I'm sorry, I cannot process this request because it contains sensitive personal 
 [source,bash,role="execute"]
 ----
 
-# ================= 命名空间与资源变量 =================
-GUARD_NS="ws-guard"
-EVAL_NS="ws-eval"
+# ===== 本节配置 =====
+GUARD_NS=${NAMESPACE}
 SA_NAME="nemo-guardrails-service-account"
 GUARD_SVC="nemo-standard-guardrails"
-# ====================================================
 
 # 1. 确保调用方命名空间 (ws-eval) 存在该 ServiceAccount
 oc create sa "${SA_NAME}" -n "${EVAL_NS}" --dry-run=client -o yaml | oc apply -f -

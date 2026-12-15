@@ -38,6 +38,34 @@ NOTE: 本 Lab 使用的是**模擬 GPU**（NVIDIA GB200 NVL），運行在 CPU �
 * 在 RHOAI 以預約的 Hardware Profile 建立 Workbench
 * 預約結束後，確認未預約的工作負載自動恢復
 
+== 環境設定
+
+以下操作由**叢集管理員**执行一次，为本 Lab 准备必要的集群配置。
+
+[source,bash,role="execute"]
+----
+# 1. 将 Kueue 切换为 Unmanaged（RHOAI 不再自动覆盖配置）
+oc patch datasciencecluster default-dsc \
+  --type=merge \
+  -p '{"spec":{"components":{"kueue":{"managementState":"Unmanaged","autoCreateQueues":false}}}}'
+
+# 2. 在 Dashboard 启用 Kueue UI
+oc patch odhdashboardconfig odh-dashboard-config \
+  -n redhat-ods-applications \
+  --type=merge \
+  -p '{"spec":{"dashboardConfig":{"disableKueue":false}}}'
+
+# 3. 标记 showroom-user2 由 Kueue 管理
+oc label namespace showroom-user2 \
+  kueue.openshift.io/managed=true --overwrite
+
+# 4. 授予 user1 对 showroom-user1 的 admin 权限
+oc adm policy add-role-to-user admin user1 -n showroom-user1
+
+# 5. 授予 user2 对 showroom-user2 的 admin 权限
+oc adm policy add-role-to-user admin user2 -n showroom-user2
+----
+
 == 練習 1：設定 GPU Profile（管理員）
 
 [IMPORTANT]
@@ -126,6 +154,49 @@ deployment.apps/gpu-fake-gpu created
 ----
 +
 這個命令在本機渲染 Helm Chart，然後透過管道將 Deployment 資源套用到叢集。工作負載請求 8 張 GPU，並指定 `unreserved`（未預約）ClusterQueue，表示它可以使用公共 GPU 池，但也可能被有預約的工作負載搶占。
+
+. 更新 Deployment 以適配 showroom 假 GPU 節點的調度規則：
++
+[source,console,role=execute,subs=attributes+]
+----
+oc -n {gpuaas_borrow_namespace} patch deployment gpu-fake-gpu \
+  --type=strategic \
+  --patch '{
+    "metadata": {
+      "labels": {
+        "kueue.x-k8s.io/queue-name": "showroom-unreserved"
+      }
+    },
+    "spec": {
+      "template": {
+        "metadata": {
+          "labels": {
+            "kueue.x-k8s.io/queue-name": "showroom-unreserved"
+          }
+        },
+        "spec": {
+          "nodeSelector": {
+            "nvidia.com/gpu.present": null,
+            "gpulab.example.com/pool": "showroom"
+          },
+          "tolerations": [
+            {
+              "key": "nvidia.com/gpu",
+              "operator": "Exists",
+              "effect": "NoSchedule"
+            },
+            {
+              "key": "gpulab.example.com/pool",
+              "operator": "Equal",
+              "value": "showroom",
+              "effect": "NoSchedule"
+            }
+          ]
+        }
+      }
+    }
+  }'
+----
 
 . 等待部署完成：
 +
